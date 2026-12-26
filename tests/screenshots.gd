@@ -1,7 +1,7 @@
 extends "res://tests/tests.gd"
 ## Saves pictures of the maps, menus and battles, to look at after a change.
 ## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
-## (parts: maps menus battles species forest)
+## (parts: maps menus battles species forest overworld rescue walkable)
 
 var dir := ""
 
@@ -46,7 +46,7 @@ func press(action: String) -> void:
 
 func shoot_maps() -> void:
 	new_game(10)
-	player.scene_progression["overworld"] = 1
+	player.scene_progression["overworld"] = 4
 	for m in MAPS:
 		var map := await go(MAPS[m])
 		for i in 3:
@@ -56,7 +56,7 @@ func shoot_maps() -> void:
 
 func shoot_menus() -> void:
 	new_game(8)
-	player.scene_progression["overworld"] = 1
+	player.scene_progression["overworld"] = 4
 	party_of(["wolffire_evo1", "PixieWater", "orc_evo1", "golem"], 7)
 	inv.itemInventory.monsterlist[1].hp = 9
 	for it in inv.item_id:
@@ -81,7 +81,7 @@ func shoot_menus() -> void:
 func shoot_battles() -> void:
 	for n in [["overworld", ["wolfearth_evo1", "birdman_evo1"], 5], ["Forest", ["warbear_evo1", "wolfnature_evo1", "PixieFire"], 8], ["Forest2", ["Ent", "kabout"], 12], ["cave_00b", ["roy_the_terrible"], 16], ["Deadland", ["skellywarrior_evo1", "skellymage_evo1", "Shadowwraith"], 20]]:
 		new_game(n[2])
-		player.scene_progression["overworld"] = 1
+		player.scene_progression["overworld"] = 4
 		party_of(["wolffire_evo1", "PixieWater", "orc_evo1"], n[2])
 		inv.add_item(inv.item_id[5], 2)
 		await go(MAPS[n[0]])
@@ -153,7 +153,7 @@ func shoot_species() -> void:
 func shoot_forest() -> void:
 	new_game(6)
 	party_of(["wolffire_evo1"], 6)
-	player.scene_progression["overworld"] = 1
+	player.scene_progression["overworld"] = 4
 	var map := await go(MAPS["Forest"])
 	map._on_subscene1_trigger_entered(map.player_body)
 	await sec(3.2)
@@ -178,7 +178,7 @@ func shoot_walkable() -> void:
 	new_game(10)
 	for s in player.scene_progression:
 		player.scene_progression[s] = 3
-	for m in ["cave_00b"]:
+	for m in ["overworld"]:
 		var map := await go(MAPS[m])
 		await get_tree().physics_frame
 		await get_tree().physics_frame
@@ -192,8 +192,80 @@ func shoot_walkable() -> void:
 			map.add_child(r)
 		var cam := Camera2D.new()
 		cam.position = map.bounds().get_center()
-		cam.zoom = Vector2(1.38, 1.38)
+		cam.zoom = Vector2.ONE * minf(1600 / map.bounds().size.x, 900 / map.bounds().size.y)
 		map.add_child(cam)
 		cam.make_current()
 		await sec(0.3)
 		await snap("walk_" + m)
+
+## The overworld: the whole map, and the main places as you see them while playing
+func shoot_overworld() -> void:
+	new_game(10)
+	for s in player.scene_progression:
+		player.scene_progression[s] = 3
+	player.scene_progression["crypt"] = 0
+	for spot in [["dock", Vector2(230, 296)], ["crypt", Vector2(520, 200)], ["house", Vector2(776, 420)], ["stones", Vector2(1140, 240)], ["bridge", Vector2(350, 660)], ["forest", Vector2(60, 740)], ["camp", Vector2(1360, 720)], ["waterfall", Vector2(330, 140)]]:
+		var map := await go(MAPS["overworld"], spot[1])
+		map.player_body.disabled_spawn = true
+		await sec(0.4)
+		await snap("ow_" + spot[0])
+	var map: MapScene = sceneManager.map()
+	var cam := Camera2D.new()
+	cam.position = map.bounds().get_center()
+	cam.zoom = Vector2.ONE * minf(1600 / map.bounds().size.x, 900 / map.bounds().size.y)
+	map.add_child(cam)
+	cam.make_current()
+	await sec(0.3)
+	await snap("ow_all")
+
+func shoot_rescue() -> void:
+	new_game(1)
+	var map := await go(MAPS["overworld"])
+	await sec(1.6)
+	await snap("rescue_0start")
+	await press("interact")
+	await press("interact")
+	map.player_body.position = Vector2(1238, 690)
+	await sec(1.2)
+	await snap("rescue_1call")
+	for i in 4:
+		await press("interact")
+	await sec(2.6)
+	await snap("rescue_2seen")
+	for i in 3:
+		await press("interact")
+	while not sceneManager.current_scene is Control or sceneManager.busy:
+		await get_tree().process_frame
+	var b = sceneManager.current_scene
+	for i in 900:
+		if b.menu.visible:
+			break
+		await get_tree().process_frame
+	await sec(0.3)
+	await snap("rescue_3battle")
+	b.instant = true
+	b.decider = smart
+	b._choice.emit("attack")
+	await get_tree().process_frame
+	b._choice.emit([b.foes[0]])
+	while sceneManager.in_battle() or sceneManager.busy:
+		await get_tree().process_frame
+	await sec(1.2)
+	await press("interact")
+	await snap("rescue_4thanks")
+	for i in 60:
+		await press("interact")
+		await sec(0.1)
+		if not map.player_body.frozen:
+			break
+	player.scene_progression["overworld"] = 2
+	map.player_body.position = map.get_node("Hooded Figure").position + Vector2(30, 6)
+	await sec(0.5)
+	map._hooded_figure()
+	for i in 40:
+		await sec(0.2)
+		if dialog.options.get_child_count() > 0:
+			break
+		await press("interact")
+	await sec(1.6)
+	await snap("rescue_5name")

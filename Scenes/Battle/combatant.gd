@@ -18,6 +18,8 @@ const MP_PER_TURN := 1
 var name: String
 var is_foe := false
 var is_hero := false
+## Fights on your side for one battle, and chooses its own moves
+var is_guest := false
 var species: Enemy
 var slot: monSlot
 var lvl := 1
@@ -62,6 +64,13 @@ static func from_slot(m: monSlot) -> Combatant:
 	c.slot = m
 	c.hp = m.hp
 	c.mp = m.mp
+	return c
+
+static func from_guest(sp: Enemy, level: int, hp_share: float) -> Combatant:
+	var c := from_species(sp, level)
+	c.is_foe = false
+	c.is_guest = true
+	c.hp = maxi(1, roundi(c.max_hp * hp_share))
 	return c
 
 static func from_species(sp: Enemy, level: int) -> Combatant:

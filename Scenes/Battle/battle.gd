@@ -6,7 +6,7 @@ const UNIT := preload("res://Scenes/Battle/battle_unit.tscn")
 const ROW := preload("res://Scenes/Battle/party_row.tscn")
 const HIT_FX: SpriteFrames = preload("res://Scenes/Battle/hit_effects.tres")
 
-const PARTY_SPOTS: Array[Vector2] = [Vector2(600, 550), Vector2(320, 470), Vector2(230, 625), Vector2(420, 655)]
+const PARTY_SPOTS: Array[Vector2] = [Vector2(600, 550), Vector2(320, 470), Vector2(230, 625), Vector2(420, 655), Vector2(120, 500)]
 const FOE_SPOTS := {
 	1: [Vector2(1120, 570)],
 	2: [Vector2(1060, 500), Vector2(1280, 620)],
@@ -65,15 +65,17 @@ func _ready() -> void:
 	if map:
 		$Background.texture = map.battle_bg
 	can_escape = setup.get("can_escape", true)
-	_create_party()
+	_create_party(setup)
 	_create_foes(setup, map)
 	_place()
 	if not instant:
 		AudioPlayer.play_music_level(foes[0].species.music)
 	_run.call_deferred()
 
-func _create_party() -> void:
+func _create_party(setup: Dictionary) -> void:
 	party.append(Combatant.from_hero())
+	if setup.has("guest"):
+		party.append(Combatant.from_guest(setup["guest"], setup.get("guest_lvl", player.lvl), setup.get("guest_hp", 1.0)))
 	for m in inv.party():
 		party.append(Combatant.from_slot(m))
 
@@ -189,7 +191,7 @@ func _check_end() -> void:
 		return
 	if living(foes).is_empty():
 		result = "won"
-	elif living(party).is_empty():
+	elif living(party).all(func(c): return c.is_guest):
 		result = "lost"
 
 func _take_turn(c: Combatant) -> void:
@@ -209,8 +211,8 @@ func _take_turn(c: Combatant) -> void:
 		await wait(0.6)
 	else:
 		var action: Dictionary
-		if c.is_foe:
-			action = _foe_choice(c)
+		if c.is_foe or c.is_guest:
+			action = _own_choice(c)
 		elif decider.is_valid():
 			action = decider.call(c, self)
 		else:
@@ -368,15 +370,16 @@ func _escape(c: Combatant) -> void:
 
 # --- choices -----------------------------------------------------------------
 
-func _foe_choice(c: Combatant) -> Dictionary:
-	var enemies := living(party)
+## Enemies and guests decide for themselves
+func _own_choice(c: Combatant) -> Dictionary:
+	var enemies := living(party if c.is_foe else foes)
 	var taunter := c.taunted_by()
 	var options := [{"type": "attack", "weight": 2}]
 	for a in c.known:
 		if not c.can_use(a):
 			continue
 		if a.eff_1 == "heal":
-			var hurt := living(foes).filter(func(f): return f.hp < f.max_hp * 0.5)
+			var hurt := living(foes if c.is_foe else party).filter(func(f): return f.hp < f.max_hp * 0.5)
 			if not hurt.is_empty() and taunter == null:
 				options.append({"type": "ability", "ability": a, "targets": [hurt.pick_random()], "weight": 4})
 		else:

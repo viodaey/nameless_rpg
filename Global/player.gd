@@ -29,6 +29,8 @@ var _abilities: Array[abilities] = [
 ]
 
 ## Story progress. For new scenes add a string and number.
+## overworld: 0 start, 1 fighting beside the hooded figure, 2 rescued, 3 knows your name,
+##   4 agreed to help
 ## forest: 0 start, 1 heard the orcs, 2 the orcs attack, 3 pixies saved
 ## crypt: 0 closed, 1 hooded figure explained it, 2 Roy defeated
 var scene_progression: Dictionary[String, int] = {
@@ -69,13 +71,15 @@ func full_heal() -> void:
 	for m in inv.itemInventory.monsterlist:
 		m.full_heal()
 
+## 2: new overworld, and the rescue of the hooded figure
+const SAVE_VERSION := 2
 const SAVED := ["_name", "max_health", "health", "damage", "armor", "lvl", "xp", "mp", "max_mp"]
 
 func save_game() -> bool:
 	var map = sceneManager.map()
 	if map == null:
 		return false
-	var d := {"version": 1, "scene": map.scene_file_path}
+	var d := {"version": SAVE_VERSION, "scene": map.scene_file_path}
 	var pos: Vector2 = map.get_node("Player").position
 	d["pos"] = [pos.x, pos.y]
 	for k in SAVED:
@@ -105,5 +109,12 @@ func load_game() -> bool:
 		scene_progression[k] = int(d["scene_progression"][k])
 	flags = d["flags"]
 	inv.from_dict(d["inventory"])
-	sceneManager.goto_scene(d["scene"], Vector2(d["pos"][0], d["pos"][1]))
+	var pos := Vector2(d["pos"][0], d["pos"][1])
+	if int(d.get("version", 1)) < 2:
+		# whoever already met the hooded figure has done the rescue
+		var met: bool = scene_progression["forest"] > 0 or scene_progression["crypt"] > 0 or flags.get("hooded_gift", false)
+		scene_progression["overworld"] = 4 if met else 0
+		if d["scene"] == START_SCENE:
+			pos = Vector2.INF
+	sceneManager.goto_scene(d["scene"], pos)
 	return true

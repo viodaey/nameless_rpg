@@ -1,7 +1,7 @@
 extends Node
 ## Run with:  godot --headless --path . res://tests/tests.tscn
 ## or only some parts, which can run side by side:  ... tests.tscn -- maps save
-## (parts: formulas species inventory statuses capture maps walking spawning save story input,
+## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input,
 ##  balance, or one row of it such as balance:Forest)
 ## Exit code is the number of failed checks.
 
@@ -39,7 +39,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "input"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if p.begins_with("balance"):
@@ -254,7 +254,7 @@ func test_maps() -> void:
 	new_game(10)
 	for s in ["forest", "crypt"]:
 		player.scene_progression[s] = 3
-	player.scene_progression["overworld"] = 1
+	player.scene_progression["overworld"] = 4
 	# every exit leads somewhere, and leads back without bouncing
 	var routes := [
 		["overworld", "CaveEntrance", "cave_001"], ["cave_001", "CaveExit", "overworld"],
@@ -332,9 +332,83 @@ func test_spawning() -> void:
 		var n := get_tree().get_nodes_in_group("spawned_npc").size()
 		check(n > 0 and n <= 6, "%s spawns monsters, but not too many (%d)" % [name, n])
 
+## The hooded figure is attacked, you help, and meet again at the dock
+func test_rescue() -> void:
+	new_game(1)
+	var map := await go(MAPS["overworld"])
+	check(map.player_body.disabled_spawn and map.get_node("Rescue").visible, "a new game starts with the rescue")
+	# there is no way around the cry for help
+	map.player_body.position = map.get_node("RescueTrigger").position - FEET
+	for i in 20:
+		await get_tree().physics_frame
+	check(map.player_body.frozen, "walking out of the camp starts it")
+	while not sceneManager.in_battle():
+		await get_tree().process_frame
+	while not sceneManager.current_scene is Control:
+		await get_tree().process_frame
+	var b = sceneManager.current_scene
+	check(b.party.size() == 2 and b.party[1].is_guest and not b.can_escape, "the hooded figure fights beside you")
+	for f in b.foes:
+		f.hp = 1
+	await real_fight()
+	for i in 900:
+		await get_tree().process_frame
+		if not map.player_body.frozen:
+			break
+	check(player.scene_progression["overworld"] == 2 and not map.player_body.frozen and not map.player_body.disabled_spawn, "the rescue ends and you can walk on")
+	check(inv.itemInventory.list.any(func(s): return s._item == inv.item_id[0] and s.amount >= 2), "you get the potions")
+	check(not map.get_node("Rescue").visible and map.get_node("Hooded Figure").visible, "the hooded figure went to the dock")
+	await map._hooded_figure()
+	check(player.scene_progression["overworld"] == 4 and player.flags.get("hooded_gift", false), "the talk at the dock leads on to the forest")
+	# losing: back at the camp, and it can be tried again
+	new_game(1)
+	map = await go(MAPS["overworld"])
+	map._call_for_help()
+	while not sceneManager.in_battle() or not sceneManager.current_scene is Control:
+		await get_tree().process_frame
+	b = sceneManager.current_scene
+	for c in b.party:
+		c.hp = 1 if c.is_hero else c.hp
+	for f in b.foes:
+		f.damage = 500
+		f.charge = 1.5
+	await real_fight()
+	map = sceneManager.map()
+	check(player.scene_progression["overworld"] == 0 and map.get_node("Rescue").visible and not map.player_body.frozen, "after losing you can try again")
+	# how hard is it for a new player?
+	var won := 0
+	for i in 60:
+		new_game(1)
+		var r := await fight({"enemies": ["wolfearth_evo1", "wolfnature_evo1"], "lvl": 1, "guest": map.HOODED, "guest_hp": 0.6})
+		won += 1 if r.result == "won" else 0
+		r.queue_free()
+	print("rescue: %d of 60 won" % won)
+	check(won >= 54, "a new player nearly always wins the rescue (%d of 60)" % won)
+
+## Saves from before the new overworld
+func test_old_save() -> void:
+	for met in [false, true]:
+		new_game(5)
+		player.scene_progression["overworld"] = 1
+		player.scene_progression["forest"] = 3 if met else 0
+		var map := await go(MAPS["overworld"])
+		player.scene_progression["overworld"] = 1
+		map.player_body.position = Vector2(20, 300)
+		player.save_game()
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(player.save_path))
+		d["version"] = 1
+		var f := FileAccess.open(player.save_path, FileAccess.WRITE)
+		f.store_string(JSON.stringify(d))
+		f.close()
+		check(player.load_game(), "old saves load")
+		while sceneManager.busy:
+			await get_tree().process_frame
+		check(player.scene_progression["overworld"] == (4 if met else 0), "old saves continue the story in the right place")
+		check(sceneManager.map().player_body.position.x > 1300, "old saves start at the new campfire")
+
 func test_save() -> void:
 	new_game(7)
-	player.scene_progression["overworld"] = 1
+	player.scene_progression["overworld"] = 4
 	player.flags["chest"] = true
 	inv.add_monster(monSlot.create(Enemy.by_id("golem"), 9))
 	var map := await go(MAPS["overworld"], Vector2(900, 500))
@@ -349,6 +423,7 @@ func test_save() -> void:
 	check(typeof(player.lvl) == TYPE_INT, "levels stay whole numbers")
 	check(inv.party().size() == 1 and inv.party()[0].species.id() == "golem" and inv.party()[0].lvl == 9, "monsters are restored")
 	check(sceneManager.map().player_body.position.distance_to(Vector2(905, 505)) < 3, "position is restored")
+	await test_old_save()
 
 ## Fights through sceneManager, like in the real game
 func real_fight() -> void:
@@ -364,7 +439,7 @@ func test_story() -> void:
 	new_game(12)
 	for i in 2:
 		inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), 10))
-	player.scene_progression["overworld"] = 1
+	player.scene_progression["overworld"] = 4
 	var map := await go(MAPS["Forest"])
 	map._on_subscene1_trigger_entered(map.player_body)
 	for i in 600:
@@ -385,7 +460,7 @@ func test_story() -> void:
 	await map._hooded_figure()
 	check(player.scene_progression["crypt"] == 1, "the crypt opens")
 	new_game(30)
-	player.scene_progression["overworld"] = 1
+	player.scene_progression["overworld"] = 4
 	player.scene_progression["crypt"] = 1
 	for i in 3:
 		inv.add_monster(monSlot.create(Enemy.by_id("wolffire_evo1"), 28))
@@ -397,7 +472,7 @@ func test_story() -> void:
 	check(map.interactables.size() == 1, "the passage opens")
 	# losing brings you back to the campfire, healed
 	new_game(1)
-	player.scene_progression["overworld"] = 1
+	player.scene_progression["overworld"] = 4
 	map = await go(MAPS["cave_00b"])
 	map._meet_roy(map.player_body)
 	await real_fight()
@@ -451,8 +526,8 @@ func tap(action: String) -> void:
 ## Plays with key presses only: menu, using an item, a fight, a dialog
 func test_input() -> void:
 	new_game(10)
-	player.scene_progression["overworld"] = 1
-	var map := await go(MAPS["overworld"], Vector2(1099, 550))
+	player.scene_progression["overworld"] = 4
+	var map := await go(MAPS["overworld"], Vector2(1396, 742))
 	map.player_body.disabled_spawn = true
 	await tap("ui_cancel")
 	check(MainMenu.root.visible and get_tree().paused, "Esc opens the menu")

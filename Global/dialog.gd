@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Conversations. Use from anywhere:
 ##   await dialog.say("Knight", "Halt!")
 ##   var picked: int = await dialog.choose("Knight", "Will you help?", ["Yes", "No"])
+##   var name: String = await dialog.ask("Knight", "Who goes there?", "Nobody")
 ##   dialog.toast("Game saved")
 
 const COLORS := {
@@ -56,6 +57,32 @@ func choose(who: String, text: String, choices: Array, color := "black") -> int:
 		b.queue_free()
 	_close()
 	return index
+
+## Lets the player type something. An empty answer gives back the suggestion.
+func ask(who: String, text: String, suggestion: String, color := "black") -> String:
+	await _show(who, text, color)
+	var line := LineEdit.new()
+	line.text = suggestion
+	line.max_length = 14
+	line.custom_minimum_size = Vector2(320, 48)
+	line.select_all_on_focus = true
+	var ok := Button.new()
+	ok.text = "OK"
+	ok.custom_minimum_size = Vector2(120, 48)
+	ok.pressed.connect(func(): _picked.emit(0))
+	line.text_submitted.connect(func(_t): _picked.emit(0))
+	options.add_child(line)
+	options.add_child(ok)
+	# otherwise the E that opened this ends up in the name
+	await get_tree().process_frame
+	line.grab_focus()
+	if not auto:
+		await _picked
+	var answer := line.text.strip_edges()
+	line.queue_free()
+	ok.queue_free()
+	_close()
+	return answer if answer != "" else suggestion
 
 func toast(text: String) -> void:
 	toast_label.text = text
