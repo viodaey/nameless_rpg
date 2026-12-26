@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://0rejtimt4p5t"]
+
+[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" uid="uid://cvd5r1g0o1jx" path="res://Global/Classes/Bruiser.tres" id="3"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/Warbear_Evo_2sf.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://j8qc7x3ro7dg" path="res://enemy_resources/enemy_texturefiles/ursidae/Warbear Evo 1.png" id="5"]
+[ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a0"]
+[ext_resource type="Resource" uid="uid://bnagvxlti0l3s" path="res://Global/Abilities/bodySlam_1.tres" id="a1"]
+[ext_resource type="Resource" uid="uid://2r6lbofyrxln" path="res://enemy_resources/enemy_identityfiles/warbear_evo3.tres" id="evo"]
+
+[resource]
+script = ExtResource("1")
+_name = "Warbear Brute"
+element = "none"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
+evolution = ExtResource("evo")
+evo_lvl = 34
+health = 62.0
+damage = 13.0
+armor = 30
+xp = 16
+catch_rate = 0.6
+music = "battle01"
+map_scale = 0.52
+battle_scale = 1.1
+min_group_size = 1
+max_group_size = 2
+friends = Array[String](["warbear_evo1"])
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])

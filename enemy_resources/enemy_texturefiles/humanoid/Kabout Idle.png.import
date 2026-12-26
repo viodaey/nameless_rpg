@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8h4hllw2vu2d"
-path.s3tc="res://.godot/imported/Kabout Idle.png-a538dcacbe60d9639c12f62e75e087b7.s3tc.ctex"
+path="res://.godot/imported/Kabout Idle.png-a538dcacbe60d9639c12f62e75e087b7.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://enemy_resources/enemy_texturefiles/humanoid/Kabout Idle.png"
-dest_files=["res://.godot/imported/Kabout Idle.png-a538dcacbe60d9639c12f62e75e087b7.s3tc.ctex"]
+dest_files=["res://.godot/imported/Kabout Idle.png-a538dcacbe60d9639c12f62e75e087b7.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

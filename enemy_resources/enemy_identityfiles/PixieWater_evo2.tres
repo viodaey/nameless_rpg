@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://6ue7kby5akbl"]
+
+[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" uid="uid://di86w42qhyu3s" path="res://Global/Classes/Mage.tres" id="3"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/PixieWater_Evo_2sf.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://dgj7n5y0liyeg" path="res://enemy_resources/enemy_texturefiles/WaterPixie Evo 1.png" id="5"]
+[ext_resource type="Resource" path="res://Global/Abilities/splash_1.tres" id="a0"]
+[ext_resource type="Resource" uid="uid://cpldv8c71noe" path="res://Global/Abilities/Heal _1.tres" id="a1"]
+
+[resource]
+script = ExtResource("1")
+_name = "Water Fairy"
+element = "water"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
+evo_lvl = 9000
+health = 43.0
+damage = 13.0
+armor = 5
+xp = 16
+catch_rate = 0.6
+music = "battle01"
+map_scale = 0.35
+battle_scale = 1.0
+min_group_size = 1
+max_group_size = 2
+friends = Array[String](["PixieWater"])
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])

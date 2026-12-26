@@ -1,14 +1,22 @@
-[gd_resource type="Resource" script_class="abilities" load_steps=2 format=3 uid="uid://cpldv8c71noe"]
+[gd_resource type="Resource" script_class="abilities" format=3 uid="uid://cpldv8c71noe"]
 
-[ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="1_hyqda"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="1"]
 
 [resource]
-script = ExtResource("1_hyqda")
+script = ExtResource("1")
 _name = "Heal"
-target = ""
+description = "Restores the health of one ally."
+target = "ally"
+target_amount = 1
 eff_1 = "heal"
 eff_1_ele = "none"
-eff_1_value = 30
-eff_2 = ""
-eff_2_ele = ""
+eff_1_base = 1.0
+eff_1_multiplier = "max_hp"
+eff_1_multiplier_multiplier = 0.35
+eff_2 = "none"
 eff_2_value = 0
+eff_2_base = 0.0
+animation_type = "castDark1"
+mp = 3
+cooldown = 1
+chance_to_use_multiplier = 1

@@ -1,85 +1,51 @@
-extends Node2D
+extends MapScene
 
-const scene_type = 1
-#1 = map, 2 = battle, 3 = village?
-@export var min_lvl: int = 1
-@export var max_lvl: int = 8
-@export var world_enemies: Array [Enemy]
-@export var battle_bg: Texture
-@export var drops: Dictionary
-@export var min_spawn_range: int = 350
-@export var max_spawn_range: int = 450
-@onready var _player_body = $Player
-@onready var _cave_entrance = $CaveEntrance
-@onready var _forest_entrance = $ForestEntrance
-@onready var _h1entrancefront = $H1Entrancefront
-@onready var _h1entranceback = $H1Entranceback
+func _setup() -> void:
+	add_exit($CaveEntrance, "res://Scenes/Cave/cave_001.tscn", Vector2(34, 44))
+	add_exit($ForestEntrance, "res://Scenes/Forest/Forest.tscn", Vector2(44, 0))
+	add_exit($H1Entrancefront, "res://Scenes/H1/H1.tscn", Vector2(0, 26), "south")
+	add_exit($H1Entranceback, "res://Scenes/H1/H1.tscn", Vector2(-26, 0), "west")
+	add_interactable($Campfire.position, "Rest", _rest)
+	add_interactable($"Hooded Figure".position, "Talk", _hooded_figure, 44)
+	add_interactable($Knight.position, "Talk", _knight, 50)
+	if player.scene_progression["crypt"] > 0:
+		$Knight.position.x += 40
 
-var spawn_request
+func _enter() -> void:
+	if player.scene_progression["overworld"] == 0:
+		player.scene_progression["overworld"] = 1
+		await get_tree().create_timer(0.8).timeout
+		await dialog.say("", "Monsters roam these fields. Weaken one, then use a Capture Card from your items to make it fight at your side.", "blue")
+		await dialog.say("", "Move with WASD or the arrow keys, press E to interact and Esc for the menu. Rest at the campfire whenever you are hurt.", "blue")
 
+func _rest() -> void:
+	player.full_heal()
+	player.save_game()
+	await dialog.say("", "You rest by the fire. Everyone is fully healed, and the game is saved.", "green")
 
-func _ready() -> void:
-	inv.drops = drops
-	AudioPlayer.play_music_level("fieldOverworld")
-	if sceneManager.last_scene == "res://Scenes/Battle/battle.tscn":
-		_player_body.position = player.position
-	if sceneManager.last_scene == "res://Scenes/Cave/cave_001.tscn":
-		_player_body.position = _cave_entrance.position + Vector2(0,20)
-	if sceneManager.last_scene == "res://Scenes/Forest/Forest.tscn":
-		_player_body.position = _forest_entrance.position + Vector2(20,0)
-	if sceneManager.last_scene == "res://Scenes/H1/H1.tscn":
-		if player.last_exit == 'south':
-			_player_body.position = _h1entrancefront.position + Vector2(0,20)
-		if player.last_exit == 'west':
-			_player_body.position = _h1entranceback.position + Vector2(-20,0)
+func _hooded_figure() -> void:
+	const WHO := "Hooded Figure"
+	if player.scene_progression["forest"] < 3:
+		await dialog.say(WHO, "The forest in the west has gone quiet... and then loud. Orcs, I think.")
+		await dialog.say(WHO, "The pixies there will not last without help. Prove yourself, and we will talk.")
+		if not player.flags.get("hooded_gift", false):
+			player.flags["hooded_gift"] = true
+			inv.add_item(inv.item_id[1], 3)
+			await dialog.say("", "Got Basic Capture Card x3!", "green")
+	elif player.scene_progression["crypt"] == 0:
+		await dialog.say(WHO, "So the forest still stands. You have my thanks.")
+		await dialog.say(WHO, "What once was a resting place for the fallen has been disturbed. Something evil is spreading in the crypt.")
+		await dialog.say(WHO, "You stayed alive in that forest. Are you brave enough to stop whatever is down there?")
+		await dialog.say(WHO, "Tell the knight that I sent you.")
+		player.scene_progression["crypt"] = 1
+		create_tween().tween_property($Knight, "position:x", $Knight.position.x + 40, 1.0)
+	elif player.scene_progression["crypt"] == 1:
+		await dialog.say(WHO, "The crypt awaits. Do not go in there alone.")
+	else:
+		await dialog.say(WHO, "Roy is gone, yet the dead lands beyond him still stir. This is not over.")
 
-func _on_forest_entrance_body_entered(body: Node2D) -> void:
-	if body.name == _player_body.name:
-		sceneManager.goto_scene("res://Scenes/Forest/Forest.tscn")
-func _on_cave_entrance_body_entered(body: Node2D) -> void:
-	if body.name == _player_body.name:
-		sceneManager.goto_scene("res://Scenes/Cave/cave_001.tscn")
-func _on_h1entrancefront_body_entered(body: Node2D) -> void:
-	if body.name == _player_body.name:
-		sceneManager.goto_scene("res://Scenes/H1/H1.tscn")
-		player.last_exit = 'south'
-func _on_h1entranceback_body_entered(body: Node2D) -> void:
-	if body.name == _player_body.name:
-		sceneManager.goto_scene("res://Scenes/H1/H1.tscn")
-		player.last_exit = 'west'
-
-#func _input(_event):
-	#if Input.is_action_pressed("ui_cancel"):
-		#await (get_tree().create_timer(0.1).timeout)
-		#main_menu()
-
-#func main_menu():
-	#var mainMenuScene = load("res://Global/mainMenu.tscn").instantiate()
-	#get_node("Player").get_node("Camera2D").enabled = false
-	#get_parent().add_child(mainMenuScene)
-	#get_tree().paused = true
-
-#func _spawn_npc():
-	#if is_instance_valid($NPC_spawn):
-		#print("tried to spawn but valid instance found")
-	#else:
-		#var rng = RandomNumberGenerator.new()
-		#var enemy_select = rng.randi_range(1,len(world_enemies))
-		#var angle = rng.randi_range(0, TAU)
-		#var distance = rng.randi_range(80, 150)
-		#_player_body.get_node("RayCast2D").target_position += Vector2(distance*cos(angle), distance*sin(angle))
-		#if _player_body.get_node("RayCast2D") .is_colliding():
-			#_spawn_npc()
-#
-		#else:
-			#spawn_request = load(world_enemies[enemy_select - 1].resource_path)
-			#add_child(spawn.duplicate())
-			#var num = len(activeSpawns)
-			#_spawned_npc = $NPC_spawn
-			#_spawned_npc.name = "NPC_spawn" + "%d" %num
-			#_spawned_npc.position = _player_body.position + Vector2(distance*cos(angle), distance*sin(angle))
-			#activeSpawns.append(_spawned_npc.name)
-#
-#func _despawn_npc(npc):
-	#get_node(npc).queue_free()
-	#activeSpawns.erase(npc)
+func _knight() -> void:
+	if player.scene_progression["crypt"] == 0:
+		await dialog.say("Knight", "Halt! Nobody enters the crypt. The hooded one at the dock decides who may pass.")
+	else:
+		await dialog.say("Knight", "You may pass. May the light go with you.")

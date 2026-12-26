@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="item" load_steps=2 format=3 uid="uid://b4etherk8a2wq"]
+
+[ext_resource type="Script" uid="uid://bc15ohymi5e3q" path="res://inventory/itemMain.gd" id="1"]
+[ext_resource type="Texture2D" path="res://textures/icons/items/ether.png" id="tex"]
+
+[resource]
+script = ExtResource("1")
+_name = "Ether"
+description = "Restores 10 MP."
+isConsume = true
+effects = {"Mana":10}
+isTargetSelf = true
+texture = ExtResource("tex")

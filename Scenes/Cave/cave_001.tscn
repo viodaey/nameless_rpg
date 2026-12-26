@@ -8,11 +8,13 @@
 [ext_resource type="Resource" uid="uid://dmroaf0lbxacy" path="res://enemy_resources/enemy_identityfiles/skellywarrior_evo1.tres" id="5_f538y"]
 [ext_resource type="Script" path="res://src/ow_player_body.gd" id="6_5ad2r"]
 [ext_resource type="Texture2D" uid="uid://ykaa647jbnuq" path="res://Scenes/Cave/cave_bg_1.png" id="6_saktl"]
-[ext_resource type="Texture2D" uid="uid://rhh3il8k31mh" path="res://test_sprites/Hooman/Idle/Character_Idle.png" id="7_hgpi8"]
-[ext_resource type="Texture2D" uid="uid://bgbbok7la0ucp" path="res://test_sprites/Hooman/Move/Character_Move.png" id="8_7hlka"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_idle.png" id="7_hgpi8"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_move.png" id="8_7hlka"]
 [ext_resource type="Texture2D" uid="uid://cy1uajo6u2idh" path="res://test_sprites/white.png" id="10_dgsdr"]
-[ext_resource type="Script" path="res://Scenes/Cave/cave_exit.gd" id="10_u7wy8"]
-[ext_resource type="Script" path="res://Scenes/Cave/cave_roy_entrance.gd" id="11_2gyvo"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/golem.tres" id="we0"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/Shadowwraith.tres" id="we1"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/skellywarrior_evo1.tres" id="we2"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/skellymage_evo1.tres" id="we3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_xptbt"]
 size = Vector2(10, 32)
@@ -353,11 +355,23 @@ fill = 1
 fill_from = Vector2(0.482906, 0.542735)
 fill_to = Vector2(0.175214, 0.196581)
 
+[sub_resource type="Gradient" id="torch_g"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 0.86, 0.66, 1, 0.55, 0.42, 0.32, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="torch"]
+gradient = SubResource("torch_g")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [node name="Node2D" type="Node2D"]
 script = ExtResource("1_fggji")
 min_lvl = 8
 max_lvl = 16
-world_enemies = Array[ExtResource("2_xvfna")]([ExtResource("3_2r63n"), ExtResource("4_oiolj"), ExtResource("5_f538y")])
+world_enemies = Array[ExtResource("2_xvfna")]([ExtResource("we0"), ExtResource("we1"), ExtResource("we2"), ExtResource("we3")])
 battle_bg = ExtResource("6_saktl")
 
 [node name="TileMapLayer_bg" type="TileMapLayer" parent="."]
@@ -375,6 +389,9 @@ rendering_quadrant_size = 32
 tile_map_data = PackedByteArray("AAAbACEAAwAHAAEAAAAbACIAAwAHAAIAAAARACUAAwAMAAQAAAARACYAAwAMAAUAAAASACUAAwANAAQAAAASACYAAwANAAUAAAA=")
 tile_set = ExtResource("2_30bhx")
 
+[node name="Gloom" type="CanvasModulate" parent="."]
+color = Color(0.3, 0.28, 0.38, 1)
+
 [node name="Darkness" type="Sprite2D" parent="."]
 visible = false
 modulate = Color(0.01, 0.00990167, 0.0099, 0.745098)
@@ -385,14 +402,12 @@ texture = ExtResource("10_dgsdr")
 
 [node name="CaveRoyEntrance" type="Area2D" parent="."]
 position = Vector2(1089, 594)
-script = ExtResource("11_2gyvo")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CaveRoyEntrance"]
 position = Vector2(8, 0)
 shape = SubResource("RectangleShape2D_xptbt")
 
 [node name="CaveExit" type="Area2D" parent="."]
-script = ExtResource("10_u7wy8")
 
 [node name="CollisionCave" type="CollisionShape2D" parent="CaveExit"]
 position = Vector2(568, 642)
@@ -411,7 +426,7 @@ animation = &"move down"
 autoplay = "idle right"
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Player"]
-polygon = PackedVector2Array(-1.04382, -5, 7.30688, -5, 8.35068, 16, -8.35077, 16, -8.35071, -5)
+polygon = PackedVector2Array(-3, 7, 3, 7, 6, 10, 6, 13, 3, 16, -3, 16, -6, 13, -6, 10)
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
 scale = Vector2(1.04384, 1)
@@ -431,17 +446,9 @@ collide_with_areas = true
 collide_with_bodies = false
 
 [node name="Lightu" type="PointLight2D" parent="Player"]
-light_mask = 3
-visibility_layer = 3
-z_index = 3
-position = Vector2(7.62939e-06, 1.62125e-05)
-scale = Vector2(12.7871, 6.25)
-energy = 0.5
-blend_mode = 2
-range_z_min = -1
+energy = 1.3
 shadow_enabled = true
-texture = SubResource("GradientTexture2D_kotjn")
-height = 10.0
-
-[connection signal="body_entered" from="CaveRoyEntrance" to="CaveRoyEntrance" method="_on_body_entered"]
-[connection signal="body_entered" from="CaveExit" to="CaveExit" method="_on_body_entered"]
+shadow_filter = 1
+shadow_filter_smooth = 4.0
+texture = SubResource("torch")
+texture_scale = 1.1

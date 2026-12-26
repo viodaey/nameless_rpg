@@ -5,14 +5,14 @@
 [ext_resource type="Script" path="res://src/ow_player_body.gd" id="2_tgy2r"]
 [ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="2_x4t0h"]
 [ext_resource type="Resource" uid="uid://dm2dnaly8eoku" path="res://enemy_resources/enemy_identityfiles/birdman_evo1.tres" id="3_05bn4"]
-[ext_resource type="Texture2D" uid="uid://rhh3il8k31mh" path="res://test_sprites/Hooman/Idle/Character_Idle.png" id="3_6yabh"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_idle.png" id="3_6yabh"]
 [ext_resource type="Resource" uid="uid://d1y8eprvwt18s" path="res://enemy_resources/enemy_identityfiles/wolfearth_evo1.tres" id="4_5mdwq"]
-[ext_resource type="Texture2D" uid="uid://bgbbok7la0ucp" path="res://test_sprites/Hooman/Move/Character_Move.png" id="4_468wp"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_move.png" id="4_468wp"]
 [ext_resource type="Resource" uid="uid://dnvlg3d57lcll" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo1.tres" id="5_taf6e"]
 [ext_resource type="Resource" uid="uid://dkbwfc1rxwgmn" path="res://enemy_resources/enemy_identityfiles/warbear_evo1.tres" id="6_lnmqo"]
 [ext_resource type="SpriteFrames" uid="uid://dfu73cl600trr" path="res://enemy_spriteframes/WolfFire_Evo_1sf.tres" id="6_qxf6a"]
 [ext_resource type="SpriteFrames" uid="uid://be0locne7c2dw" path="res://enemy_spriteframes/WolfWater_Evo_1sf.tres" id="7_16gu4"]
-[ext_resource type="Resource" uid="uid://cycixxenmnu5m" path="res://enemy_resources/enemy_identityfiles/birdman_evo2.tres" id="7_ex0ym"]
+[ext_resource type="Resource" uid="uid://cycixxenmnu5m" path="res://enemy_resources/enemy_identityfiles/birdman_Evo2.tres" id="7_ex0ym"]
 [ext_resource type="Texture2D" uid="uid://dbpaufsf3au26" path="res://bg_art/Forest.png" id="7_t11y4"]
 [ext_resource type="SpriteFrames" uid="uid://0bkl6b38521f" path="res://enemy_spriteframes/orc_evo2_sf.tres" id="8_w6pyy"]
 [ext_resource type="SpriteFrames" uid="uid://cxi5p83hs4qp0" path="res://enemy_spriteframes/orc_evo1_sf.tres" id="9_cti20"]
@@ -23,6 +23,12 @@
 [ext_resource type="Texture2D" uid="uid://b1ubyvpebkco0" path="res://textures/UI/menu_ui_pink_100.png" id="21_wol33"]
 [ext_resource type="LabelSettings" uid="uid://bvrkgbk0n2lkp" path="res://Global/ui_regular.tres" id="22_oyj0p"]
 [ext_resource type="Texture2D" uid="uid://dsyyfajxbaskb" path="res://textures/UI/menu_ui_pixieblue_100.png" id="23_bngdi"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfnature_evo1.tres" id="we0"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolffire_evo1.tres" id="we1"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/warbear_evo1.tres" id="we2"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/PixieFire.tres" id="we3"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/PixieWater.tres" id="we4"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/birdman_evo1.tres" id="we5"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bh4ma"]
 size = Vector2(96, 20)
@@ -359,7 +365,9 @@ animations = [{
 [node name="Node2D" type="Node2D"]
 texture_filter = 1
 script = ExtResource("1_urbvk")
-world_enemies = Array[ExtResource("2_x4t0h")]([ExtResource("3_05bn4"), ExtResource("4_5mdwq"), ExtResource("5_taf6e"), ExtResource("6_lnmqo"), ExtResource("7_ex0ym")])
+min_lvl = 4
+max_lvl = 10
+world_enemies = Array[ExtResource("2_x4t0h")]([ExtResource("we0"), ExtResource("we1"), ExtResource("we2"), ExtResource("we3"), ExtResource("we4"), ExtResource("we5")])
 battle_bg = ExtResource("7_t11y4")
 
 [node name="TileMapLayer_0" type="TileMapLayer" parent="."]
@@ -640,7 +648,7 @@ animation = &"move down"
 autoplay = "idle right"
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Player"]
-polygon = PackedVector2Array(-1.04382, -5, 7.30688, -5, 8.35068, 16, -8.35077, 16, -8.35071, -5)
+polygon = PackedVector2Array(-3, 7, 3, 7, 6, 10, 6, 13, 3, 16, -3, 16, -6, 13, -6, 10)
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
 scale = Vector2(1.04384, 1)
@@ -661,4 +669,3 @@ collide_with_bodies = false
 
 [connection signal="body_entered" from="Forest_subscene1/trigger1" to="." method="_on_subscene1_trigger_entered"]
 [connection signal="body_entered" from="Forest_subscene1/trigger2" to="." method="_on_subscene1_trigger_2_body_entered"]
-[connection signal="body_entered" from="ForestExit" to="." method="_on_forest_exit_body_entered"]

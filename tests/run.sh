@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs the test parts side by side. Usage: GODOT=/path/to/godot tests/run.sh [parts]
+GODOT="${GODOT:-$HOME/Godot/Godot_v4.4.1-stable_mono_win64.exe}"
+cd "$(dirname "$0")/.." || exit 1
+out=$(mktemp -d)
+[ $# -eq 0 ] && set -- formulas species inventory statuses capture maps walking spawning save story input \
+	balance:overworld balance:Forest balance:Forest2 balance:cave_001 balance:Deadland balance:orcs balance:Roy
+printf '%s\n' "$@" | xargs -P 6 -I{} sh -c \
+	'timeout 45 "$1" --headless --path . res://tests/tests.tscn -- "$2" > "$3/$(echo "$2" | tr : _).txt" 2>&1; echo "$2: exit $?"' _ "$GODOT" {} "$out"
+cat "$out"/*.txt | grep -vE '^(Godot Engine|$)' | awk '!seen[$0]++' | head -"${LINES_MAX:-120}"

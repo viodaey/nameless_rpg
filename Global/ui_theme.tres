@@ -1,0 +1,106 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://textures/fonts/Merienda-Medium.ttf" id="font"]
+[ext_resource type="Texture2D" path="res://textures/UI/Citadel_MainMenu/mm_box_body.png" id="frame"]
+[ext_resource type="Texture2D" path="res://textures/UI/Citadel_MainMenu/wider2_d.png" id="btn"]
+[ext_resource type="Texture2D" path="res://textures/UI/Citadel_MainMenu/wider2_n.png" id="btn_h"]
+[ext_resource type="Texture2D" path="res://textures/UI/Citadel_MainMenu/wider2_p.png" id="btn_p"]
+
+[sub_resource type="StyleBoxTexture" id="panel"]
+content_margin_left = 30.0
+content_margin_top = 28.0
+content_margin_right = 30.0
+content_margin_bottom = 28.0
+texture = ExtResource("frame")
+texture_margin_left = 22.0
+texture_margin_top = 22.0
+texture_margin_right = 22.0
+texture_margin_bottom = 22.0
+
+[sub_resource type="StyleBoxTexture" id="n"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+texture = ExtResource("btn")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="h"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+texture = ExtResource("btn_h")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="p"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+texture = ExtResource("btn_p")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="d"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+texture = ExtResource("btn")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(0.6, 0.6, 0.6, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="bar_bg"]
+bg_color = Color(0.07, 0.06, 0.09, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="bar_fill"]
+bg_color = Color(0.36, 0.72, 0.3, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[resource]
+default_font = ExtResource("font")
+default_font_size = 20
+Button/colors/font_color = Color(0.86, 0.84, 0.78, 1)
+Button/colors/font_disabled_color = Color(0.55, 0.53, 0.5, 0.8)
+Button/colors/font_focus_color = Color(1, 0.95, 0.82, 1)
+Button/colors/font_hover_color = Color(1, 0.95, 0.82, 1)
+Button/colors/font_pressed_color = Color(0.9, 0.8, 0.7, 1)
+Button/styles/disabled = SubResource("d")
+Button/styles/focus = SubResource("h")
+Button/styles/hover = SubResource("h")
+Button/styles/normal = SubResource("n")
+Button/styles/pressed = SubResource("p")
+Label/colors/font_color = Color(0.92, 0.9, 0.84, 1)
+PanelContainer/styles/panel = SubResource("panel")
+ProgressBar/font_sizes/font_size = 13
+ProgressBar/styles/background = SubResource("bar_bg")
+ProgressBar/styles/fill = SubResource("bar_fill")

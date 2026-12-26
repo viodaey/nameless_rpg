@@ -1,40 +1,29 @@
-[gd_resource type="Resource" script_class="Enemy" load_steps=7 format=3 uid="uid://c7piqrup0imda"]
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://c7piqrup0imda"]
 
-[ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="1_a5trk"]
-[ext_resource type="SpriteFrames" uid="uid://bc1rqsi5swyop" path="res://enemy_spriteframes/golem_sf.tres" id="1_d4v52"]
-[ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="1_ebnkj"]
-[ext_resource type="Resource" uid="uid://cvd5r1g0o1jx" path="res://Global/Classes/Bruiser.tres" id="1_gw4bn"]
-[ext_resource type="Texture2D" uid="uid://cmro446n4bs4" path="res://enemy_resources/enemy_texturefiles/golem/golem1_d.png" id="2_vmo1x"]
-[ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="4_iehk8"]
+[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" uid="uid://cvd5r1g0o1jx" path="res://Global/Classes/Bruiser.tres" id="3"]
+[ext_resource type="SpriteFrames" uid="uid://bc1rqsi5swyop" path="res://enemy_spriteframes/golem_sf.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://cmro446n4bs4" path="res://enemy_resources/enemy_texturefiles/golem/golem1_d.png" id="5"]
+[ext_resource type="Resource" uid="uid://bnagvxlti0l3s" path="res://Global/Abilities/bodySlam_1.tres" id="a0"]
 
 [resource]
-script = ExtResource("1_ebnkj")
+script = ExtResource("1")
 _name = "Golem"
-texture = ExtResource("2_vmo1x")
+element = "earth"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
 evo_lvl = 9000
-health = 50
-base_health = 30.0
-damage = 10
-critc = 5
-xp = 10
-speed = 10
+health = 60.0
+damage = 10.0
+armor = 60
+xp = 13
+catch_rate = 0.7
 music = "battle01"
-can_chill = true
-lifesteal = 0
-animatedSprite = ExtResource("1_d4v52")
-affliction_type = ""
-affliction_chance = 0
 map_scale = 0.4
-collision_shape = ExtResource("4_iehk8")
-can_wander = true
-max_group_size = 3
+battle_scale = 1.15
 min_group_size = 1
+max_group_size = 2
 friends = Array[String]([])
-battle_scale_vec = Vector2(1.4, 1.4)
-battle_y_sep = 0
-_class = ExtResource("1_gw4bn")
-lvl = 1
-atb = 110
-max_health = 0
-_abilities = Array[ExtResource("1_a5trk")]([])
-position_y_offset = 0.0
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0")])

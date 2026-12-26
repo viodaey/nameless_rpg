@@ -2,13 +2,13 @@
 
 [ext_resource type="Script" path="res://Scenes/Forest2/Forest2_main.gd" id="1_y4fht"]
 [ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="2_scewe"]
-[ext_resource type="Resource" uid="uid://di28wqrog2dc2" path="res://enemy_resources/enemy_identityfiles/ent.tres" id="3_ii4gq"]
+[ext_resource type="Resource" uid="uid://di28wqrog2dc2" path="res://enemy_resources/enemy_identityfiles/Ent.tres" id="3_ii4gq"]
 [ext_resource type="Texture2D" uid="uid://dn3mhgh1vdccs" path="res://bg_art/Forest2.png" id="5_1jj7n"]
 [ext_resource type="Texture2D" uid="uid://b36b8f8llomcw" path="res://textures/Objects/Shroomhouse.png" id="7_4ydcn"]
 [ext_resource type="TileSet" uid="uid://vs7cddl20pab" path="res://Scenes/Overworld/tileset_ow.tres" id="8_kqsdu"]
 [ext_resource type="Script" path="res://src/ow_player_body.gd" id="9_bqt2j"]
-[ext_resource type="Texture2D" uid="uid://rhh3il8k31mh" path="res://test_sprites/Hooman/Idle/Character_Idle.png" id="10_ke6r6"]
-[ext_resource type="Texture2D" uid="uid://bgbbok7la0ucp" path="res://test_sprites/Hooman/Move/Character_Move.png" id="11_kenip"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_idle.png" id="10_ke6r6"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_move.png" id="11_kenip"]
 [ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="11_lqxiv"]
 [ext_resource type="SpriteFrames" uid="uid://c31f0pmwanqwi" path="res://Scenes/Forest2/animationEnt.tres" id="12_c33kw"]
 [ext_resource type="Resource" uid="uid://d3jpakoms3ml7" path="res://Global/Classes/Normy.tres" id="12_cts0e"]
@@ -16,6 +16,11 @@
 [ext_resource type="Texture2D" uid="uid://vjpu81u7vyki" path="res://textures/Objects/Closed Pirate chest.png" id="13_ywq4q"]
 [ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="14_do8ke"]
 [ext_resource type="SpriteFrames" uid="uid://c0enab3usllmg" path="res://enemy_spriteframes/Kabout_sf.tres" id="14_rlymw"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/Ent.tres" id="we0"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/kabout.tres" id="we1"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfnature_evo2.tres" id="we2"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/birdman_Evo2.tres" id="we3"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/orc_evo2.tres" id="we4"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_8ipso"]
 size = Vector2(6.38424, 32.837)
@@ -387,7 +392,9 @@ position_y_offset = 0.0
 [node name="Node2D" type="Node2D"]
 texture_filter = 1
 script = ExtResource("1_y4fht")
-world_enemies = Array[ExtResource("2_scewe")]([ExtResource("3_ii4gq"), ExtResource("3_ii4gq"), ExtResource("3_ii4gq"), ExtResource("3_ii4gq"), ExtResource("3_ii4gq")])
+min_lvl = 7
+max_lvl = 14
+world_enemies = Array[ExtResource("2_scewe")]([ExtResource("we0"), ExtResource("we1"), ExtResource("we2"), ExtResource("we3"), ExtResource("we4")])
 battle_bg = ExtResource("5_1jj7n")
 
 [node name="TileMapLayer_0" type="TileMapLayer" parent="."]
@@ -453,7 +460,7 @@ animation = &"move down"
 autoplay = "idle right"
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Player"]
-polygon = PackedVector2Array(-1.04382, -5, 7.30688, -5, 8.35068, 16, -8.35077, 16, -8.35071, -5)
+polygon = PackedVector2Array(-3, 7, 3, 7, 6, 10, 6, 13, 3, 16, -3, 16, -6, 13, -6, 10)
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
 scale = Vector2(1.04384, 1)
@@ -479,7 +486,7 @@ scale = Vector2(0.35, 0.35)
 disable_mode = 1
 motion_mode = 1
 script = ExtResource("13_ebxme")
-enemy = SubResource("Resource_lyvaa")
+enemy = ExtResource("we1")
 speed = 0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Kabout"]
@@ -952,7 +959,6 @@ position = Vector2(992, 638)
 scale = Vector2(0.222656, 0.199219)
 texture = ExtResource("13_ywq4q")
 
-[connection signal="body_entered" from="Forest2Exit" to="." method="_on_forest_exit_body_entered"]
 [connection signal="animation_finished" from="Kabout/AnimatedSprite2D" to="Kabout" method="_on_animated_sprite_2d_animation_finished"]
 [connection signal="animation_finished" from="Ent_p1/AnimatedSprite2D" to="Ent_p1" method="_on_animated_sprite_2d_animation_finished"]
 [connection signal="animation_finished" from="Ent_p2/AnimatedSprite2D" to="Ent_p2" method="_on_animated_sprite_2d_animation_finished"]

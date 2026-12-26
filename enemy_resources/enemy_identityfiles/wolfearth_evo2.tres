@@ -1,40 +1,32 @@
-[gd_resource type="Resource" script_class="Enemy" load_steps=7 format=3 uid="uid://bmlto5qmau708"]
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://bmlto5qmau708"]
 
-[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="1_5klod"]
-[ext_resource type="Resource" uid="uid://babsk5yt0idvh" path="res://Global/Classes/Assassin.tres" id="1_5wcti"]
-[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1_glvlr"]
-[ext_resource type="SpriteFrames" uid="uid://bbf4222hse13n" path="res://enemy_spriteframes/WolfEarth_Evo_2sf.tres" id="3_t030h"]
-[ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="4_jb45y"]
-[ext_resource type="Texture2D" uid="uid://db1hlwmgdw14p" path="res://enemy_resources/enemy_texturefiles/canine/Earthwolf2.png" id="7_7wcbn"]
+[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" uid="uid://d3jpakoms3ml7" path="res://Global/Classes/Normy.tres" id="3"]
+[ext_resource type="SpriteFrames" uid="uid://bbf4222hse13n" path="res://enemy_spriteframes/WolfEarth_Evo_2sf.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://db1hlwmgdw14p" path="res://enemy_resources/enemy_texturefiles/canine/Earthwolf2.png" id="5"]
+[ext_resource type="Resource" uid="uid://bnagvxlti0l3s" path="res://Global/Abilities/bodySlam_1.tres" id="a0"]
+[ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
+[ext_resource type="Resource" uid="uid://dhdea4ksr61i" path="res://enemy_resources/enemy_identityfiles/wolfearth_evo3.tres" id="evo"]
 
 [resource]
-script = ExtResource("1_glvlr")
-_name = "Earthwolf Alpha"
-texture = ExtResource("7_7wcbn")
-evo_lvl = 9000
-health = 40.0
-base_health = 40.0
-damage = 14.0
-critc = 5
-xp = 10
-speed = 10
+script = ExtResource("1")
+_name = "Earth Wolf Alpha"
+element = "earth"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
+evolution = ExtResource("evo")
+evo_lvl = 28
+health = 51.0
+damage = 12.5
+armor = 20
+xp = 14
+catch_rate = 0.7
 music = "battle01"
-can_chill = true
-lifesteal = 0
-animatedSprite = ExtResource("3_t030h")
-affliction_type = ""
-affliction_chance = 0
-map_scale = 0.5
-collision_shape = ExtResource("4_jb45y")
-can_wander = true
-max_group_size = 3
+map_scale = 0.48
+battle_scale = 1.05
 min_group_size = 1
-friends = Array[String](["Fire Wolf (Evo1)"])
-battle_scale_vec = Vector2(1, 1)
-battle_y_sep = 0
-_class = ExtResource("1_5wcti")
-lvl = 1
-atb = 110
-max_health = 0
-_abilities = Array[ExtResource("1_5klod")]([])
-position_y_offset = -2.0
+max_group_size = 2
+friends = Array[String](["wolfearth_evo1"])
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])

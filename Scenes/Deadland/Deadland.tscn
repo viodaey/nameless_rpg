@@ -8,17 +8,27 @@
 [ext_resource type="Resource" uid="uid://db16601y4csii" path="res://enemy_resources/enemy_identityfiles/wolfwind_evo1.tres" id="5_gdc3j"]
 [ext_resource type="Resource" uid="uid://dai41k5tskn4b" path="res://enemy_resources/enemy_identityfiles/wolffire_evo1.tres" id="7_3te70"]
 [ext_resource type="Script" path="res://src/ow_player_body.gd" id="7_sbfxg"]
-[ext_resource type="Texture2D" uid="uid://rhh3il8k31mh" path="res://test_sprites/Hooman/Idle/Character_Idle.png" id="8_j377c"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_idle.png" id="8_j377c"]
 [ext_resource type="Resource" uid="uid://blpccv8frf4ql" path="res://enemy_resources/enemy_identityfiles/wolffire_evo2.tres" id="8_y7qbr"]
-[ext_resource type="Texture2D" uid="uid://bgbbok7la0ucp" path="res://test_sprites/Hooman/Move/Character_Move.png" id="9_7hp3l"]
-[ext_resource type="Resource" uid="uid://bfltr74e5lteg" path="res://enemy_resources/enemy_identityfiles/pixiefire.tres" id="9_crqjr"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_move.png" id="9_7hp3l"]
+[ext_resource type="Resource" uid="uid://bfltr74e5lteg" path="res://enemy_resources/enemy_identityfiles/PixieFire.tres" id="9_crqjr"]
 [ext_resource type="Resource" uid="uid://bq75vos4ne52c" path="res://enemy_resources/enemy_identityfiles/orc_evo2.tres" id="10_x4neg"]
 [ext_resource type="Resource" uid="uid://dmroaf0lbxacy" path="res://enemy_resources/enemy_identityfiles/skellywarrior_evo1.tres" id="11_3c35y"]
 [ext_resource type="Resource" uid="uid://4hyxykrulp8a" path="res://enemy_resources/enemy_identityfiles/skellymage_evo1.tres" id="12_i2gaf"]
 [ext_resource type="Script" path="res://Global/static_npc.gd" id="16_t6yei"]
 [ext_resource type="SpriteFrames" uid="uid://bhmcpra4r6v8t" path="res://enemy_spriteframes/DeadTreeEnt_sf.tres" id="19_wpvjv"]
 [ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="20_h104l"]
-[ext_resource type="Resource" uid="uid://bqtd4aervcacs" path="res://enemy_resources/enemy_identityfiles/deadent.tres" id="22_e0v4w"]
+[ext_resource type="Resource" uid="uid://bqtd4aervcacs" path="res://enemy_resources/enemy_identityfiles/DeadEnt.tres" id="22_e0v4w"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfearth_evo2.tres" id="we0"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolffire_evo2.tres" id="we1"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfice_evo2.tres" id="we2"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo2.tres" id="we3"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfwind_evo2.tres" id="we4"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfwater_evo2.tres" id="we5"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/skellywarrior_evo1.tres" id="we6"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/skellymage_evo1.tres" id="we7"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/Shadowwraith.tres" id="we8"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/warbear_evo2.tres" id="we9"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_fcy3j"]
 load_path = "res://.godot/imported/Deadland.png-3e95a4bf23c74e1c98c513883ff3528c.ctex"
@@ -351,9 +361,9 @@ animations = [{
 
 [node name="Node2D" type="Node2D"]
 script = ExtResource("1_78isn")
+world_enemies = Array[ExtResource("2_ewsux")]([ExtResource("we0"), ExtResource("we1"), ExtResource("we2"), ExtResource("we3"), ExtResource("we4"), ExtResource("we5"), ExtResource("we6"), ExtResource("we7"), ExtResource("we8"), ExtResource("we9")])
 min_lvl = 16
 max_lvl = 25
-world_enemies = Array[ExtResource("2_ewsux")]([ExtResource("3_jcvgu"), ExtResource("4_68pkq"), ExtResource("5_gdc3j"), ExtResource("7_3te70"), ExtResource("8_y7qbr"), ExtResource("9_crqjr"), ExtResource("10_x4neg"), ExtResource("11_3c35y"), ExtResource("12_i2gaf")])
 battle_bg = SubResource("CompressedTexture2D_fcy3j")
 
 [node name="TileMapLayer_0" type="TileMapLayer" parent="."]
@@ -396,7 +406,7 @@ animation = &"move down"
 autoplay = "idle right"
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Player"]
-polygon = PackedVector2Array(-1.04382, -5, 7.30688, -5, 8.35068, 16, -8.35077, 16, -8.35071, -5)
+polygon = PackedVector2Array(-3, 7, 3, 7, 6, 10, 6, 13, 3, 16, -3, 16, -6, 13, -6, 10)
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
 scale = Vector2(1.04384, 1)

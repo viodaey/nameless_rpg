@@ -4,10 +4,10 @@
 [ext_resource type="TileSet" uid="uid://vs7cddl20pab" path="res://Scenes/Overworld/tileset_ow.tres" id="2_5d18u"]
 [ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="2_sr5fs"]
 [ext_resource type="Script" path="res://src/ow_player_body.gd" id="3_bewpa"]
-[ext_resource type="Texture2D" uid="uid://rhh3il8k31mh" path="res://test_sprites/Hooman/Idle/Character_Idle.png" id="4_7edvl"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_idle.png" id="4_7edvl"]
 [ext_resource type="Resource" uid="uid://d1y8eprvwt18s" path="res://enemy_resources/enemy_identityfiles/wolfearth_evo1.tres" id="4_r4gs8"]
 [ext_resource type="Resource" uid="uid://dnvlg3d57lcll" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo1.tres" id="5_5ensn"]
-[ext_resource type="Texture2D" uid="uid://bgbbok7la0ucp" path="res://test_sprites/Hooman/Move/Character_Move.png" id="5_m2tqc"]
+[ext_resource type="Texture2D" path="res://textures/player/hero_move.png" id="5_m2tqc"]
 [ext_resource type="Resource" uid="uid://db16601y4csii" path="res://enemy_resources/enemy_identityfiles/wolfwind_evo1.tres" id="6_4s8pr"]
 [ext_resource type="Resource" uid="uid://dm2dnaly8eoku" path="res://enemy_resources/enemy_identityfiles/birdman_evo1.tres" id="7_bwdjk"]
 [ext_resource type="Resource" uid="uid://n4bde36kqfs1" path="res://enemy_resources/enemy_identityfiles/wolfwater_evo1.tres" id="7_qahtx"]
@@ -22,6 +22,13 @@
 [ext_resource type="SpriteFrames" uid="uid://cikw515l1ch0k" path="res://enemy_spriteframes/HoodedFigure_sf.tres" id="17_ueu4w"]
 [ext_resource type="Texture2D" uid="uid://cosgk8bcrlbt0" path="res://textures/Objects/Dock.png" id="18_7rk37"]
 [ext_resource type="Texture2D" uid="uid://cbg7h3fsecjjl" path="res://textures/Objects/H1.png" id="18_byx0v"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfearth_evo1.tres" id="we0"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfwind_evo1.tres" id="we1"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfwater_evo1.tres" id="we2"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/birdman_evo1.tres" id="we3"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/orc_evo1.tres" id="we4"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/horseman_evo1.tres" id="we5"]
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo1.tres" id="we6"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ofhp4"]
 size = Vector2(675.616, 448.565)
@@ -367,12 +374,11 @@ animations = [{
 [node name="Node2D" type="Node2D"]
 y_sort_enabled = true
 script = ExtResource("1_4ihds")
-world_enemies = Array[ExtResource("2_sr5fs")]([ExtResource("4_r4gs8"), ExtResource("5_5ensn"), ExtResource("6_4s8pr"), ExtResource("7_qahtx"), ExtResource("7_bwdjk"), ExtResource("8_ec6s8"), ExtResource("9_hrocb")])
+music = "fieldOverworld"
+min_lvl = 1
+max_lvl = 6
+world_enemies = Array[ExtResource("2_sr5fs")]([ExtResource("we0"), ExtResource("we1"), ExtResource("we2"), ExtResource("we3"), ExtResource("we4"), ExtResource("we5"), ExtResource("we6")])
 battle_bg = ExtResource("8_2e61n")
-drops = {
-0: 50,
-1: 5
-}
 
 [node name="TileMapLayer_0" type="TileMapLayer" parent="."]
 y_sort_enabled = true
@@ -395,6 +401,7 @@ tile_set = ExtResource("2_5d18u")
 rendering_quadrant_size = 32
 
 [node name="H1" type="Sprite2D" parent="."]
+texture_filter = 4
 z_index = 1
 position = Vector2(414, 167)
 scale = Vector2(0.180576, 0.180576)
@@ -546,7 +553,7 @@ animation = &"move down"
 autoplay = "idle right"
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Player"]
-polygon = PackedVector2Array(-1.04382, -5, 7.30688, -5, 8.35068, 16, -8.35077, 16, -8.35071, -5)
+polygon = PackedVector2Array(-3, 7, 3, 7, 6, 10, 6, 13, 3, 16, -3, 16, -6, 13, -6, 10)
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
 scale = Vector2(1.04384, 1)
@@ -564,7 +571,3 @@ drag_bottom_margin = 0.9
 target_position = Vector2(0, 0)
 collide_with_areas = true
 
-[connection signal="body_entered" from="CaveEntrance" to="." method="_on_cave_entrance_body_entered"]
-[connection signal="body_entered" from="ForestEntrance" to="." method="_on_forest_entrance_body_entered"]
-[connection signal="body_entered" from="H1Entrancefront" to="." method="_on_h1entrancefront_body_entered"]
-[connection signal="body_entered" from="H1Entranceback" to="." method="_on_h1entranceback_body_entered"]

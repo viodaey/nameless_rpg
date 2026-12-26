@@ -1,89 +1,103 @@
 extends CharacterBody2D
+## The hero on the map: walking, talking to things, and spawning monsters.
 
-@onready var _animated_sprite = $AnimatedSprite2D
-@export var speed = 70
+const NPC := preload("res://Global/globalNPC.tscn")
+const MAX_SPAWNS := 6
 
-var spawn_npc = load("res://Global/globalNPC.tscn")
-var last_input = "right"
-var moved : float = 0
-var activeSpawns: Array
-var move_dice : int
-var disabled_spawn : bool = false
-var rng = RandomNumberGenerator.new()
-@onready var map = get_parent()
-@onready var raycast = $RayCast2D
+@export var speed := 70
+@onready var _animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var map: MapScene = get_parent()
 
-func get_input():
-	var input_direction = Input.get_vector("left", "right", "up","down")
-	velocity = input_direction * speed
+var last_input := "right"
+var moved := 0.0
+var move_dice := randf_range(30, 100)
+var disabled_spawn := false
+## Set during cutscenes
+var frozen := false
+var _grace := 0.0
+var _prompt := Label.new()
+var _near := {}
+
 
 func _ready() -> void:
-	#pass # Replace with function body.
-	move_dice = rng.randi_range(30, 100)
+	_animated_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_prompt.z_index = 100
+	_prompt.top_level = true
+	_prompt.visible = false
+	_prompt.scale = Vector2(0.5, 0.5)
+	_prompt.add_theme_font_size_override("font_size", 22)
+	_prompt.add_theme_constant_override("outline_size", 8)
+	_prompt.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08))
+	add_child(_prompt)
 
-func _physics_process(_delta):
-	if Input.is_anything_pressed() == false:
-		_animated_sprite.play(("idle " + last_input))
-	elif Input.is_action_pressed(last_input):
-		_animated_sprite.play("move " + last_input)
-		moved = moved + 0.1
-	else:
-		if Input.is_action_pressed("up"):
-			_animated_sprite.play("move up")
-			last_input = "up"
-			moved = moved + 0.1
-		if Input.is_action_pressed("down"):
-			_animated_sprite.play("move down")
-			last_input = "down"
-			moved = moved + 0.1
-		if Input.is_action_pressed("right"):
-			_animated_sprite.play("move right")
-			last_input = "right"
-			moved = moved + 0.1
-		if Input.is_action_pressed("left"):
-			_animated_sprite.play("move left")
-			last_input = "left"
-			moved = moved + 0.1
-	get_input()
+func can_move() -> bool:
+	return not (frozen or dialog.is_open or sceneManager.busy)
+
+## A few seconds in which monsters leave you alone
+func grace(seconds: float) -> void:
+	_grace = seconds
+
+func is_safe() -> bool:
+	return _grace > 0 or not can_move()
+
+func facing() -> Vector2:
+	return {"up": Vector2.UP, "down": Vector2.DOWN, "left": Vector2.LEFT, "right": Vector2.RIGHT}[last_input]
+
+func _physics_process(delta: float) -> void:
+	_grace = maxf(0, _grace - delta)
+	modulate.a = 0.6 if _grace > 0 and fmod(_grace, 0.3) < 0.15 else 1.0
+	_near = map.nearest_interactable(position) if can_move() else {}
+	_prompt.visible = not _near.is_empty()
+	if _prompt.visible:
+		_prompt.text = "[E] " + _near["prompt"]
+		_prompt.global_position = _near["pos"] + Vector2(-_prompt.size.x * 0.25, -48)
+
+	var dir := Input.get_vector("left", "right", "up", "down") if can_move() else Vector2.ZERO
+	velocity = dir * speed
+	if dir == Vector2.ZERO:
+		_animated_sprite.play("idle " + last_input)
+		return
+	# keep facing the same way while that key is still part of the movement
+	if dir.dot(facing()) < 0.5:
+		if absf(dir.x) > absf(dir.y):
+			last_input = "right" if dir.x > 0 else "left"
+		else:
+			last_input = "down" if dir.y > 0 else "up"
+	_animated_sprite.play("move " + last_input)
 	move_and_slide()
 	for i in get_slide_collision_count():
-		if get_slide_collision(i).get_collider().get_parent().has_method("initiate_battle"):
-			print("battle initiated from player")
-			get_slide_collision(i).get_collider().get_praent().initiate_battle()
+		var other := get_slide_collision(i).get_collider()
+		if other and other.has_method("initiate_battle"):
+			other.initiate_battle()
+			return
+	moved += delta * 6
+	if moved > move_dice and not disabled_spawn:
+		moved = 0
+		move_dice = randf_range(25, 60)
+		for i in randi_range(1, 2):
+			_spawn_npc()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") and not _near.is_empty() and can_move():
+		get_viewport().set_input_as_handled()
+		_near["action"].call()
 
-## 	spawn NPC	
-	if moved > move_dice and disabled_spawn == false:
-		var rng = RandomNumberGenerator.new()
-		for i in rng.randi_range(1,2):
-			var vec_target = await(_spawn_npc_loc())
-			get_node("RayCast2D").position = self.position
-			raycast.target_position = raycast.position + vec_target
-			raycast.force_raycast_update()
-			if not raycast.is_colliding():
-				moved = 0
-				move_dice = rng.randi_range(25, 60)
-				var enemy_select = rng.randi_range(1,len(map.world_enemies))
-				map.spawn_request = load(map.world_enemies[enemy_select - 1].resource_path)
-				map.add_child(spawn_npc.instantiate().duplicate())
-				var num = len(activeSpawns)
-				var _spawned_npc = map.get_node("NPC_spawn")
-				_spawned_npc.name = "NPC_spawn" + "%d" %num
-				_spawned_npc.position = self.position + vec_target
-				activeSpawns.append(_spawned_npc.name)
+func _spawn_npc() -> void:
+	if map.world_enemies.is_empty() or get_tree().get_nodes_in_group("spawned_npc").size() >= MAX_SPAWNS:
+		return
+	for attempt in 8:
+		var spot := position + Vector2.from_angle(randf() * TAU) * randf_range(map.min_spawn_range, map.max_spawn_range)
+		if map.bounds().grow(-24).has_point(spot) and _is_free(spot):
+			var npc := NPC.instantiate()
+			npc.enemy = map.world_enemies.pick_random()
+			npc.position = spot
+			map.add_child(npc)
+			return
 
-func _spawn_npc_loc():
-	var rng = RandomNumberGenerator.new()
-	var angle = rng.randf_range(0, TAU)
-	var min_spawn_range = get_parent().min_spawn_range
-	var max_spawn_range = get_parent().max_spawn_range
-	var distance = rng.randi_range(min_spawn_range, max_spawn_range)
-	var vec_target = Vector2((distance)*cos(angle), (distance)*sin(angle))
-	return vec_target
-
-func _despawn_npc(npc):
-	map.get_node(npc).queue_free()
-	activeSpawns.erase(npc)
-
-func _on_forest2exit_body_entered(body: Node2D) -> void:
-	pass # Replace with function body.
+func _is_free(spot: Vector2) -> bool:
+	var q := PhysicsShapeQueryParameters2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 14
+	q.shape = circle
+	q.transform = Transform2D(0, map.to_global(spot))
+	return get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()

@@ -1,42 +1,32 @@
-[gd_resource type="Resource" script_class="Enemy" load_steps=8 format=3 uid="uid://db16601y4csii"]
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://db16601y4csii"]
 
-[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="1_xf8h7"]
-[ext_resource type="Resource" uid="uid://babsk5yt0idvh" path="res://Global/Classes/Assassin.tres" id="2_44gyc"]
-[ext_resource type="SpriteFrames" uid="uid://ckqjobd0v3lk" path="res://enemy_spriteframes/WolfWind_Evo_1sf.tres" id="3_ts0cl"]
-[ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="4_r4vcr"]
-[ext_resource type="Resource" uid="uid://clpwdtmcvxowf" path="res://enemy_resources/enemy_identityfiles/wolfwind_evo2.tres" id="5_ce1pw"]
-[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="5_tyhs0"]
-[ext_resource type="Texture2D" uid="uid://bxutw66mmmet4" path="res://enemy_resources/enemy_texturefiles/canine/Windwolf Evo 1.png" id="7_v36lp"]
+[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" uid="uid://babsk5yt0idvh" path="res://Global/Classes/Assassin.tres" id="3"]
+[ext_resource type="SpriteFrames" uid="uid://ckqjobd0v3lk" path="res://enemy_spriteframes/WolfWind_Evo_1sf.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://bxutw66mmmet4" path="res://enemy_resources/enemy_texturefiles/canine/Windwolf Evo 1.png" id="5"]
+[ext_resource type="Resource" path="res://Global/Abilities/gale_1.tres" id="a0"]
+[ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
+[ext_resource type="Resource" uid="uid://clpwdtmcvxowf" path="res://enemy_resources/enemy_identityfiles/wolfwind_evo2.tres" id="evo"]
 
 [resource]
-script = ExtResource("5_tyhs0")
+script = ExtResource("1")
 _name = "Windwolf"
-texture = ExtResource("7_v36lp")
-evolution = ExtResource("5_ce1pw")
+element = "wind"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
+evolution = ExtResource("evo")
 evo_lvl = 12
-health = 35.0
-base_health = 30.0
+health = 33.0
 damage = 12.0
-critc = 5
+armor = 0
 xp = 10
-speed = 10
+catch_rate = 1.0
 music = "battle01"
-can_chill = true
-lifesteal = 0
-animatedSprite = ExtResource("3_ts0cl")
-affliction_type = ""
-affliction_chance = 0
 map_scale = 0.4
-collision_shape = ExtResource("4_r4vcr")
-can_wander = true
-max_group_size = 3
+battle_scale = 0.9
 min_group_size = 1
+max_group_size = 3
 friends = Array[String]([])
-battle_scale_vec = Vector2(1, 1)
-battle_y_sep = 0
-_class = ExtResource("2_44gyc")
-lvl = 1
-atb = 110
-max_health = 0
-_abilities = Array[ExtResource("1_xf8h7")]([])
-position_y_offset = -2.0
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])

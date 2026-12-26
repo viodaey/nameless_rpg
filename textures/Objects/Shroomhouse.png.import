@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b36b8f8llomcw"
-path.s3tc="res://.godot/imported/Shroomhouse.png-71906e3b1d442257ae910a6165f7f652.s3tc.ctex"
+path="res://.godot/imported/Shroomhouse.png-71906e3b1d442257ae910a6165f7f652.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://textures/Objects/Shroomhouse.png"
-dest_files=["res://.godot/imported/Shroomhouse.png-71906e3b1d442257ae910a6165f7f652.s3tc.ctex"]
+dest_files=["res://.godot/imported/Shroomhouse.png-71906e3b1d442257ae910a6165f7f652.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

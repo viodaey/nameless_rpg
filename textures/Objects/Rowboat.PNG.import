@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kuhobufukql3"
-path.s3tc="res://.godot/imported/Rowboat.PNG-a41fe135e47bc4e1975f8a014f2b3216.s3tc.ctex"
+path="res://.godot/imported/Rowboat.PNG-a41fe135e47bc4e1975f8a014f2b3216.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://textures/Objects/Rowboat.PNG"
-dest_files=["res://.godot/imported/Rowboat.PNG-a41fe135e47bc4e1975f8a014f2b3216.s3tc.ctex"]
+dest_files=["res://.godot/imported/Rowboat.PNG-a41fe135e47bc4e1975f8a014f2b3216.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

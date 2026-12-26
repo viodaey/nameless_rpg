@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="item" load_steps=2 format=3 uid="uid://b4herbk8a2wqs"]
+
+[ext_resource type="Script" uid="uid://bc15ohymi5e3q" path="res://inventory/itemMain.gd" id="1"]
+[ext_resource type="Texture2D" path="res://textures/icons/items/reviveHerb.png" id="tex"]
+
+[resource]
+script = ExtResource("1")
+_name = "Revive Herb"
+description = "Brings a fainted ally back with half its HP."
+isConsume = true
+effects = {"Revive":0.5}
+isTargetSelf = true
+texture = ExtResource("tex")

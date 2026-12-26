@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://k035e80hqo4c"]
+
+[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" uid="uid://di86w42qhyu3s" path="res://Global/Classes/Mage.tres" id="3"]
+[ext_resource type="SpriteFrames" uid="uid://c0enab3usllmg" path="res://enemy_spriteframes/Kabout_sf.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://b8h4hllw2vu2d" path="res://enemy_resources/enemy_texturefiles/humanoid/Kabout Idle.png" id="5"]
+[ext_resource type="Resource" path="res://Global/Abilities/thorns_1.tres" id="a0"]
+[ext_resource type="Resource" uid="uid://cpldv8c71noe" path="res://Global/Abilities/Heal _1.tres" id="a1"]
+
+[resource]
+script = ExtResource("1")
+_name = "Kabout"
+element = "nature"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
+evo_lvl = 9000
+health = 40.0
+damage = 11.0
+armor = 10
+xp = 14
+catch_rate = 0.8
+music = "battle01"
+map_scale = 0.35
+battle_scale = 0.8
+min_group_size = 1
+max_group_size = 1
+friends = Array[String](["Ent"])
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])

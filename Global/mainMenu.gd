@@ -1,152 +1,225 @@
-extends Control
+extends CanvasLayer
+## The pause menu (Esc): items, monsters, saving and loading
 
-@onready var menuContainer = $MenuVBox
-@onready var confirm_c = $Popup
-@onready var confirm_title = $Popup/MarginContainer/VBoxContainer/Title
-@onready var confirm_description = $Popup/MarginContainer/VBoxContainer/Description
-@onready var resume = $MenuVBox/NinePatchRect/MarginContainer/VBoxContainer/Resume
+@onready var root: Control = $Root
+@onready var main: VBoxContainer = $Root/Panel/HBox/Main
+@onready var page: VBoxContainer = $Root/Panel/HBox/Page/Scroll/List
+@onready var title: Label = $Root/Panel/HBox/Page/Title
+@onready var info: Label = $Root/Panel/HBox/Page/Info
 
-var confirmCheck = ""
-@onready var map_scene = get_tree().root.get_child(get_tree().root.get_child_count() - 1)
+var _refresh := Callable()
+var _last_button: Button
 
-# Called when the node enters the scene tree for the first time.
+
 func _ready() -> void:
-	self.visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	root.hide()
+	main.get_node("Resume").pressed.connect(close)
+	main.get_node("Items").pressed.connect(_open.bind(show_items))
+	main.get_node("Monsters").pressed.connect(_open.bind(show_monsters))
+	main.get_node("Save").pressed.connect(_save)
+	main.get_node("Load").pressed.connect(_open.bind(_ask_load))
+	main.get_node("Quit").pressed.connect(_open.bind(_ask_quit))
 
-func _on_resume_pressed() -> void:
-	if map_scene.scene_type == 1:
-		#map_scene.get_node("Player").get_node("Camera3D").enabled = true
-		get_tree().paused = false
-		self.visible = false
-	
-func _input(_event):
-	if Input.is_action_pressed("ui_cancel"):
-		if sceneManager.current_scene_path != "res://Scenes/Battle/battle.tscn":
-			if self.visible == false:
-				menuContainer.position = get_viewport_rect().get_center() - (menuContainer.size / 2)
-				resume.grab_focus() # Replace with function body.
-				#map_scene.get_node("Player").get_node("Camera3D").enabled = false
-				get_tree().paused = true
-				self.visible = true
-			elif confirm_c.visible == true:
-				_on_confirm_no_pressed()
-			else:
-				_on_resume_pressed()
-		#await(get_tree().create_timer(0.1).timeout)
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		if root.visible and event.is_action_pressed("interact"):
+			var f := get_viewport().gui_get_focus_owner()
+			if f is Button and not f.disabled:
+				get_viewport().set_input_as_handled()
+				f.pressed.emit()
+		return
+	if root.visible:
+		get_viewport().set_input_as_handled()
+		# from a page, first go back to the list on the left
+		var focused := get_viewport().gui_get_focus_owner()
+		if _last_button and focused and page.is_ancestor_of(focused):
+			_last_button.grab_focus()
+		else:
+			close()
+	elif not (sceneManager.in_battle() or sceneManager.busy or dialog.is_open) and sceneManager.map():
+		get_viewport().set_input_as_handled()
+		open()
 
+func open() -> void:
+	get_tree().paused = true
+	root.show()
+	main.get_node("Load").disabled = not player.has_save()
+	show_hero()
+	main.get_node("Resume").grab_focus()
 
-func _on_monsters_pressed() -> void:
-	var monManagerScene = load("res://Global/monManager.tscn").instantiate()
-	get_parent().add_child(monManagerScene)
-	self.visible = false
+func close() -> void:
+	root.hide()
+	get_tree().paused = false
 
-func _on_save_pressed() -> void:
-	confirmCheck = "save"
-	_confirm()
-	
-func _on_load_pressed() -> void:
-	confirmCheck = "load"
-	_confirm()
-	
-func _on_quit_pressed() -> void:
-	confirmCheck = "quit"
-	_confirm()
+func _open(what: Callable) -> void:
+	_last_button = get_viewport().gui_get_focus_owner()
+	_refresh = what
+	what.call()
+	_focus_page()
 
+func _focus_page() -> void:
+	for b in page.find_children("*", "Button", true, false):
+		if not b.disabled and not b.is_queued_for_deletion():
+			b.grab_focus()
+			return
 
-func _confirm():
-	$Popup/MarginContainer/VBoxContainer/HBoxContainer/No.grab_focus()
-	confirm_c.position = get_viewport_rect().get_center() - (confirm_c.size / 2)
-	confirm_c.visible = true
-	if confirmCheck == "save":
-		confirm_title.text = "Save"
-		confirm_description.text = "This will overwrite the current save.
-Do you want to proceed?"
-	if confirmCheck == "load":
-		confirm_title.text = "Load"
-		confirm_description.text = "Any unsaved progress will be lost.
-Do you want to proceed?"
-	if confirmCheck == "quit":
-		confirm_title.text = "Quit"
-		confirm_description.text = "You are about to quit the game.
-Any unsaved progress will be lost.
-Do you want to proceed?"
+func _again() -> void:
+	_refresh.call()
+	_focus_page()
 
+func _clear(new_title: String, text := "") -> void:
+	title.text = new_title
+	info.text = text
+	for c in page.get_children():
+		page.remove_child(c)
+		c.queue_free()
 
-func _on_confirm_yes_pressed() -> void:
-	if confirmCheck == "save":
-		save()
+func _button(text: String, action: Callable, disabled := false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.disabled = disabled
+	b.pressed.connect(action)
+	return b
 
-	if confirmCheck == "load":
-		await(load_game())
+func _label(text: String, font_size := 19) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
 
-	if confirmCheck == "quit":
-		confirm_description.text = "Exiting game"
-		await(get_tree().create_timer(1).timeout)
-		get_tree().quit()
-	confirm_c.visible = false
-	resume.grab_focus()
-	
-func _on_confirm_no_pressed() -> void:
-	confirm_c.visible = false
-	resume.grab_focus()
-	
-func save():
-	ResourceSaver.save(inv.itemInventory, "res://Global/Save/playerInventory.tres")
-	var save_file = FileAccess.open("res://Global/Save/savegame.save", FileAccess.WRITE)
-	player.position = map_scene.get_node("Player").position
-	player.current_scene = sceneManager.current_scene_path
-	# Call save() from player(.gd)
-	var playerData = player.call("save")
-	# JSON provides a static method to serialized JSON string.
-	var json_string = JSON.stringify(playerData)
-	# Store the save dictionary as a new line in the save file.
-	save_file.store_line(json_string)
+func _picture(texture: Texture2D, height := 64) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = texture
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.custom_minimum_size = Vector2(height, height)
+	return t
 
-func load_game():
-	if ResourceLoader.exists("res://Global/Save/playerInventory.tres"):
-		var load_inventory = ResourceLoader.load("res://Global/Save/playerInventory.tres")
-		inv.itemInventory = load_inventory
-		var save_file = FileAccess.open("res://Global/Save/savegame.save", FileAccess.READ)
-		while save_file.get_position() < save_file.get_length():
-			var json_string = save_file.get_line()
-			
-			# Creates the helper class to interact with JSON
-			var json = JSON.new()
+## The drawn part of a monster's first frame
+func _portrait(sp: Enemy) -> Texture2D:
+	var img := sp.animatedSprite.get_frame_texture("idle", 0).get_image()
+	return ImageTexture.create_from_image(img.get_region(img.get_used_rect()))
 
-			# Check if there is any error while parsing the JSON string, skip in case of failure
-			var parse_result = json.parse(json_string)
-			if not parse_result == OK:
-				print("JSON Parse Error: ", json.get_error_message(), " in ", json_string, " at line ", json.get_error_line())
-				continue
-
-			# Get the data from the JSON object
-			var node_data = json.get_data()
-
-			for i in node_data.keys():
-				if i == "filename" or i == "parent" or i == "pos_x" or i == "pos_z":
-					continue
-				if i == "scene_progression":
-					var keys = node_data[i].keys()
-					for z in keys:
-						player.scene_progression[z] = int(node_data["scene_progression"][z])
-				player.set(i, node_data[i])
-			player.position.x = node_data["pos_x"]
-			player.position.z = node_data["pos_z"]
-				
-		if player.current_scene != sceneManager.current_scene_path:
-			#await(get_tree().root.get_child(get_tree().root.get_child_count() - 2).call("sceneManager.goto_scene(%s)" % player.current_scene))
-			await(sceneManager.goto_scene(player.current_scene))
-			
-		await(get_tree().create_timer(0.5).timeout)
-		map_scene = get_tree().root.get_child(get_tree().root.get_child_count() - 1)
-		map_scene.get_node("Player").position = player.position
-		#map_scene.get_node("Player").get_node("Camera2D").enabled = false
-		confirm_description.text = "Save loaded"
-		Input.is_action_pressed("ui_cancel")	
-		await(get_tree().create_timer(2).timeout)
+func _row(texture: Texture2D, text: String, small: String) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	h.add_child(_picture(texture))
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(_label(text))
+	var s := _label(small, 15)
+	s.modulate.a = 0.75
+	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(s)
+	h.add_child(v)
+	page.add_child(h)
+	return h
 
 
-	else:
-		confirm_description.text = "No save file found..."				
-		await(get_tree().create_timer(2).timeout)	
-		Input.is_action_pressed("ui_cancel")			
+func show_hero() -> void:
+	_clear(player._name, "Level %d     %d / %d xp to the next level" % [player.lvl, player.xp, calc.xp_needed(player.lvl)])
+	var h := _row(preload("res://textures/player/hero_battle.png"),
+			"HP %d / %d     MP %d / %d" % [player.health, player.max_health, player.mp, player.max_mp],
+			"Damage %d     Armor %d     Critical %d%%" % [player.damage, player.armor, player.critc])
+	h.get_child(0).custom_minimum_size = Vector2(150, 150)
+	for a in player._abilities:
+		page.add_child(_label("%s  (%d MP)  %s" % [a._name, a.mp, a.description], 16))
+
+func show_items() -> void:
+	_clear("Items", "Capture Cards only work in battle.")
+	if inv.itemInventory.list.is_empty():
+		page.add_child(_label("Your bag is empty."))
+	for s in inv.itemInventory.list:
+		var row := _row(s._item.texture, "%s  x%d" % [s._item._name, s.amount], s._item.description)
+		if not s._item.effects.has("Capture"):
+			row.add_child(_button("Use", _choose_target.bind(s._item)))
+
+func _choose_target(it: item) -> void:
+	_refresh = _choose_target.bind(it)
+	if inv.count(it) == 0:
+		_refresh = show_items
+		_again()
+		return
+	_clear("Use %s on..." % it._name, "%d left" % inv.count(it))
+	page.add_child(_target_button(it, player._name, player.health, player.max_health, player.mp, player.max_mp, func(hp, mp):
+		player.health = hp
+		player.mp = mp))
+	for m in inv.itemInventory.monsterlist:
+		page.add_child(_target_button(it, m.species._name, m.hp, m.max_hp(), m.mp, m.max_mp(), func(hp, mp):
+			m.hp = hp
+			m.mp = mp))
+	page.add_child(_button("Back", func():
+		_refresh = show_items
+		_again()))
+	_focus_page()
+
+func _target_button(it: item, who: String, hp: int, max_hp: int, mp: int, max_mp: int, apply: Callable) -> Button:
+	var after := item_result(it, hp, max_hp, mp, max_mp)
+	return _button("%s     HP %d / %d     MP %d / %d" % [who, hp, max_hp, mp, max_mp], func():
+		inv.sub_item(it)
+		apply.call(after.x, after.y)
+		_again(), after == Vector2i(hp, mp))
+
+## What hp and mp become when this item is used outside of battle
+static func item_result(it: item, hp: int, max_hp: int, mp: int, max_mp: int) -> Vector2i:
+	if hp <= 0:
+		if it.effects.has("Revive"):
+			hp = maxi(1, roundi(max_hp * it.effects["Revive"]))
+		return Vector2i(hp, mp)
+	hp = mini(max_hp, hp + int(it.effects.get("Heal", 0)))
+	mp = mini(max_mp, mp + int(it.effects.get("Mana", 0)))
+	return Vector2i(hp, mp)
+
+func show_monsters() -> void:
+	var list := inv.itemInventory.monsterlist
+	_clear("Monsters", "The first %d fight at your side." % inv.PARTY_SIZE)
+	if list.is_empty():
+		page.add_child(_label("You have no monsters yet. Weaken one in battle and use a Capture Card on it."))
+	for i in list.size():
+		var m := list[i]
+		var row := _row(_portrait(m.species),
+				"%s%s  Lv %d" % ["[Party] " if i < inv.PARTY_SIZE else "", m.species._name, m.lvl],
+				"%s     HP %d / %d     Damage %d     XP %d / %d" % [m.species.element.capitalize(), m.hp, m.max_hp(), m.damage(), m.xp, calc.xp_needed(m.lvl)])
+		row.add_child(_button("Up", func():
+			inv.swap_monsters(i, i - 1)
+			_again(), i == 0))
+		row.add_child(_button("Down", func():
+			inv.swap_monsters(i, i + 1)
+			_again(), i == list.size() - 1))
+		row.add_child(_button("Release", _ask_release.bind(i)))
+
+func _confirm(question: String, text: String, yes: Callable, no: Callable) -> void:
+	_clear(question, text)
+	page.add_child(_button("No", no))
+	page.add_child(_button("Yes", yes))
+	_focus_page()
+
+func _back_to_main() -> void:
+	show_hero()
+	main.get_node("Resume").grab_focus()
+
+func _ask_release(i: int) -> void:
+	_confirm("Release %s?" % inv.itemInventory.monsterlist[i].species._name, "It goes back into the wild. This can't be undone.",
+		func():
+			inv.release_monster(i)
+			_again(),
+		_again)
+
+func _save() -> void:
+	dialog.toast("Game saved" if player.save_game() else "Saving failed")
+	main.get_node("Load").disabled = not player.has_save()
+
+func _ask_load() -> void:
+	_confirm("Load your last save?", "Everything since then is lost.",
+		func():
+			close()
+			if not player.load_game():
+				dialog.toast("That save can't be loaded"),
+		_back_to_main)
+
+func _ask_quit() -> void:
+	_confirm("Quit the game?", "Anything you didn't save is lost.", func(): get_tree().quit(), _back_to_main)

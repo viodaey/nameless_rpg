@@ -1,42 +1,32 @@
-[gd_resource type="Resource" script_class="Enemy" load_steps=8 format=3 uid="uid://b1fcmuc48457q"]
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://b1fcmuc48457q"]
 
-[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="1_bvvv8"]
-[ext_resource type="Resource" uid="uid://babsk5yt0idvh" path="res://Global/Classes/Assassin.tres" id="2_lb0gl"]
-[ext_resource type="SpriteFrames" uid="uid://blmw4l10dnhua" path="res://enemy_spriteframes/WolfNature_Evo_1sf.tres" id="3_bn5qh"]
-[ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="4_uvd1b"]
-[ext_resource type="Resource" uid="uid://vcho8nqy1mu1" path="res://enemy_resources/enemy_identityfiles/wolfwater_evo2.tres" id="5_3kpmd"]
-[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="6_ujxhi"]
-[ext_resource type="Texture2D" uid="uid://mrel81ovo7vt" path="res://enemy_resources/enemy_texturefiles/canine/Naturewolf Evo 1.png" id="7_6k0uq"]
+[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" uid="uid://babsk5yt0idvh" path="res://Global/Classes/Assassin.tres" id="3"]
+[ext_resource type="SpriteFrames" uid="uid://blmw4l10dnhua" path="res://enemy_spriteframes/WolfNature_Evo_1sf.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://mrel81ovo7vt" path="res://enemy_resources/enemy_texturefiles/canine/Naturewolf Evo 1.png" id="5"]
+[ext_resource type="Resource" path="res://Global/Abilities/thorns_1.tres" id="a0"]
+[ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
+[ext_resource type="Resource" uid="uid://v8j6r3mlawmd" path="res://enemy_resources/enemy_identityfiles/wolfnature_evo2.tres" id="evo"]
 
 [resource]
-script = ExtResource("6_ujxhi")
+script = ExtResource("1")
 _name = "Naturewolf"
-texture = ExtResource("7_6k0uq")
-evolution = ExtResource("5_3kpmd")
+element = "nature"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
+evolution = ExtResource("evo")
 evo_lvl = 12
-health = 35.0
-base_health = 30.0
-damage = 12.0
-critc = 5
+health = 40.0
+damage = 11.0
+armor = 0
 xp = 10
-speed = 10
+catch_rate = 1.0
 music = "battle01"
-can_chill = true
-lifesteal = 0
-animatedSprite = ExtResource("3_bn5qh")
-affliction_type = ""
-affliction_chance = 0
-map_scale = 0.9
-collision_shape = ExtResource("4_uvd1b")
-can_wander = true
-max_group_size = 3
+map_scale = 0.4
+battle_scale = 0.9
 min_group_size = 1
+max_group_size = 3
 friends = Array[String]([])
-battle_scale_vec = Vector2(1, 1)
-battle_y_sep = 0
-_class = ExtResource("2_lb0gl")
-lvl = 1
-atb = 110
-max_health = 0
-_abilities = Array[ExtResource("1_bvvv8")]([])
-position_y_offset = -2.0
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])

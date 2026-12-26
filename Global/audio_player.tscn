@@ -3,4 +3,5 @@
 [ext_resource type="Script" path="res://Global/audio_player.gd" id="1_j4lcm"]
 
 [node name="AudioPlayer" type="AudioStreamPlayer"]
+volume_db = -8.0
 script = ExtResource("1_j4lcm")

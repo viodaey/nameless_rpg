@@ -1,79 +1,109 @@
 extends Node
+## The hero: stats, story progress, and saving/loading.
 
-var ability_test = load("res://Global/Abilities/Multistrike_1.tres")
-var ability_test_2 = load('res://Global/Abilities/tauntingStrike.tres')
+## The tests point this at another file
+var save_path := "user://savegame.json"
+const START_SCENE := "res://Scenes/Overworld/overworld.tscn"
 
-@warning_ignore("unused_private_class_variable")
 var _name: String = "Skullhead"
+var element := "none"
 var max_health: int = 80
 var health: int = 80
 var damage: int = 18
+var armor: int = 5
 var critc: int = 8
 var lvl: int = 1
 var xp: int = 0
-var max_xp: int = 20
-var hp_grow: int = 0
-var dmg_grow: int = 0
-var magicdmg: int = 600
 var mp: int = 10
 var max_mp: int = 10
-var mp_cost_fireball: int = 6
-var last_exit: String = 'default'
-var enemy_encounter: Array [String] = ["res://enemyResources/res_battle_spider.tres"]
-#var enemy_stats = []
-var position: Vector3
 var atb: int = 100
+var hp_grow: int = 0
+var dmg_grow: int = 0
+
+## 0 = neutral, 1 = you surprised them, -1 = they ambushed you
 var engagement: int = 0
-## 0 = neutral, 1 = advantage, -1 = disadvantage
-var current_scene
-@warning_ignore("unused_private_class_variable")
-var _abilities: Array[abilities] = [ability_test, ability_test_2]
-var passive : abilities
+var _abilities: Array[abilities] = [
+	load("res://Global/Abilities/Multistrike_1.tres"),
+	load("res://Global/Abilities/tauntingStrike.tres"),
+	load("res://Global/Abilities/Fireball_1.tres"),
+]
 
-## track scene progression. For new scenes add a string and number
-var scene_progression : Dictionary [String, int] = {
-	"overworld" : 0,
-	"forest" : 0
-	}
+## Story progress. For new scenes add a string and number.
+## forest: 0 start, 1 heard the orcs, 2 the orcs attack, 3 pixies saved
+## crypt: 0 closed, 1 hooded figure explained it, 2 Roy defeated
+var scene_progression: Dictionary[String, int] = {
+	"overworld": 0,
+	"forest": 0,
+	"crypt": 0,
+}
+## Things that happened once, such as opened chests
+var flags: Dictionary = {}
 
-#var done: bool = false
-func level_up():
-	#var done_lvl_up: bool = false
-	#while done_lvl_up == false:
+
+## Returns the number of levels gained
+func gain_xp(amount: int) -> int:
+	xp += amount
 	hp_grow = 0
 	dmg_grow = 0
-	while xp >= max_xp:
-		hp_grow = hp_grow + round(max_health * 0.10)
-		dmg_grow = dmg_grow + round(damage * 0.08)
-		max_health = max_health + hp_grow
-		#health = health + hp_grow
-		damage = damage + dmg_grow
-		lvl = lvl + 1
-		xp = xp - max_xp
-		max_xp = round(max_xp * 1.4)
+	var gained := 0
+	while xp >= calc.xp_needed(lvl):
+		xp -= calc.xp_needed(lvl)
+		lvl += 1
+		gained += 1
+		var h := roundi(max_health * 0.10)
+		var d := maxi(1, roundi(damage * 0.08))
+		max_health += h
+		damage += d
+		hp_grow += h
+		dmg_grow += d
+		armor += 2
+		if lvl % 2 == 0:
+			max_mp += 1
+	if health > 0:
+		health += hp_grow
+	return gained
 
-func full_heal():
+func full_heal() -> void:
 	health = max_health
 	mp = max_mp
-	
-func save():
-	var save_dict = {
-		"filename" : "player.gd",
-		"name" : _name,
-		"pos_x" : position.x,
-		"pos_z" : position.z,
-		"max_health": max_health,
-		"health" : health,
-		"damage" : damage,
-		"lvl" : lvl, 
-		"xp" : xp,
-		"max_xp" : max_xp, 
-		"mp" : mp, 
-		"max_mp" : max_mp,
-		"magicdmg" : magicdmg,
-		"current_scene" : current_scene,
-		"scene_progression" : scene_progression.duplicate(true)
-	}
-	#for i in scene_progression:
-		#save_dict[i] = scene_progression[i]
-	return save_dict
+	for m in inv.itemInventory.monsterlist:
+		m.full_heal()
+
+const SAVED := ["_name", "max_health", "health", "damage", "armor", "lvl", "xp", "mp", "max_mp"]
+
+func save_game() -> bool:
+	var map = sceneManager.map()
+	if map == null:
+		return false
+	var d := {"version": 1, "scene": map.scene_file_path}
+	var pos: Vector2 = map.get_node("Player").position
+	d["pos"] = [pos.x, pos.y]
+	for k in SAVED:
+		d[k] = get(k)
+	d["scene_progression"] = scene_progression
+	d["flags"] = flags
+	d["inventory"] = inv.to_dict()
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(d, "\t"))
+	return true
+
+func has_save() -> bool:
+	return FileAccess.file_exists(save_path)
+
+func load_game() -> bool:
+	if not has_save():
+		return false
+	var d = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not d is Dictionary or not d.has("scene") or not ResourceLoader.exists(d["scene"]):
+		return false
+	for k in SAVED:
+		if d.has(k):
+			set(k, d[k])
+	for k in d["scene_progression"]:
+		scene_progression[k] = int(d["scene_progression"][k])
+	flags = d["flags"]
+	inv.from_dict(d["inventory"])
+	sceneManager.goto_scene(d["scene"], Vector2(d["pos"][0], d["pos"][1]))
+	return true

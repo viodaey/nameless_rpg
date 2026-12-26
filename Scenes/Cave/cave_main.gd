@@ -1,50 +1,54 @@
-extends Node2D
+extends MapScene
+## Used by both cave rooms: cave_001 (entrance) and cave_00b (Roy)
 
-const scene_type = 1
-#1 = map, 2 = battle, 3 = village?
-@export var min_lvl: int = 7
-@export var max_lvl: int = 14
-@export var world_enemies: Array [Enemy]
-@export var battle_bg: Texture
-@export var min_spawn_range: int = 350
-@export var max_spawn_range: int = 450
-@onready var _player_body = $Player
-var _spawned_npc  
-var spawn_request
+const FIRST := "res://Scenes/Cave/cave_001.tscn"
+const ROY := "res://Scenes/Cave/cave_00b.tscn"
 
-# Called when the node enters the scene tree for the first time.
-func _ready() -> void:
-	AudioPlayer.play_music_level("res://musig/Dungeon_-_Catacomb_Crawler.ogg")
-	if sceneManager.last_scene == "res://Scenes/Battle/battle.tscn":
-		print(sceneManager.last_scene)
-		_player_body.position = player.position
-	if sceneManager.last_scene == "res://Scenes/Cave/cave_001.tscn":
-		_player_body.position = $CaveExit.position + Vector2(15,0)
-		print(sceneManager.last_scene)
-	if sceneManager.last_scene == "res://Scenes/Cave/cave_00b.tscn":
-		_player_body.position = $CaveRoyEntrance.position + Vector2(-15,0)
-		print(sceneManager.last_scene)
+func _setup() -> void:
+	if has_node("CaveRoyEntrance"):
+		add_exit($CaveExit, "res://Scenes/Overworld/overworld.tscn", Vector2(0, -34))
+		add_exit($CaveRoyEntrance, ROY, Vector2(-34, 0))
+		return
+	add_exit($CaveExit, FIRST, Vector2(34, 0))
+	_open_arches()
+	if player.scene_progression["crypt"] >= 2:
+		_open_passage()
+	else:
+		$Boss_R.body_entered.connect(_meet_roy)
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	pass
+## The arches in the corridor are wall tiles. Lift them above the player, so you
+## walk underneath instead of bumping into them.
+func _open_arches() -> void:
+	var walls: TileMapLayer = $TileMapLayer_1
+	var above := TileMapLayer.new()
+	above.tile_set = walls.tile_set
+	above.collision_enabled = false
+	above.z_index = 5
+	add_child(above)
+	for x in range(34, 37):
+		for y in range(13, 30):
+			var c := Vector2i(x, y)
+			if walls.get_cell_source_id(c) != -1:
+				above.set_cell(c, walls.get_cell_source_id(c), walls.get_cell_atlas_coords(c), walls.get_cell_alternative_tile(c))
+				walls.erase_cell(c)
 
-#func _spawn_npc():
-	#if is_instance_valid($NPC_spawn):
-		#print("tried to spawn but valid instance found")
-	#else:
-		#var rng = RandomNumberGenerator.new()
-		#var enemy_select = rng.randi_range(1,len(world_enemies))
-		#var angle = rng.randi_range(0, TAU)
-		#var distance = rng.randi_range(80, 130)
-		#_player_body.get_node("RayCast2D").target_position += Vector2(distance*cos(angle), distance*sin(angle))
-		#if _player_body.get_node("RayCast2D") .is_colliding():
-			#_spawn_npc()
-		#else:
-			#spawn_request = load(world_enemies[enemy_select - 1].resource_path)
-			#add_child(spawn.duplicate())
-			#_spawned_npc = $NPC_spawn
-			#_spawned_npc.position = _player_body.position + Vector2(distance*cos(angle), distance*sin(angle))
-#
-#func _despawn_npc():
-	#_spawned_npc.queue_free()
+func _meet_roy(body: Node2D) -> void:
+	if body != player_body or player_body.is_safe():
+		return
+	await dialog.say("ROY THE TERRIBLE", "WHO DARES?! I AM ROY! ROY THE TERRIBLE!", "red")
+	sceneManager.start_battle({"enemies": ["roy_the_terrible"], "lvl": max_lvl, "can_escape": false}, $Boss_R)
+
+func after_battle(result: String) -> void:
+	super(result)
+	if result == "won" and sceneManager.battle_setup["enemies"] == ["roy_the_terrible"]:
+		player.scene_progression["crypt"] = 2
+		_open_passage()
+		await get_tree().create_timer(0.6).timeout
+		await dialog.say("", "Behind Roy, a passage leads further down. Cold air blows out of it.", "blue")
+
+func _open_passage() -> void:
+	var spot: Vector2 = $Boss_R.position + Vector2(0, 24)
+	$Boss_R.queue_free()
+	add_interactable(spot, "Enter the passage", func(): sceneManager.goto_scene("res://Scenes/Deadland/Deadland.tscn"), 60)
+	if sceneManager.last_scene == "res://Scenes/Deadland/Deadland.tscn" and arrive_at == Vector2.INF:
+		player_body.position = spot

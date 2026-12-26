@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="RPG"
+config/name="Nameless RPG"
 run/main_scene="res://Scenes/Overworld/overworld.tscn"
 config/features=PackedStringArray("4.4", "Forward Plus")
 config/icon="res://icon.svg"
@@ -20,16 +20,21 @@ config/icon="res://icon.svg"
 player="*res://Global/player.gd"
 sceneManager="*res://Global/sceneManager.gd"
 AudioPlayer="*res://Global/audio_player.tscn"
-inv="*res://Global/invManager.gd"
-MainMenu="*res://Global/mainMenu.tscn"
 calc="*res://Global/globalCalc.gd"
+inv="*res://Global/invManager.gd"
+dialog="*res://Global/dialog.tscn"
+MainMenu="*res://Global/mainMenu.tscn"
 
 [display]
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
 window/size/mode=2
-window/stretch/mode="viewport"
+window/stretch/mode="canvas_items"
+
+[dotnet]
+
+project/assembly_name="Nameless RPG"
 
 [editor]
 
@@ -47,6 +52,10 @@ import/blender/enabled=false
 [global_group]
 
 spawned_npc="spawned_npcs"
+
+[gui]
+
+theme/custom="res://Global/ui_theme.tres"
 
 [input]
 

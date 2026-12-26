@@ -1,13 +1,47 @@
 extends Node
+## All battle maths in one place, without any scene code, so it can be tested.
 
-var armorBaseValue: int = 150
-var armorModifier: float = 0.666
+const armorBaseValue: int = 150
+const armorModifier: float = 0.666
+const CRIT_MULT := 1.5
 
-func armorCalc(armor: int, damage: float = 0, returntype: int = 0):
-	var mitigation = (armor*armorModifier)/(armorBaseValue+armor)
-	var resultDamage = damage * mitigation
-	match returntype:
-		0:
-			return mitigation
-		1:
-			return resultDamage
+const strong_against := {
+	"fire": ["ice", "nature"],
+	"water": ["fire", "earth"],
+	"ice": ["wind", "nature"],
+	"earth": ["elec", "fire"],
+	"elec": ["water", "wind"],
+	"wind": ["earth"],
+	"nature": ["water", "earth"],
+}
+
+## Share of the damage that armor takes away (0 to 0.666)
+func mitigation(armor: int) -> float:
+	return (armor * armorModifier) / (armorBaseValue + armor)
+
+func element_mult(attack: String, defender: String) -> float:
+	if attack == "none" or attack == "":
+		return 1.0
+	if defender in strong_against.get(attack, []):
+		return 1.5
+	if attack == defender or attack in strong_against.get(defender, []):
+		return 0.67
+	return 1.0
+
+func final_damage(raw: float, armor: int, element: String, defender_element: String) -> int:
+	return maxi(1, roundi(raw * (1.0 - mitigation(armor)) * element_mult(element, defender_element)))
+
+## xp needed to get from this level to the next
+func xp_needed(lvl: int) -> int:
+	return roundi(25 * pow(1.4, lvl - 1))
+
+## Chance (0 to 100) to capture. Low health helps most, then status effects.
+## Monsters far above your own level resist.
+func capture_chance(card_power: float, hp_ratio: float, catch_rate: float, lvl: int, player_lvl: int, has_status: bool) -> int:
+	if catch_rate <= 0:
+		return 0
+	var chance := card_power * catch_rate * (1.0 - 0.75 * clampf(hp_ratio, 0, 1))
+	if has_status:
+		chance *= 1.25
+	chance -= maxi(0, lvl - player_lvl) * 4
+	return clampi(roundi(chance), 3, 95)

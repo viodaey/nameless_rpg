@@ -1,40 +1,30 @@
-[gd_resource type="Resource" script_class="Enemy" load_steps=7 format=3 uid="uid://bqtd4aervcacs"]
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://bqtd4aervcacs"]
 
-[ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="1_3xk1p"]
-[ext_resource type="Resource" uid="uid://babsk5yt0idvh" path="res://Global/Classes/Assassin.tres" id="2_io3vk"]
-[ext_resource type="SpriteFrames" uid="uid://bhmcpra4r6v8t" path="res://enemy_spriteframes/DeadTreeEnt_sf.tres" id="3_ul0xd"]
-[ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="4_80l1m"]
-[ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="5_a2nau"]
-[ext_resource type="Texture2D" uid="uid://ka5iqb2qcoqs" path="res://textures/Tilesets/Deadtree.png" id="6_j4aal"]
+[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" uid="uid://cvd5r1g0o1jx" path="res://Global/Classes/Bruiser.tres" id="3"]
+[ext_resource type="SpriteFrames" uid="uid://bhmcpra4r6v8t" path="res://enemy_spriteframes/DeadTreeEnt_sf.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://ka5iqb2qcoqs" path="res://textures/Tilesets/Deadtree.png" id="5"]
+[ext_resource type="Resource" path="res://Global/Abilities/thorns_1.tres" id="a0"]
+[ext_resource type="Resource" path="res://Global/Abilities/drain_1.tres" id="a1"]
 
 [resource]
-script = ExtResource("5_a2nau")
-_name = "DeadEnt"
-texture = ExtResource("6_j4aal")
+script = ExtResource("1")
+_name = "Dead Ent"
+element = "dark"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
 evo_lvl = 9000
-health = 40.0
-base_health = 30.0
-damage = 11.0
-critc = 5
-xp = 10
-speed = 10
+health = 55.0
+damage = 12.0
+armor = 25
+xp = 14
+catch_rate = 0.7
 music = "battle01"
-can_chill = true
-lifesteal = 1
-animatedSprite = ExtResource("3_ul0xd")
-affliction_type = ""
-affliction_chance = 0
 map_scale = 0.8
-collision_shape = ExtResource("4_80l1m")
-can_wander = true
-max_group_size = 3
+battle_scale = 1.1
 min_group_size = 1
+max_group_size = 2
 friends = Array[String]([])
-battle_scale_vec = Vector2(0.8, 0.8)
-battle_y_sep = 0
-_class = ExtResource("2_io3vk")
-lvl = 1
-atb = 110
-max_health = 0
-_abilties = Array[ExtResource("1_3xk1p")]([])
-position_y_offset = 0.0
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])

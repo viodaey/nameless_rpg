@@ -1,12 +1,13 @@
 [gd_resource type="Resource" script_class="item" load_steps=2 format=3 uid="uid://b0q1w51bjrvl"]
 
-[ext_resource type="Script" uid="uid://bc15ohymi5e3q" path="res://inventory/itemMain.gd" id="1_ers5u"]
+[ext_resource type="Script" uid="uid://bc15ohymi5e3q" path="res://inventory/itemMain.gd" id="1"]
+[ext_resource type="Texture2D" path="res://textures/icons/items/basicCaptureCard.png" id="tex"]
 
 [resource]
-script = ExtResource("1_ers5u")
+script = ExtResource("1")
 _name = "Basic Capture Card"
+description = "Seals a wild monster. Works best on a weakened one."
 isConsume = true
-effects = {
-"Capture": 10
-}
+effects = {"Capture":80}
 isTargetSelf = false
+texture = ExtResource("tex")

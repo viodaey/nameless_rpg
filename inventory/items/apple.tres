@@ -1,10 +1,13 @@
 [gd_resource type="Resource" script_class="item" load_steps=2 format=3 uid="uid://cpdf56ig8vq18"]
 
-[ext_resource type="Script" path="res://inventory/itemMain.gd" id="1_l6mbq"]
+[ext_resource type="Script" uid="uid://bc15ohymi5e3q" path="res://inventory/itemMain.gd" id="1"]
+[ext_resource type="Texture2D" path="res://textures/icons/items/apple.png" id="tex"]
 
 [resource]
-script = ExtResource("1_l6mbq")
+script = ExtResource("1")
 _name = "Apple"
+description = "A crisp apple. Restores 15 HP."
 isConsume = true
-effects = {}
-isTargetSelf = false
+effects = {"Heal":15}
+isTargetSelf = true
+texture = ExtResource("tex")

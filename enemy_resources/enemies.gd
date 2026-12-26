@@ -1,106 +1,65 @@
 extends Resource
-
 class_name Enemy
-const normy = preload("res://Global/Classes/Normy.tres") 
-const basic_shape = preload("res://enemy_resources/enemy_collision/capsule_shape_15_50.tres")
+## A monster species. Everything that changes per individual (level, xp, hp)
+## lives in monSlot or Combatant, never in here: these resources are shared.
 
-@warning_ignore("unused_private_class_variable")
+const DIR := "res://enemy_resources/enemy_identityfiles/"
+const normy = preload("res://Global/Classes/Normy.tres")
+
 @export var _name: String = "Enemy"
-@export var texture: Texture = null
+## fire, water, ice, earth, elec, wind, nature, dark or none
+@export var element: String = "none"
+@export var texture: Texture2D
+@export var animatedSprite: SpriteFrames
 @export var evolution: Enemy
 @export var evo_lvl: int = 9000
-@export var health: float = 100
-@export var base_health: float = 30
-@export var mp: int = 10
+
+@export_group("Stats at level 1")
+@export var health: float = 40
 @export var damage: float = 12
+@export var mp: int = 10
+@export var armor: int = 0
 @export var critc: int = 5
-@export var xp: int = 10
-@export var speed: int = 2
-@export var music: String = "battle01"
-@export var can_chill: bool = true
-@export var lifesteal: int = 0
-@export var animatedSprite: SpriteFrames = null
-@export var affliction_type: String
-@export var affliction_chance: int = 0
-@export var map_scale: float = 1
-@export var collision_shape: Shape2D = basic_shape
-@export var can_wander: bool = true
-#@export var battle_scale: float = 1
-@export var max_group_size: int = 3
-@export var min_group_size: int = 1
-@export var friends: Array [String]
-@export var battle_scale_vec: Vector2 = Vector2(1,1)
-@export var battle_y_sep: int = 0
-@export var _class: _Class = normy
-@export var lvl: int = 1
 @export var atb: int = 110
-@export var max_health: int
-@warning_ignore("unused_private_class_variable")
+@export var xp: int = 10
+@export var _class: _Class = normy
 @export var _abilities: Array[abilities]
 @export var passive: abilities
-@export var position_y_offset: float
-var hp_grow: int = 0
-var dmg_grow: int = 0
-var max_xp: int = 20
-#@export var pivot_offset: Vector2 = size / 2
 
-const allEnemies: Dictionary = {
-	"Golem": "res://enemy_resources/enemy_identityfiles/golem.tres",
-	"Pixie Water": "res://enemy_resources/enemy_identityfiles/PixieWater.tres",
-	"Fire Pixie": "res://enemy_resources/enemy_identityfiles/Pixie_Fire.tres",
-	"Shadow Wraith": "res://enemy_resources/enemy_identityfiles/shadow_wraith.tres",
-	"Baby Orc": "res://enemy_resources/enemy_identityfiles/orc_baby.tres",
-	"Teen Orc": "res://enemy_resources/enemy_identityfiles/orc_teen.tres",
-	"Orc": "res://enemy_resources/enemy_identityfiles/orc_adult.tres",
-	"Warbear (Evo1)": "res://enemy_resources/enemy_identityfiles/Warbear_Evo_1.tres",
-	"Birdman (Evo1)": "res://enemy_resources/enemy_identityfiles/birdman_chick.tres",
-	"DeadEnt": "res://enemy_resources/enemy_identityfiles/DeadEnt.tres",
-	"Ent": "res://enemy_resources/enemy_identityfiles/Ent.tres",
-	"Spider": "res://enemy_resources/enemy_identityfiles/res_battle_spider.tres",
-	"Roy the terrible": "res://enemy_resources/enemy_identityfiles/roy_the_terrible.tres",
-	"Skelleton Mage (Evo1)": "res://enemy_resources/enemy_identityfiles/skelly_mage_1.tres",
-	"Skeleton Warrior": "res://enemy_resources/enemy_identityfiles/skelly_warrior_1.tres",
-	"Wolf Earth (Evo1)": "res://enemy_resources/enemy_identityfiles/WolfEarth_Evo_1.tres",
-	"Wolf Earth (Evo2)": "res://enemy_resources/enemy_identityfiles/WolfEarth_Evo_2.tres",
-	"Wolf Elec (Evo1)": "res://enemy_resources/enemy_identityfiles/WolfElec_Evo_1.tres",
-	"Wolf Elec (Evo2)": "res://enemy_resources/enemy_identityfiles/WolfElec_Evo_2.tres",
-	"Wolf Fire (Evo1)": "res://enemy_resources/enemy_identityfiles/WolfFire_Evo_1.tres",
-	"Wolf Fire (Evo2)": "res://enemy_resources/enemy_identityfiles/WolfFire_Evo_2.tres",
-	"Wolf Ice (Evo1)": "res://enemy_resources/enemy_identityfiles/WolfIce_Evo_1.tres",
-	"Wolf Ice (Evo2)": "res://enemy_resources/enemy_identityfiles/WolfIce_Evo_2.tres",
-	"Wolf Water (Evo1)": "res://enemy_resources/enemy_identityfiles/WolfWater_Evo_1.tres",
-	"Wolf Water (Evo2)": "res://enemy_resources/enemy_identityfiles/WolfWater_Evo_2.tres",
-	"Wolf Wind (Evo1)": "res://enemy_resources/enemy_identityfiles/WolfWind_Evo_1.tres",
-	"Wolf Wind (Evo2)": "res://enemy_resources/enemy_identityfiles/WolfWind_Evo_2.tres"
-	}
+@export_group("Encounters")
+## 1 = normal, lower is harder to capture, 0 = can never be captured
+@export var catch_rate: float = 1.0
+@export var min_group_size: int = 1
+@export var max_group_size: int = 3
+## File names (without .tres) of species that can join this one in a group
+@export var friends: Array[String]
+@export var music: String = "battle01"
 
-func level_up():
-	var hp_old = health
-	var dmg_old = damage
-	health = base_health
-	hp_grow = 0
-	dmg_grow = 0
-	while xp >= max_xp:
-		lvl = lvl + 1
-		xp = xp - max_xp
-		max_xp = round(max_xp * 1.4)
-	var calc_lvl = lvl - 1
-	for i in calc_lvl:
-		health = health * 1.08 * _class.hp_mult
-		damage = damage * 1.08 * _class.dmg_mult
-	@warning_ignore("narrowing_conversion")
-	hp_grow = health - hp_old
-	@warning_ignore("narrowing_conversion")
-	dmg_grow = damage - dmg_old
-	@warning_ignore("narrowing_conversion")
-	max_health = health
+@export_group("On the map")
+@export var speed: int = 10
+@export var map_scale: float = 1
+@export var battle_scale: float = 1
+@export var can_wander: bool = true
+@export var collision_shape: Shape2D
 
 
-# Called when the node enters the scene tree for the first time.
-#func _ready() -> void:
-	#pass # Replace with function body.
+static func by_id(id: String) -> Enemy:
+	return load(DIR + id + ".tres")
 
+func id() -> String:
+	return resource_path.get_file().get_basename()
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-#func _process(delta: float) -> void:
-	#pass
+func max_health_at(lvl: int) -> int:
+	return roundi(health * pow(1.08 * _class.hp_mult, lvl - 1))
+
+func damage_at(lvl: int) -> int:
+	return roundi(damage * pow(1.08 * _class.dmg_mult, lvl - 1))
+
+func max_mp_at(lvl: int) -> int:
+	return roundi(mp * pow(1.03 * _class.mp_mult, lvl - 1))
+
+func armor_at(lvl: int) -> int:
+	return armor + (lvl - 1) * 2
+
+func xp_reward_at(lvl: int) -> int:
+	return roundi(xp * pow(1.4, lvl - 1))

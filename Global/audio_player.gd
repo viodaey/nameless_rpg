@@ -1,26 +1,18 @@
 extends AudioStreamPlayer
+## Background music. Short names are used by the enemies ("battle01") and maps.
 
+const tracks := {
+	"fieldOverworld": preload("res://musig/Field_-_Wide_World.ogg"),
+	"dungeon": preload("res://musig/Dungeon_-_Catacomb_Crawler.ogg"),
+	"battle01": preload("res://musig/Battle_-_Steel_Soldiers.ogg"),
+	"battleBoss": preload("res://musig/Battle_-_No_Way_Out.ogg"),
+	"victory": preload("res://musig/Battle_-_Warrior_Spirit.ogg"),
+	"res://musig/Battle_-_No_Way_Out.ogg": preload("res://musig/Battle_-_No_Way_Out.ogg"),
+}
 
-const fieldOverWorld = preload("res://musig/Field_-_Wide_World.ogg")
-const dungeonCave1 = preload("res://musig/Dungeon_-_Catacomb_Crawler.ogg")
-const battle01 = preload("res://musig/Battle_-_Steel_Soldiers.ogg")
-const battleNoWayOut = preload("res://musig/Battle_-_No_Way_Out.ogg")
-# Called when the node enters the scene tree for the first time.
-func _play_music(music: AudioStream, volume = 0.0):
-	if stream == music:
+func play_music_level(track: String) -> void:
+	var music: AudioStream = tracks.get(track)
+	if music == null or stream == music:
 		return
-	
 	stream = music
-	volume_db = volume
 	play()
-
-
-func play_music_level(conv):
-	if conv == "fieldOverworld":
-		_play_music(fieldOverWorld)
-	if conv == "battle01":
-		_play_music(battle01)
-	if conv == "res://musig/Battle_-_No_Way_Out.ogg":
-		_play_music(battleNoWayOut)
-	if conv == "res://musig/Dungeon_-_Catacomb_Crawler.ogg":
-		_play_music(dungeonCave1)

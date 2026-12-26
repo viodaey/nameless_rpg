@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cosgk8bcrlbt0"
-path.s3tc="res://.godot/imported/Dock.png-37030c7ba599d530fe2ae03b8c526ade.s3tc.ctex"
+path="res://.godot/imported/Dock.png-37030c7ba599d530fe2ae03b8c526ade.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://textures/Objects/Dock.png"
-dest_files=["res://.godot/imported/Dock.png-37030c7ba599d530fe2ae03b8c526ade.s3tc.ctex"]
+dest_files=["res://.godot/imported/Dock.png-37030c7ba599d530fe2ae03b8c526ade.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

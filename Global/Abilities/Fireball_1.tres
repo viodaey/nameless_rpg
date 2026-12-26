@@ -1,31 +1,24 @@
-[gd_resource type="Resource" script_class="abilities" load_steps=3 format=3 uid="uid://bnnyw8xd4vqfk"]
+[gd_resource type="Resource" script_class="abilities" format=3 uid="uid://bnnyw8xd4vqfk"]
 
-[ext_resource type="SpriteFrames" uid="uid://cjbbcg0c6cm0" path="res://Global/Abilities/an_Fireball.tres" id="1_irmke"]
-[ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="1_tf6o7"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="1"]
+[ext_resource type="SpriteFrames" uid="uid://cjbbcg0c6cm0" path="res://Global/Abilities/an_Fireball.tres" id="2"]
 
 [resource]
-script = ExtResource("1_tf6o7")
+script = ExtResource("1")
 _name = "Fireball"
-description = "This is the fireball ability. It burns"
+description = "Hurls a ball of fire. Good chance to burn."
 target = "enemy"
 target_amount = 1
 eff_1 = "dmg"
 eff_1_ele = "fire"
-eff_1_value = 20
 eff_1_base = 1.0
-eff_1_additive = "none"
-eff_1_additive_multiplier = 1.0
-eff_1_multiplier = "none"
-eff_1_multiplier_multiplier = 1.0
-eff_2 = "none"
-eff_2_ele = ""
-eff_2_value = 0
-eff_2_base = 0
-eff_2_additive = "none"
-eff_2_additive_multiplier = 0.0
-eff_2_multiplier = "none"
-eff_2_multiplier_multiplier = 0.0
-animation = ExtResource("1_irmke")
+eff_1_multiplier = "dmg"
+eff_1_multiplier_multiplier = 1.4
+eff_2 = "burn"
+eff_2_value = 3
+eff_2_base = 40.0
 animation_type = "projectile"
-mp = 1
+mp = 3
 cooldown = 0
+chance_to_use_multiplier = 1
+animation = ExtResource("2")

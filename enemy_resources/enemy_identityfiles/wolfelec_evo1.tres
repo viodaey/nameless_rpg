@@ -1,42 +1,32 @@
-[gd_resource type="Resource" script_class="Enemy" load_steps=8 format=3 uid="uid://dnvlg3d57lcll"]
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://dnvlg3d57lcll"]
 
-[ext_resource type="Resource" uid="uid://babsk5yt0idvh" path="res://Global/Classes/Assassin.tres" id="1_7diab"]
-[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1_8lmyu"]
-[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="1_suley"]
-[ext_resource type="SpriteFrames" uid="uid://y2l57j2l0xb5" path="res://enemy_spriteframes/WolfElec_Evo_1sf.tres" id="2_2wa2v"]
-[ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="4_jx7x4"]
-[ext_resource type="Resource" uid="uid://mt5bsqwkjqf8" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo2.tres" id="5_fdde8"]
-[ext_resource type="Texture2D" uid="uid://jpasapc1gh8x" path="res://enemy_resources/enemy_texturefiles/canine/Elecwolf1.png" id="7_ibbuk"]
+[ext_resource type="Script" uid="uid://cabfadme6c7ll" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" uid="uid://babsk5yt0idvh" path="res://Global/Classes/Assassin.tres" id="3"]
+[ext_resource type="SpriteFrames" uid="uid://y2l57j2l0xb5" path="res://enemy_spriteframes/WolfElec_Evo_1sf.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://jpasapc1gh8x" path="res://enemy_resources/enemy_texturefiles/canine/Elecwolf1.png" id="5"]
+[ext_resource type="Resource" path="res://Global/Abilities/spark_1.tres" id="a0"]
+[ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
+[ext_resource type="Resource" uid="uid://mt5bsqwkjqf8" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo2.tres" id="evo"]
 
 [resource]
-script = ExtResource("1_8lmyu")
+script = ExtResource("1")
 _name = "Elecwolf"
-texture = ExtResource("7_ibbuk")
-evolution = ExtResource("5_fdde8")
-evo_lvl = 9000
+element = "elec"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
+evolution = ExtResource("evo")
+evo_lvl = 12
 health = 35.0
-base_health = 35.0
 damage = 12.0
-critc = 5
+armor = 0
 xp = 10
-speed = 10
+catch_rate = 1.0
 music = "battle01"
-can_chill = true
-lifesteal = 0
-animatedSprite = ExtResource("2_2wa2v")
-affliction_type = ""
-affliction_chance = 0
-map_scale = 0.9
-collision_shape = ExtResource("4_jx7x4")
-can_wander = true
-max_group_size = 3
+map_scale = 0.4
+battle_scale = 0.9
 min_group_size = 1
+max_group_size = 3
 friends = Array[String]([])
-battle_scale_vec = Vector2(1, 1)
-battle_y_sep = 0
-_class = ExtResource("1_7diab")
-lvl = 1
-atb = 110
-max_health = 0
-_abilities = Array[ExtResource("1_suley")]([])
-position_y_offset = -2.0
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])

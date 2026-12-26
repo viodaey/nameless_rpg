@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbg7h3fsecjjl"
-path.s3tc="res://.godot/imported/H1.png-69eb784e509646f59d2dc17e53a55e67.s3tc.ctex"
+path="res://.godot/imported/H1.png-69eb784e509646f59d2dc17e53a55e67.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://textures/Objects/H1.png"
-dest_files=["res://.godot/imported/H1.png-69eb784e509646f59d2dc17e53a55e67.s3tc.ctex"]
+dest_files=["res://.godot/imported/H1.png-69eb784e509646f59d2dc17e53a55e67.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

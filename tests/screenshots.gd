@@ -1,0 +1,199 @@
+extends "res://tests/tests.gd"
+## Saves pictures of the maps, menus and battles, to look at after a change.
+## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
+## (parts: maps menus battles species forest)
+
+var dir := ""
+
+
+func _ready() -> void:
+	player.save_path = "user://test_save_%d.json" % OS.get_process_id()
+	for k in player.SAVED:
+		_hero_start[k] = player.get(k)
+	reparent.call_deferred(get_tree().root)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	sceneManager.current_scene = null
+	AudioServer.set_bus_mute(0, true)
+	var args := OS.get_cmdline_user_args()
+	dir = args[0]
+	for p in args.slice(1):
+		await call("shoot_" + p)
+	print("QUITTING")
+	get_tree().quit()
+
+func snap(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+func sec(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+func party_of(ids: Array, lvl: int) -> void:
+	for id in ids:
+		inv.add_monster(monSlot.create(Enemy.by_id(id), lvl))
+
+func press(action: String) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await sec(0.15)
+
+func shoot_maps() -> void:
+	new_game(10)
+	player.scene_progression["overworld"] = 1
+	for m in MAPS:
+		var map := await go(MAPS[m])
+		for i in 3:
+			map.player_body._spawn_npc()
+		await sec(0.6)
+		await snap("map_" + m)
+
+func shoot_menus() -> void:
+	new_game(8)
+	player.scene_progression["overworld"] = 1
+	party_of(["wolffire_evo1", "PixieWater", "orc_evo1", "golem"], 7)
+	inv.itemInventory.monsterlist[1].hp = 9
+	for it in inv.item_id:
+		inv.add_item(it)
+	var map := await go(MAPS["overworld"])
+	await press("ui_cancel")
+	await snap("menu_main")
+	MainMenu._open(MainMenu.show_items)
+	await sec(0.1)
+	await snap("menu_items")
+	MainMenu._choose_target(inv.item_id[0])
+	await sec(0.1)
+	await snap("menu_use")
+	MainMenu._open(MainMenu.show_monsters)
+	await sec(0.1)
+	await snap("menu_monsters")
+	MainMenu.close()
+	map._knight()
+	await sec(2.5)
+	await snap("dialog")
+
+func shoot_battles() -> void:
+	for n in [["overworld", ["wolfearth_evo1", "birdman_evo1"], 5], ["Forest", ["warbear_evo1", "wolfnature_evo1", "PixieFire"], 8], ["Forest2", ["Ent", "kabout"], 12], ["cave_00b", ["roy_the_terrible"], 16], ["Deadland", ["skellywarrior_evo1", "skellymage_evo1", "Shadowwraith"], 20]]:
+		new_game(n[2])
+		player.scene_progression["overworld"] = 1
+		party_of(["wolffire_evo1", "PixieWater", "orc_evo1"], n[2])
+		inv.add_item(inv.item_id[5], 2)
+		await go(MAPS[n[0]])
+		sceneManager.start_battle({"enemies": n[1], "lvl": n[2]})
+		while not sceneManager.current_scene is Control or sceneManager.busy:
+			await get_tree().process_frame
+		var b = sceneManager.current_scene
+		for i in 600:
+			if b.menu.visible:
+				break
+			await get_tree().process_frame
+		await sec(0.3)
+		await snap("battle_%s_1menu" % n[0])
+		if n[0] != "overworld":
+			continue
+		var fire: abilities = load("res://Global/Abilities/Fireball_1.tres")
+		b.foes[0].hp = 9
+		b.foes[0].add_status("burn", 3, b.party[0])
+		b.foes[0].add_status("bleed", 3, b.party[0])
+		b._refresh(b.foes[0])
+		b._pick("Items", inv.itemInventory.list.map(b._item_option))
+		await sec(0.5)
+		await snap("battle_2items")
+		b.menu.hide()
+		b._pick_target(b.living(b.foes), false, func(x): return "%d%% chance" % b.capture_chance(inv.item_id[1], x))
+		await sec(0.2)
+		await snap("battle_3capture")
+		b._targets.clear()
+		b.banner.modulate.a = 0
+		for f in b.foes:
+			f.unit.selected = false
+		b._use_ability(b.party[0], fire, [b.foes[1]])
+		await sec(0.32)
+		await snap("battle_4fireball")
+		await sec(0.17)
+		await snap("battle_5hit")
+		await sec(1.0)
+		b._use_ability(b.party[1], load("res://Global/Abilities/rip_1.tres"), [b.foes[1]])
+		await sec(0.45)
+		await snap("battle_6rip")
+		await sec(1.0)
+		b._show_result(["Everyone gains [color=#ffd76b]120 xp[/color].", "[color=#8cf07a]Skullhead reached level 6![/color]  +12 HP  +2 damage", "Found Potion x1."] as Array[String])
+		await sec(1.2)
+		await snap("battle_7result")
+
+func shoot_species() -> void:
+	var list := all_species()
+	new_game(5)
+	for page in ceili(list.size() / 12.0):
+		var root := Control.new()
+		root.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var bg := ColorRect.new()
+		bg.color = Color(0.45, 0.55, 0.45)
+		bg.size = Vector2(1600, 900)
+		root.add_child(bg)
+		get_tree().root.add_child(root)
+		for i in 12:
+			var k := page * 12 + i
+			if k >= list.size():
+				break
+			var u: BattleUnit = load("res://Scenes/Battle/battle_unit.tscn").instantiate()
+			root.add_child(u)
+			u.setup(Combatant.from_species(list[k], 5), Vector2(140 + (i % 6) * 262, 410 + (i / 6) * 440))
+		await sec(0.3)
+		await snap("species_%d" % page)
+		root.queue_free()
+		await get_tree().process_frame
+
+func shoot_forest() -> void:
+	new_game(6)
+	party_of(["wolffire_evo1"], 6)
+	player.scene_progression["overworld"] = 1
+	var map := await go(MAPS["Forest"])
+	map._on_subscene1_trigger_entered(map.player_body)
+	await sec(3.2)
+	await snap("forest_1")
+	for i in 60:
+		await press("interact")
+		if not map.player_body.frozen:
+			break
+	await sec(0.7)
+	map._on_subscene1_trigger_2_body_entered(map.player_body)
+	await sec(2.4)
+	await snap("forest_2")
+	for i in 90:
+		await press("interact")
+		if sceneManager.in_battle():
+			break
+	await sec(3.0)
+	await snap("forest_3battle")
+
+## Whole maps, with everything you can walk to in green
+func shoot_walkable() -> void:
+	new_game(10)
+	for s in player.scene_progression:
+		player.scene_progression[s] = 3
+	for m in ["cave_00b"]:
+		var map := await go(MAPS[m])
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var seen := reachable(map)
+		for c in seen:
+			var r := ColorRect.new()
+			r.color = Color(0, 1, 0, 0.35)
+			r.size = Vector2(3, 3)
+			r.position = Vector2(c * GRID) - Vector2(1.5, 1.5)
+			r.z_index = 90
+			map.add_child(r)
+		var cam := Camera2D.new()
+		cam.position = map.bounds().get_center()
+		cam.zoom = Vector2(1.38, 1.38)
+		map.add_child(cam)
+		cam.make_current()
+		await sec(0.3)
+		await snap("walk_" + m)
