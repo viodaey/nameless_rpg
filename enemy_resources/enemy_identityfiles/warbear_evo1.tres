@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" uid="uid://j8qc7x3ro7dg" path="res://enemy_resources/enemy_texturefiles/ursidae/Warbear Evo 1.png" id="5"]
 [ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a0"]
 [ext_resource type="Resource" uid="uid://0rejtimt4p5t" path="res://enemy_resources/enemy_identityfiles/warbear_evo2.tres" id="evo"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/warbear_evo1_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/warbear_evo1_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -14,6 +16,9 @@ _name = "Warbear"
 element = "none"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 165.0
+map_frames = ExtResource("mf")
 evolution = ExtResource("evo")
 evo_lvl = 18
 health = 50.0

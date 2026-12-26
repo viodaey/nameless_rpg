@@ -56,6 +56,9 @@ func setup(c: Combatant, pos: Vector2) -> void:
 		body.offset.x = -tex.get_width() * 0.5
 		_breathe()
 	size = used.size * s
+	var hover := c.species.battle_hover if painted and not c.is_hero else 0.0
+	body.position.y = -hover
+	size.y += hover
 	info.position.y = -size.y - 62
 	name_label.text = "%s  Lv %d" % [c.name, c.lvl]
 	info.visible = c.is_foe
@@ -105,7 +108,11 @@ func _breathe() -> void:
 		_breath.kill()
 	var s := body.scale.x
 	var time := randf_range(1.0, 1.3)
-	_breath = create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	_breath = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not who.is_hero and who.species.battle_hover > 0:
+		_breath.tween_property(body, "position:y", -who.species.battle_hover - 9, time)
+		_breath.tween_property(body, "position:y", -who.species.battle_hover, time)
+		return
 	_breath.tween_property(body, "scale", Vector2(s * 0.995, s * 1.02), time)
 	_breath.tween_property(body, "scale", Vector2(s, s), time)
 

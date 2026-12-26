@@ -37,5 +37,7 @@ func _idle(delta: float) -> void:
 		_animated_sprite.play("run" if _wandering else "idle")
 		if _wandering:
 			_animated_sprite.flip_h = velocity.x > 0
+			# strolling: slower steps, so the feet don't slide
+			_animated_sprite.speed_scale = 0.6
 	if _wandering:
 		_move(delta)

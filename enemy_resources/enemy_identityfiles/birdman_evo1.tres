@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" uid="uid://t6kd7wrlxyf4" path="res://enemy_resources/enemy_texturefiles/ornis/Bird-man1.png" id="5"]
 [ext_resource type="Resource" path="res://Global/Abilities/gale_1.tres" id="a0"]
 [ext_resource type="Resource" uid="uid://cycixxenmnu5m" path="res://enemy_resources/enemy_identityfiles/birdman_Evo2.tres" id="evo"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/birdman_evo1_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/birdman_evo1_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -14,6 +16,9 @@ _name = "Chick"
 element = "wind"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 160.0
+map_frames = ExtResource("mf")
 evolution = ExtResource("evo")
 evo_lvl = 14
 health = 30.0

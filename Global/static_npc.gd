@@ -41,6 +41,7 @@ func _physics_process(delta: float) -> void:
 				velocity = Vector2.ZERO
 				return
 			velocity = to_player.normalized() * speed
+			_animated_sprite.speed_scale = 1.0
 			_animated_sprite.play("run")
 			_animated_sprite.flip_h = velocity.x > 0
 			_move(delta)

@@ -10,14 +10,14 @@
 [ext_resource type="Texture2D" path="res://textures/player/hero_move.png" id="4_468wp"]
 [ext_resource type="Resource" uid="uid://dnvlg3d57lcll" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo1.tres" id="5_taf6e"]
 [ext_resource type="Resource" uid="uid://dkbwfc1rxwgmn" path="res://enemy_resources/enemy_identityfiles/warbear_evo1.tres" id="6_lnmqo"]
-[ext_resource type="SpriteFrames" uid="uid://dfu73cl600trr" path="res://enemy_spriteframes/WolfFire_Evo_1sf.tres" id="6_qxf6a"]
-[ext_resource type="SpriteFrames" uid="uid://be0locne7c2dw" path="res://enemy_spriteframes/WolfWater_Evo_1sf.tres" id="7_16gu4"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolffire_evo1_map.tres" id="6_qxf6a"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfwater_evo1_map.tres" id="7_16gu4"]
 [ext_resource type="Resource" uid="uid://cycixxenmnu5m" path="res://enemy_resources/enemy_identityfiles/birdman_Evo2.tres" id="7_ex0ym"]
 [ext_resource type="Texture2D" path="res://bg_art/Forest_painted.png" id="7_t11y4"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/orc_evo2_map.tres" id="8_w6pyy"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/orc_evo1_map.tres" id="9_cti20"]
-[ext_resource type="SpriteFrames" uid="uid://djk8gh7hhiy1q" path="res://enemy_spriteframes/PixieWater_Evo_1sf.tres" id="9_pqagv"]
-[ext_resource type="SpriteFrames" uid="uid://c5sruigmjquto" path="res://enemy_spriteframes/PixieFire_Evo_1sf.tres" id="10_0paa1"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/PixieWater_map.tres" id="9_pqagv"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/PixieFire_map.tres" id="10_0paa1"]
 [ext_resource type="Texture2D" uid="uid://ck3y1hmcyk2ou" path="res://textures/UI/menu_ui_test_100.png" id="19_svrua"]
 [ext_resource type="LabelSettings" uid="uid://m48ou1arcktr" path="res://Global/ui_heading.tres" id="20_5swc1"]
 [ext_resource type="Texture2D" uid="uid://b1ubyvpebkco0" path="res://textures/UI/menu_ui_pink_100.png" id="21_wol33"]
@@ -400,8 +400,6 @@ position = Vector2(848, 304)
 
 [node name="scen1firewolf" type="AnimatedSprite2D" parent="Forest_subscene1/npcs"]
 position = Vector2(83, -47)
-rotation = -0.0733038
-scale = Vector2(0.35, 0.35)
 sprite_frames = ExtResource("6_qxf6a")
 animation = &"idle"
 autoplay = "idle"
@@ -413,8 +411,6 @@ metadata/_aseprite_wizard_interface_config_ = {
 
 [node name="scen1waterwolf" type="AnimatedSprite2D" parent="Forest_subscene1/npcs"]
 position = Vector2(113, -29)
-rotation = -0.0733038
-scale = Vector2(0.35, 0.35)
 sprite_frames = ExtResource("7_16gu4")
 animation = &"idle"
 autoplay = "idle"
@@ -459,7 +455,6 @@ flip_h = true
 
 [node name="scen1waterpixie" type="AnimatedSprite2D" parent="Forest_subscene1/npcs"]
 position = Vector2(121, -50)
-scale = Vector2(0.3, 0.3)
 sprite_frames = ExtResource("9_pqagv")
 animation = &"idle"
 autoplay = "idle"
@@ -467,7 +462,6 @@ frame_progress = 0.167129
 
 [node name="scen1firepixie" type="AnimatedSprite2D" parent="Forest_subscene1/npcs"]
 position = Vector2(93, -68)
-scale = Vector2(0.3, 0.3)
 sprite_frames = ExtResource("10_0paa1")
 animation = &"idle"
 autoplay = "idle"

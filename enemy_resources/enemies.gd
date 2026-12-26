@@ -16,6 +16,8 @@ const normy = preload("res://Global/Classes/Normy.tres")
 @export var battle_frames: SpriteFrames
 ## How tall the painted idle pose stands on the battlefield
 @export var battle_height: float = 200
+## How far above the ground flying monsters float in battle
+@export var battle_hover: float = 0
 ## 16-bit idle and run for the map, shown at their real size. Without them the map
 ## uses animatedSprite, shrunk by map_scale.
 @export var map_frames: SpriteFrames
