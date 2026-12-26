@@ -2,7 +2,8 @@ extends Node2D
 class_name BattleUnit
 ## A fighter on the battlefield. The node's position is where its feet are.
 
-const HERO := preload("res://textures/player/hero_battle.png")
+const HERO := preload("res://textures/player/hero_battle_frames.tres")
+const HERO_HEIGHT := 215.0
 const MIN_HEIGHT := 90.0
 const MAX_HEIGHT := 300.0
 
@@ -10,6 +11,10 @@ var who: Combatant
 var home: Vector2
 var size := Vector2(100, 100)
 var selected := false: set = _set_selected
+## Has separate pictures for attacking and getting hurt
+var painted := false
+var _pose_count := 0
+var _breath: Tween
 @onready var body: AnimatedSprite2D = $Body
 @onready var info: VBoxContainer = $Info
 @onready var hp_bar: ProgressBar = $Info/HP
@@ -24,19 +29,22 @@ func setup(c: Combatant, pos: Vector2) -> void:
 	c.unit = self
 	home = pos
 	position = pos
-	if c.is_hero:
-		var f := SpriteFrames.new()
-		f.add_animation("idle")
-		f.add_frame("idle", HERO)
-		body.sprite_frames = f
+	painted = c.is_hero or c.species.battle_frames != null
+	if painted:
+		body.sprite_frames = HERO if c.is_hero else c.species.battle_frames
+		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	else:
 		body.sprite_frames = c.species.animatedSprite
+		body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	body.play("idle")
 	# the art has a lot of empty space around it: measure what is really drawn
 	var tex := body.sprite_frames.get_frame_texture("idle", 0)
 	var used := Rect2(tex.get_image().get_used_rect())
-	var s := 1.45 if c.is_hero else 2.0 * c.species.battle_scale
-	s = clampf(s, MIN_HEIGHT / used.size.y, MAX_HEIGHT / used.size.y)
+	var s: float
+	if painted:
+		s = (HERO_HEIGHT if c.is_hero else c.species.battle_height) / used.size.y
+	else:
+		s = clampf(2.0 * c.species.battle_scale, MIN_HEIGHT / used.size.y, MAX_HEIGHT / used.size.y)
 	body.scale = Vector2(s, s)
 	body.centered = false
 	body.offset = Vector2(-used.get_center().x, -used.end.y)
@@ -44,6 +52,9 @@ func setup(c: Combatant, pos: Vector2) -> void:
 	if not c.is_foe and not c.is_hero:
 		body.flip_h = true
 		body.offset.x = -(tex.get_width() - used.get_center().x)
+	if painted:
+		body.offset.x = -tex.get_width() * 0.5
+		_breathe()
 	size = used.size * s
 	info.position.y = -size.y - 62
 	name_label.text = "%s  Lv %d" % [c.name, c.lvl]
@@ -88,8 +99,39 @@ static func status_icon(status: String) -> TextureRect:
 	t.tooltip_text = status.capitalize()
 	return t
 
+## A slow rise and fall, so painted fighters don't stand there like cardboard
+func _breathe() -> void:
+	if _breath:
+		_breath.kill()
+	var s := body.scale.x
+	var time := randf_range(1.0, 1.3)
+	_breath = create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	_breath.tween_property(body, "scale", Vector2(s * 0.995, s * 1.02), time)
+	_breath.tween_property(body, "scale", Vector2(s, s), time)
+
+## Shows a painted pose for a moment. A newer pose always wins.
+func pose(anim: String, seconds: float) -> void:
+	if not painted:
+		return
+	_pose_count += 1
+	var mine := _pose_count
+	body.play(anim)
+	await get_tree().create_timer(seconds, false).timeout
+	if mine == _pose_count and who.alive():
+		body.play("idle")
+
 func lunge() -> void:
 	var dir := -1.0 if who.is_foe else 1.0
+	if painted:
+		pose("windup", 1.0)
+		var p := create_tween()
+		p.tween_property(self, "position", home + Vector2(-20 * dir, 0), 0.24).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		p.tween_callback(pose.bind("strike", 0.38))
+		p.tween_property(self, "position", home + Vector2(90 * dir, 0), 0.09)
+		p.tween_interval(0.2)
+		p.tween_property(self, "position", home, 0.25).set_ease(Tween.EASE_OUT)
+		await get_tree().create_timer(0.32).timeout
+		return
 	var t := create_tween()
 	t.tween_property(self, "position", home + Vector2(-14 * dir, 0), 0.12)
 	t.tween_property(self, "position", home + Vector2(70 * dir, 0), 0.1).set_ease(Tween.EASE_IN)
@@ -101,6 +143,7 @@ func flash(color := Color(3, 3, 3)) -> void:
 	create_tween().tween_property(body, "modulate", Color.WHITE, 0.25)
 
 func shake() -> void:
+	pose("hurt", 0.4)
 	var t := create_tween()
 	for i in 4:
 		t.tween_property(body, "position:x", 7.0 if i % 2 == 0 else -7.0, 0.035)
@@ -124,6 +167,10 @@ func popup(text: String, color: Color, big := false) -> void:
 
 func faint() -> void:
 	info.hide()
+	if painted:
+		_pose_count += 1
+		body.play("hurt")
+		_breath.kill()
 	create_tween().tween_property(body, "modulate", Color(0.35, 0.3, 0.4, 0.0 if who.is_foe else 0.6), 0.5)
 	if who.is_foe:
 		create_tween().tween_property(self, "self_modulate:a", 0.0, 0.5)
@@ -131,5 +178,8 @@ func faint() -> void:
 		body.pause()
 
 func revive() -> void:
+	_pose_count += 1
 	body.play("idle")
+	if painted:
+		_breathe()
 	flash()

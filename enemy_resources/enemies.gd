@@ -11,6 +11,14 @@ const normy = preload("res://Global/Classes/Normy.tres")
 @export var element: String = "none"
 @export var texture: Texture2D
 @export var animatedSprite: SpriteFrames
+## Painted poses for in battle: idle, windup, strike and hurt, drawn facing left
+## with the feet in the middle of the picture. Without them battles use animatedSprite.
+@export var battle_frames: SpriteFrames
+## How tall the painted idle pose stands on the battlefield
+@export var battle_height: float = 200
+## 16-bit idle and run for the map, shown at their real size. Without them the map
+## uses animatedSprite, shrunk by map_scale.
+@export var map_frames: SpriteFrames
 @export var evolution: Enemy
 @export var evo_lvl: int = 9000
 

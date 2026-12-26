@@ -13,9 +13,9 @@
 [ext_resource type="SpriteFrames" uid="uid://dfu73cl600trr" path="res://enemy_spriteframes/WolfFire_Evo_1sf.tres" id="6_qxf6a"]
 [ext_resource type="SpriteFrames" uid="uid://be0locne7c2dw" path="res://enemy_spriteframes/WolfWater_Evo_1sf.tres" id="7_16gu4"]
 [ext_resource type="Resource" uid="uid://cycixxenmnu5m" path="res://enemy_resources/enemy_identityfiles/birdman_Evo2.tres" id="7_ex0ym"]
-[ext_resource type="Texture2D" uid="uid://dbpaufsf3au26" path="res://bg_art/Forest.png" id="7_t11y4"]
-[ext_resource type="SpriteFrames" uid="uid://0bkl6b38521f" path="res://enemy_spriteframes/orc_evo2_sf.tres" id="8_w6pyy"]
-[ext_resource type="SpriteFrames" uid="uid://cxi5p83hs4qp0" path="res://enemy_spriteframes/orc_evo1_sf.tres" id="9_cti20"]
+[ext_resource type="Texture2D" path="res://bg_art/Forest_painted.png" id="7_t11y4"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/orc_evo2_map.tres" id="8_w6pyy"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/orc_evo1_map.tres" id="9_cti20"]
 [ext_resource type="SpriteFrames" uid="uid://djk8gh7hhiy1q" path="res://enemy_spriteframes/PixieWater_Evo_1sf.tres" id="9_pqagv"]
 [ext_resource type="SpriteFrames" uid="uid://c5sruigmjquto" path="res://enemy_spriteframes/PixieFire_Evo_1sf.tres" id="10_0paa1"]
 [ext_resource type="Texture2D" uid="uid://ck3y1hmcyk2ou" path="res://textures/UI/menu_ui_test_100.png" id="19_svrua"]
@@ -422,23 +422,20 @@ frame_progress = 0.655166
 
 [node name="scen1orcteen" type="AnimatedSprite2D" parent="Forest_subscene1/npcs"]
 position = Vector2(43.3, -13)
-scale = Vector2(0.379688, 0.4)
 sprite_frames = ExtResource("8_w6pyy")
 animation = &"idle"
 autoplay = "idle"
 flip_h = true
 
 [node name="scen1orcbaby1" type="AnimatedSprite2D" parent="Forest_subscene1/npcs"]
-position = Vector2(77, 26)
-scale = Vector2(0.206543, 0.271484)
+position = Vector2(98, 18)
 sprite_frames = ExtResource("9_cti20")
 animation = &"idle"
 autoplay = "idle"
 frame_progress = 0.136595
 
 [node name="scen1orcbaby3" type="AnimatedSprite2D" parent="Forest_subscene1/npcs"]
-position = Vector2(42, 38)
-scale = Vector2(0.25, 0.282)
+position = Vector2(34, 34)
 sprite_frames = ExtResource("9_cti20")
 animation = &"idle"
 autoplay = "idle"
@@ -446,16 +443,14 @@ frame_progress = 0.163428
 flip_h = true
 
 [node name="scen1orcbaby4" type="AnimatedSprite2D" parent="Forest_subscene1/npcs"]
-position = Vector2(90, 40)
-scale = Vector2(0.225586, 0.232422)
+position = Vector2(88, 44)
 sprite_frames = ExtResource("9_cti20")
 animation = &"idle"
 autoplay = "idle"
 frame_progress = 0.718307
 
 [node name="scen1orcbaby2" type="AnimatedSprite2D" parent="Forest_subscene1/npcs"]
-position = Vector2(64, 36)
-scale = Vector2(0.228702, 0.232724)
+position = Vector2(60, 26)
 sprite_frames = ExtResource("9_cti20")
 animation = &"idle"
 autoplay = "idle"

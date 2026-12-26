@@ -89,24 +89,29 @@ func _label(text: String, font_size := 19) -> Label:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
-func _picture(texture: Texture2D, height := 64) -> TextureRect:
+func _picture(texture: Texture2D, height := 64, painted := false) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = texture
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if painted else CanvasItem.TEXTURE_FILTER_NEAREST
 	t.custom_minimum_size = Vector2(height, height)
 	return t
 
 ## The drawn part of a monster's first frame
 func _portrait(sp: Enemy) -> Texture2D:
-	var img := sp.animatedSprite.get_frame_texture("idle", 0).get_image()
-	return ImageTexture.create_from_image(img.get_region(img.get_used_rect()))
+	return _drawn_part(sp.battle_frames if sp.battle_frames else sp.animatedSprite)
 
-func _row(texture: Texture2D, text: String, small: String) -> HBoxContainer:
+func _drawn_part(frames: SpriteFrames) -> Texture2D:
+	var img := frames.get_frame_texture("idle", 0).get_image()
+	img = img.get_region(img.get_used_rect())
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+func _row(texture: Texture2D, text: String, small: String, painted := false) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
-	h.add_child(_picture(texture))
+	h.add_child(_picture(texture, 64, painted))
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -122,9 +127,9 @@ func _row(texture: Texture2D, text: String, small: String) -> HBoxContainer:
 
 func show_hero() -> void:
 	_clear(player._name, "Level %d     %d / %d xp to the next level" % [player.lvl, player.xp, calc.xp_needed(player.lvl)])
-	var h := _row(preload("res://textures/player/hero_battle.png"),
+	var h := _row(_drawn_part(BattleUnit.HERO),
 			"HP %d / %d     MP %d / %d" % [player.health, player.max_health, player.mp, player.max_mp],
-			"Damage %d     Armor %d     Critical %d%%" % [player.damage, player.armor, player.critc])
+			"Damage %d     Armor %d     Critical %d%%" % [player.damage, player.armor, player.critc], true)
 	h.get_child(0).custom_minimum_size = Vector2(150, 150)
 	for a in player._abilities:
 		page.add_child(_label("%s  (%d MP)  %s" % [a._name, a.mp, a.description], 16))
@@ -183,7 +188,7 @@ func show_monsters() -> void:
 		var m := list[i]
 		var row := _row(_portrait(m.species),
 				"%s%s  Lv %d" % ["[Party] " if i < inv.PARTY_SIZE else "", m.species._name, m.lvl],
-				"%s     HP %d / %d     Damage %d     XP %d / %d" % [m.species.element.capitalize(), m.hp, m.max_hp(), m.damage(), m.xp, calc.xp_needed(m.lvl)])
+				"%s     HP %d / %d     Damage %d     XP %d / %d" % [m.species.element.capitalize(), m.hp, m.max_hp(), m.damage(), m.xp, calc.xp_needed(m.lvl)], m.species.battle_frames != null)
 		row.add_child(_button("Up", func():
 			inv.swap_monsters(i, i - 1)
 			_again(), i == 0))

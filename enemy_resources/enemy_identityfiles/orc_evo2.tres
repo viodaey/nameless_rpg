@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" uid="uid://bhpmkqbpnhat1" path="res://enemy_resources/enemy_texturefiles/humanoid/orcs/Orc_teen.png" id="5"]
 [ext_resource type="Resource" path="res://Global/Abilities/smash_1.tres" id="a0"]
 [ext_resource type="Resource" uid="uid://icug083qen21" path="res://enemy_resources/enemy_identityfiles/orc_evo3.tres" id="evo"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/orc_evo2_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/orc_evo2_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -14,6 +16,9 @@ _name = "Teen Orc"
 element = "none"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 235.0
+map_frames = ExtResource("mf")
 evolution = ExtResource("evo")
 evo_lvl = 45
 health = 48.0

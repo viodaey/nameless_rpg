@@ -6,7 +6,7 @@ const UNIT := preload("res://Scenes/Battle/battle_unit.tscn")
 const ROW := preload("res://Scenes/Battle/party_row.tscn")
 const HIT_FX: SpriteFrames = preload("res://Scenes/Battle/hit_effects.tres")
 
-const PARTY_SPOTS: Array[Vector2] = [Vector2(530, 560), Vector2(300, 470), Vector2(250, 625), Vector2(440, 655)]
+const PARTY_SPOTS: Array[Vector2] = [Vector2(600, 550), Vector2(320, 470), Vector2(230, 625), Vector2(420, 655)]
 const FOE_SPOTS := {
 	1: [Vector2(1120, 570)],
 	2: [Vector2(1060, 500), Vector2(1280, 620)],
@@ -568,6 +568,7 @@ func _play_fx(anim: String, target: Combatant) -> void:
 func _shoot(c: Combatant, targets: Array, a: abilities) -> void:
 	if instant or a.animation == null:
 		return
+	c.unit.pose("strike", 0.5)
 	for t: Combatant in targets:
 		var p := AnimatedSprite2D.new()
 		p.sprite_frames = a.animation

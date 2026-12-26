@@ -104,6 +104,12 @@ func test_species() -> void:
 			for i in s.animatedSprite.get_frame_count(a):
 				var tex := s.animatedSprite.get_frame_texture(a, i)
 				check(tex != null and tex.get_image().get_used_rect().has_area(), "%s %s frame %d is empty" % [id, a, i])
+		if s.battle_frames:
+			for a in ["idle", "windup", "strike", "hurt"]:
+				check(s.battle_frames.has_animation(a), "%s has a painted %s pose" % [id, a])
+		if s.map_frames:
+			for a in ["idle", "run"]:
+				check(s.map_frames.has_animation(a), "%s has a map %s animation" % [id, a])
 		for a in s._abilities:
 			check(a != null, id + " has a missing ability")
 		for f in s.friends:

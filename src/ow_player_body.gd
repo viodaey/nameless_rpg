@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 const NPC := preload("res://Global/globalNPC.tscn")
 const MAX_SPAWNS := 6
+const FRAMES := preload("res://textures/player/hero_map_frames.tres")
 
 @export var speed := 70
 @onready var _animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -21,6 +22,11 @@ var _near := {}
 
 func _ready() -> void:
 	_animated_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# every map uses the same hero
+	_animated_sprite.sprite_frames = FRAMES
+	_animated_sprite.scale = Vector2.ONE
+	_animated_sprite.position = Vector2(0, -2)
+	_animated_sprite.play("idle " + last_input)
 	_prompt.z_index = 100
 	_prompt.top_level = true
 	_prompt.visible = false
