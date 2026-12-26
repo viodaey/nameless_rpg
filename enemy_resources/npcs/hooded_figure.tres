@@ -4,12 +4,15 @@
 [ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="2"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/HoodedFigure_sf.tres" id="3"]
 [ext_resource type="Resource" path="res://Global/Abilities/darkBolt_1.tres" id="4"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/hooded_figure_battle.tres" id="5"]
 
 [resource]
 script = ExtResource("1")
 _name = "Hooded Figure"
 element = "none"
 animatedSprite = ExtResource("3")
+battle_frames = ExtResource("5")
+battle_height = 215.0
 health = 90.0
 damage = 11.0
 mp = 9

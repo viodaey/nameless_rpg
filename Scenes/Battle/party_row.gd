@@ -14,6 +14,16 @@ func setup(c: Combatant) -> void:
 	name_label.text = "%s  Lv %d" % [c.name, c.lvl]
 	highlight(false)
 	refresh(false)
+	_fit_name.call_deferred()
+
+## Long names get smaller letters instead of being cut off
+func _fit_name() -> void:
+	await get_tree().process_frame
+	var font := name_label.get_theme_font("font")
+	var font_size := name_label.get_theme_font_size("font_size")
+	while font_size > 11 and font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > name_label.size.x:
+		font_size -= 1
+	name_label.add_theme_font_size_override("font_size", font_size)
 
 func refresh(animate := true) -> void:
 	hp.max_value = who.max_hp
