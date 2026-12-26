@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs the test parts side by side. Usage: GODOT=/path/to/godot tests/run.sh [parts]
-GODOT="${GODOT:-$HOME/Godot/Godot_v4.4.1-stable_mono_win64.exe}"
+GODOT="${GODOT:-$HOME/Downloads/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 out=$(mktemp -d)
 [ $# -eq 0 ] && set -- formulas species inventory statuses capture maps walking spawning save story input \

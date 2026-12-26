@@ -1,6 +1,6 @@
 # Nameless RPG
 
-2D monster-catching RPG in Godot 4.4.1. Open `project.godot` and press F5.
+2D monster-catching RPG in Godot 4.8. Open `project.godot` and press F5.
 
 Move: WASD or arrows. Interact and confirm: E. Menu and back: Esc. A gamepad works too.
 
