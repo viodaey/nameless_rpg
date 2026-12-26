@@ -8,6 +8,8 @@
 [ext_resource type="Resource" path="res://Global/Abilities/gale_1.tres" id="a0"]
 [ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
 [ext_resource type="Resource" uid="uid://4htss3n24b1p" path="res://enemy_resources/enemy_identityfiles/wolfwind_evo3.tres" id="evo"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfwind_evo2_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfwind_evo2_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -15,6 +17,9 @@ _name = "Windwolf Alpha"
 element = "wind"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 175.0
+map_frames = ExtResource("mf")
 evolution = ExtResource("evo")
 evo_lvl = 28
 health = 39.0

@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" uid="uid://r5gvjxa3fhpu" path="res://enemy_resources/enemy_texturefiles/canine/Naturewolf Evo 2.png" id="5"]
 [ext_resource type="Resource" path="res://Global/Abilities/thorns_1.tres" id="a0"]
 [ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfnature_evo2_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfnature_evo2_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -14,6 +16,9 @@ _name = "Naturewolf Alpha"
 element = "nature"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 175.0
+map_frames = ExtResource("mf")
 evo_lvl = 9000
 health = 46.0
 damage = 12.5

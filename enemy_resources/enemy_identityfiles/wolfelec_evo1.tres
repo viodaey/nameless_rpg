@@ -8,6 +8,8 @@
 [ext_resource type="Resource" path="res://Global/Abilities/spark_1.tres" id="a0"]
 [ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
 [ext_resource type="Resource" uid="uid://mt5bsqwkjqf8" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo2.tres" id="evo"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfelec_evo1_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfelec_evo1_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -15,6 +17,9 @@ _name = "Elecwolf"
 element = "elec"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 145.0
+map_frames = ExtResource("mf")
 evolution = ExtResource("evo")
 evo_lvl = 12
 health = 35.0

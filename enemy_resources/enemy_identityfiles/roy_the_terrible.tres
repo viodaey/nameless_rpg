@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Enemy" load_steps=9 format=3 uid="uid://dp2nf2e3s476e"]
+[gd_resource type="Resource" script_class="Enemy" format=3 uid="uid://dp2nf2e3s476e"]
 
 [ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="1_hfi3l"]
 [ext_resource type="Resource" uid="uid://d3jpakoms3ml7" path="res://Global/Classes/Normy.tres" id="1_rrb2o"]
@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" uid="uid://broqcoyatuls0" path="res://enemy_resources/enemy_texturefiles/bosses/boss_11_N.png" id="2_aamxd"]
 [ext_resource type="Texture2D" uid="uid://nam14ceegehh" path="res://enemy_resources/enemy_texturefiles/bosses/boss_13_N.png" id="2_ker8k"]
 [ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="3_pu4to"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/roy_the_terrible_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/roy_the_terrible_map.tres" id="mf"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_u5otb"]
 atlas = ExtResource("2_ker8k")
@@ -38,6 +40,9 @@ evo_lvl = 9000
 speed = 10
 music = "res://musig/Battle_-_No_Way_Out.ogg"
 animatedSprite = SubResource("SpriteFrames_vsqr6")
+battle_frames = ExtResource("bf")
+battle_height = 290.0
+map_frames = ExtResource("mf")
 map_scale = 1.0
 collision_shape = ExtResource("3_pu4to")
 can_wander = true

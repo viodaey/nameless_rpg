@@ -6,6 +6,8 @@
 [ext_resource type="SpriteFrames" uid="uid://bc1rqsi5swyop" path="res://enemy_spriteframes/golem_sf.tres" id="4"]
 [ext_resource type="Texture2D" uid="uid://cmro446n4bs4" path="res://enemy_resources/enemy_texturefiles/golem/golem1_d.png" id="5"]
 [ext_resource type="Resource" uid="uid://bnagvxlti0l3s" path="res://Global/Abilities/bodySlam_1.tres" id="a0"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/golem_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/golem_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +15,9 @@ _name = "Golem"
 element = "earth"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 240.0
+map_frames = ExtResource("mf")
 evo_lvl = 9000
 health = 60.0
 damage = 10.0

@@ -6,6 +6,8 @@
 [ext_resource type="SpriteFrames" uid="uid://bsrqicm8bnyeo" path="res://enemy_spriteframes/Skelly Warrior.tres" id="4"]
 [ext_resource type="Texture2D" uid="uid://d1ykbj821uir1" path="res://enemy_resources/enemy_texturefiles/humanoid/Skeletal warrior Evo 1.png" id="5"]
 [ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a0"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/skellywarrior_evo1_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/skellywarrior_evo1_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +15,9 @@ _name = "Skeleton Soldier"
 element = "dark"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 185.0
+map_frames = ExtResource("mf")
 evo_lvl = 9000
 health = 35.0
 damage = 13.0

@@ -8,6 +8,8 @@
 [ext_resource type="Resource" path="res://Global/Abilities/ember_1.tres" id="a0"]
 [ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
 [ext_resource type="Resource" uid="uid://tru0f4y6yfkw" path="res://enemy_resources/enemy_identityfiles/wolffire_evo3.tres" id="evo"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolffire_evo2_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolffire_evo2_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -15,6 +17,9 @@ _name = "Firewolf Alpha"
 element = "fire"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 175.0
+map_frames = ExtResource("mf")
 evolution = ExtResource("evo")
 evo_lvl = 28
 health = 41.0
