@@ -1,10 +1,11 @@
-[gd_scene load_steps=464 format=3 uid="uid://b7kga5w7hkr5o"]
+[gd_scene load_steps=468 format=3 uid="uid://dubrjnp87ykhg"]
 
 [ext_resource type="Script" uid="uid://c1hb2cec4fjp6" path="res://Scenes/Battle/battle.gd" id="1_f8vj8"]
+[ext_resource type="Resource" uid="uid://d1y8eprvwt18s" path="res://enemy_resources/enemy_identityfiles/wolfearth_evo1.tres" id="2_sghwu"]
 [ext_resource type="Texture2D" uid="uid://0ydqt7oi8ul0" path="res://bg_art/PNG/Fields_battle_test2.jpg" id="3_hqtvv"]
 [ext_resource type="FontFile" uid="uid://dmjq6coypb7ll" path="res://textures/fonts/Merienda-Bold.ttf" id="4_0ge1k"]
 [ext_resource type="LabelSettings" uid="uid://16a2edh71l7i" path="res://Scenes/Battle/hplabel.tres" id="4_jbr0v"]
-[ext_resource type="Texture2D" uid="uid://dsjqugulhhkpj" path="res://textures/player/summoner-removebg-preview.png" id="5_js1d7"]
+[ext_resource type="Texture2D" uid="uid://dnydvxdocxvyq" path="res://textures/player/hero_sample.png" id="6_4kill"]
 [ext_resource type="Texture2D" uid="uid://cv5mk2thosujc" path="res://test_sprites/60FPS_AC2Q001_Slash.png" id="7_g8lpc"]
 [ext_resource type="SpriteFrames" uid="uid://cce8hps2ykyjo" path="res://enemy_spriteframes/WolfEarth_Evo_1sf.tres" id="8_2lwc3"]
 [ext_resource type="Texture2D" uid="uid://cm7ugrxdww20r" path="res://textures/Selection Marker/selectionTriangle_full.png" id="8_ype7g"]
@@ -21,15 +22,32 @@
 [ext_resource type="Texture2D" uid="uid://c2siu0fq2dyab" path="res://textures/hitAnimations/60FPS_ACCK012_Gaze.png" id="17_wfeh2"]
 [ext_resource type="Texture2D" uid="uid://cjqp45ni64326" path="res://textures/hitAnimations/60FPS_ACCK010_Rip.png" id="18_mlkar"]
 [ext_resource type="Texture2D" uid="uid://6fi1fruu0f0e" path="res://textures/UI/menu_ui_test_300.png" id="18_vd5ne"]
+[ext_resource type="Texture2D" uid="uid://c1oalc4841xcc" path="res://textures/icons/taunt.PNG" id="22_xotwp"]
+[ext_resource type="Texture2D" uid="uid://bib756hvvqhiw" path="res://textures/icons/stunned.PNG" id="23_1oklu"]
+[ext_resource type="Texture2D" uid="uid://c5hfq4nb1m2ct" path="res://textures/icons/frozen.PNG" id="24_jcgnp"]
+[ext_resource type="Texture2D" uid="uid://ihs8sabqxpbk" path="res://textures/icons/bleeding.PNG" id="25_ew870"]
+[ext_resource type="Texture2D" uid="uid://bfdpwxwncwit4" path="res://textures/icons/poisoned.PNG" id="26_pebnb"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8qufg"]
-bg_color = Color(0.0882, 0.14, 0.0890633, 0)
-border_color = Color(0.605443, 0.578096, 0.618631, 1)
+bg_color = Color(0.345098, 0.482353, 0.603922, 0.8)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 1, 1, 0.894118)
 border_blend = true
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+expand_margin_left = 10.0
+expand_margin_top = 5.0
+expand_margin_right = 10.0
+expand_margin_bottom = 5.0
 
 [sub_resource type="LabelSettings" id="LabelSettings_dlh10"]
 font = ExtResource("4_0ge1k")
-font_size = 12
+font_size = 14
 shadow_color = Color(0.07, 0.07, 0.07, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gbige"]
@@ -190,16 +208,6 @@ line_spacing = 0.0
 font = ExtResource("4_0ge1k")
 font_size = 13
 shadow_color = Color(0, 0, 0, 1)
-
-[sub_resource type="Gradient" id="Gradient_e0u30"]
-offsets = PackedFloat32Array(0, 0.943965, 0.95339)
-colors = PackedColorArray(1, 1, 1, 1, 0.159081, 0.159081, 0.159081, 1, 0, 0, 0, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_vms3e"]
-gradient = SubResource("Gradient_e0u30")
-fill = 1
-fill_from = Vector2(0.482906, 0.542735)
-fill_to = Vector2(0, 0)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_2co5e"]
 atlas = ExtResource("11_4o82x")
@@ -3233,6 +3241,7 @@ grow_vertical = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 script = ExtResource("1_f8vj8")
+enemy = ExtResource("2_sghwu")
 
 [node name="Background" type="TextureRect" parent="."]
 z_index = -1
@@ -3250,10 +3259,10 @@ expand_mode = 1
 [node name="Panel_Menu" type="Panel" parent="."]
 z_index = 1
 layout_mode = 0
-offset_left = 28.0
-offset_top = 8.0
-offset_right = 195.0
-offset_bottom = 270.0
+offset_left = 370.0
+offset_top = 720.0
+offset_right = 1026.0
+offset_bottom = 848.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_8qufg")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="Panel_Menu"]
@@ -3261,28 +3270,28 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -2.0
-offset_right = -13.0
-offset_bottom = 13.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 2
 
-[node name="PlayerContainer1" type="VBoxContainer" parent="Panel_Menu/VBoxContainer"]
-custom_minimum_size = Vector2(0, 60)
+[node name="PlayerContainer1" type="HBoxContainer" parent="Panel_Menu/VBoxContainer"]
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
 [node name="Name" type="Label" parent="Panel_Menu/VBoxContainer/PlayerContainer1"]
+custom_minimum_size = Vector2(200, 20)
 layout_mode = 2
-text = "Player_1
-"
+size_flags_horizontal = 3
+text = "Player_1"
 label_settings = SubResource("LabelSettings_dlh10")
 
 [node name="PlayerATB" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer1"]
-custom_minimum_size = Vector2(0, 5)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_gbige")
 theme_override_styles/fill = SubResource("StyleBoxFlat_wisw1")
 max_value = 500000.0
@@ -3291,8 +3300,10 @@ value = 250000.0
 show_percentage = false
 
 [node name="PlayerHP" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer1"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_1bj0i")
 theme_override_styles/fill = SubResource("StyleBoxFlat_7ew2d")
 max_value = 5e+07
@@ -3317,8 +3328,10 @@ text = "25/50"
 label_settings = ExtResource("4_jbr0v")
 
 [node name="PlayerMP" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer1"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_lr8gi")
 theme_override_styles/fill = SubResource("StyleBoxFlat_472vc")
 max_value = 800.0
@@ -3332,10 +3345,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -25.5
-offset_top = -6.39467
-offset_right = 25.5
-offset_bottom = 16.6053
+offset_left = -20.5
+offset_top = -8.50002
+offset_right = 30.5
+offset_bottom = 14.5
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
@@ -3343,21 +3356,24 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 text = "MP: 8/10"
 label_settings = ExtResource("4_jbr0v")
 
-[node name="PlayerContainer2" type="VBoxContainer" parent="Panel_Menu/VBoxContainer"]
-custom_minimum_size = Vector2(0, 60)
+[node name="PlayerContainer2" type="HBoxContainer" parent="Panel_Menu/VBoxContainer"]
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 
 [node name="Name" type="Label" parent="Panel_Menu/VBoxContainer/PlayerContainer2"]
+custom_minimum_size = Vector2(200, 10)
 layout_mode = 2
-text = "Player_2
-"
+size_flags_horizontal = 3
+text = "Player_1"
 label_settings = SubResource("LabelSettings_dlh10")
 
 [node name="PlayerATB" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer2"]
-custom_minimum_size = Vector2(0, 5)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_gbige")
 theme_override_styles/fill = SubResource("StyleBoxFlat_wisw1")
 max_value = 500000.0
@@ -3366,11 +3382,13 @@ value = 250000.0
 show_percentage = false
 
 [node name="PlayerHP" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer2"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_1bj0i")
 theme_override_styles/fill = SubResource("StyleBoxFlat_7ew2d")
-max_value = 500000.0
+max_value = 5e+07
 value = 25.0
 show_percentage = false
 
@@ -3392,11 +3410,13 @@ text = "25/50"
 label_settings = ExtResource("4_jbr0v")
 
 [node name="PlayerMP" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer2"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_lr8gi")
 theme_override_styles/fill = SubResource("StyleBoxFlat_472vc")
-max_value = 10.0
+max_value = 800.0
 value = 8.0
 show_percentage = false
 
@@ -3407,10 +3427,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -25.5
-offset_top = -6.39467
-offset_right = 25.5
-offset_bottom = 16.6053
+offset_left = -20.5
+offset_top = -8.50002
+offset_right = 30.5
+offset_bottom = 14.5
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
@@ -3418,21 +3438,24 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 text = "MP: 8/10"
 label_settings = ExtResource("4_jbr0v")
 
-[node name="PlayerContainer3" type="VBoxContainer" parent="Panel_Menu/VBoxContainer"]
-custom_minimum_size = Vector2(0, 60)
+[node name="PlayerContainer3" type="HBoxContainer" parent="Panel_Menu/VBoxContainer"]
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 
 [node name="Name" type="Label" parent="Panel_Menu/VBoxContainer/PlayerContainer3"]
+custom_minimum_size = Vector2(200, 10)
 layout_mode = 2
-text = "Player_3
-"
+size_flags_horizontal = 3
+text = "Player_1"
 label_settings = SubResource("LabelSettings_dlh10")
 
 [node name="PlayerATB" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer3"]
-custom_minimum_size = Vector2(0, 5)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_gbige")
 theme_override_styles/fill = SubResource("StyleBoxFlat_wisw1")
 max_value = 500000.0
@@ -3441,11 +3464,13 @@ value = 250000.0
 show_percentage = false
 
 [node name="PlayerHP" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer3"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_1bj0i")
 theme_override_styles/fill = SubResource("StyleBoxFlat_7ew2d")
-max_value = 50.0
+max_value = 5e+07
 value = 25.0
 show_percentage = false
 
@@ -3467,11 +3492,13 @@ text = "25/50"
 label_settings = ExtResource("4_jbr0v")
 
 [node name="PlayerMP" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer3"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_lr8gi")
 theme_override_styles/fill = SubResource("StyleBoxFlat_472vc")
-max_value = 10.0
+max_value = 800.0
 value = 8.0
 show_percentage = false
 
@@ -3482,10 +3509,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -25.5
-offset_top = -6.39467
-offset_right = 25.5
-offset_bottom = 16.6053
+offset_left = -20.5
+offset_top = -8.50002
+offset_right = 30.5
+offset_bottom = 14.5
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
@@ -3493,21 +3520,24 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 text = "MP: 8/10"
 label_settings = ExtResource("4_jbr0v")
 
-[node name="PlayerContainer4" type="VBoxContainer" parent="Panel_Menu/VBoxContainer"]
-custom_minimum_size = Vector2(0, 60)
+[node name="PlayerContainer4" type="HBoxContainer" parent="Panel_Menu/VBoxContainer"]
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 
 [node name="Name" type="Label" parent="Panel_Menu/VBoxContainer/PlayerContainer4"]
+custom_minimum_size = Vector2(200, 10)
 layout_mode = 2
-text = "Player_4
-"
+size_flags_horizontal = 3
+text = "Player_1"
 label_settings = SubResource("LabelSettings_dlh10")
 
 [node name="PlayerATB" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer4"]
-custom_minimum_size = Vector2(0, 5)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_gbige")
 theme_override_styles/fill = SubResource("StyleBoxFlat_wisw1")
 max_value = 500000.0
@@ -3516,11 +3546,13 @@ value = 250000.0
 show_percentage = false
 
 [node name="PlayerHP" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer4"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_1bj0i")
 theme_override_styles/fill = SubResource("StyleBoxFlat_7ew2d")
-max_value = 50.0
+max_value = 5e+07
 value = 25.0
 show_percentage = false
 
@@ -3542,11 +3574,13 @@ text = "25/50"
 label_settings = ExtResource("4_jbr0v")
 
 [node name="PlayerMP" type="ProgressBar" parent="Panel_Menu/VBoxContainer/PlayerContainer4"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_lr8gi")
 theme_override_styles/fill = SubResource("StyleBoxFlat_472vc")
-max_value = 10.0
+max_value = 800.0
 value = 8.0
 show_percentage = false
 
@@ -3557,10 +3591,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -25.5
-offset_top = -6.39467
-offset_right = 25.5
-offset_bottom = 16.6053
+offset_left = -20.5
+offset_top = -8.50002
+offset_right = 30.5
+offset_bottom = 14.5
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
@@ -3576,10 +3610,10 @@ libraries = {
 [node name="ActionMenu" type="Panel" parent="."]
 z_index = 1
 layout_mode = 2
-offset_left = 14.0
-offset_top = 751.0
-offset_right = 239.0
-offset_bottom = 845.0
+offset_left = 72.0
+offset_top = 746.0
+offset_right = 336.0
+offset_bottom = 826.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_8qufg")
 
 [node name="MarginActions" type="MarginContainer" parent="ActionMenu"]
@@ -3659,13 +3693,13 @@ anchor_left = 0.045
 anchor_top = 0.502
 anchor_right = 0.265
 anchor_bottom = 0.777
-offset_left = -32.495
-offset_top = -134.784
-offset_right = -25.355
-offset_bottom = -70.7841
+offset_left = 103.505
+offset_top = 8.21603
+offset_right = -54.915
+offset_bottom = -44.084
 scale = Vector2(0.822383, 0.81455)
 size_flags_vertical = 4
-texture = ExtResource("5_js1d7")
+texture = ExtResource("6_4kill")
 expand_mode = 1
 stretch_mode = 5
 flip_h = true
@@ -3687,10 +3721,10 @@ anchor_left = 0.746
 anchor_top = 0.45
 anchor_right = 0.917
 anchor_bottom = 0.725
-offset_left = -33.806
-offset_top = -57.4
-offset_right = -32.6791
-offset_bottom = -56.436
+offset_left = -49.806
+offset_top = -33.4
+offset_right = -69.287
+offset_bottom = -86.7
 pivot_offset = Vector2(90, 90)
 size_flags_vertical = 0
 theme_override_constants/separation = -5
@@ -3757,10 +3791,10 @@ anchor_left = 0.795
 anchor_top = 0.652
 anchor_right = 0.989
 anchor_bottom = 0.929
-offset_left = 52.255
-offset_top = -19.584
-offset_right = 26.6329
-offset_bottom = -19.9109
+offset_left = 47.255
+offset_top = -117.584
+offset_right = -9.27905
+offset_bottom = -172.668
 pivot_offset = Vector2(90, 90)
 size_flags_vertical = 0
 theme_override_constants/separation = -5
@@ -3778,7 +3812,7 @@ size_flags_vertical = 3
 
 [node name="EnemyText" type="AnimatedSprite2D" parent="EnemyContainer2/AspectContainer"]
 texture_filter = 1
-position = Vector2(142.011, 120.104)
+position = Vector2(120, 85)
 sprite_frames = ExtResource("9_ral05")
 animation = &"idle"
 
@@ -3823,14 +3857,14 @@ label_settings = SubResource("LabelSettings_mdogy")
 clip_contents = true
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.603
-anchor_top = 0.605
-anchor_right = 0.775
-anchor_bottom = 0.882
-offset_left = 40.567
-offset_top = 71.34
-offset_right = 40.531
-offset_bottom = 71.0129
+anchor_left = 0.596
+anchor_top = 0.529
+anchor_right = 0.755
+anchor_bottom = 0.744
+offset_left = -0.156006
+offset_top = 0.131958
+offset_right = -0.305054
+offset_bottom = 0.35199
 pivot_offset = Vector2(90, 90)
 size_flags_vertical = 0
 theme_override_constants/separation = -5
@@ -3848,7 +3882,7 @@ size_flags_vertical = 3
 
 [node name="EnemyText" type="AnimatedSprite2D" parent="EnemyContainer3/AspectContainer"]
 texture_filter = 1
-position = Vector2(138.677, 89.0724)
+position = Vector2(128, 77)
 sprite_frames = ExtResource("10_0tvd3")
 animation = &"idle"
 
@@ -3897,9 +3931,9 @@ anchor_top = 0.37
 anchor_right = 0.759
 anchor_bottom = 0.647
 offset_left = -29.215
-offset_top = -34.04
-offset_right = -29.2472
-offset_bottom = -34.367
+offset_top = -18.04
+offset_right = -85.749
+offset_bottom = -73.124
 pivot_offset = Vector2(90, 90)
 size_flags_vertical = 0
 theme_override_constants/separation = 0
@@ -3958,12 +3992,14 @@ text = "Enemy 4"
 label_settings = SubResource("LabelSettings_mdogy")
 
 [node name="CombatLogPanel" type="Panel" parent="."]
-layout_mode = 2
-offset_left = 654.0
-offset_top = 7.0
-offset_right = 963.0
-offset_bottom = 74.0
+z_index = 1
+layout_mode = 0
+offset_left = 1064.0
+offset_top = 720.0
+offset_right = 1568.0
+offset_bottom = 848.0
 size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_8qufg")
 
 [node name="CombatLog" type="RichTextLabel" parent="CombatLogPanel"]
 layout_mode = 1
@@ -3972,20 +4008,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+text = "Example barbie text"
 
 [node name="Timer" type="Timer" parent="CombatLogPanel"]
-
-[node name="Lightu" type="PointLight2D" parent="."]
-light_mask = 3
-visibility_layer = 3
-z_index = 3
-position = Vector2(-104.853, 286.92)
-scale = Vector2(2.62133, 0.579132)
-energy = 1.5
-range_z_min = -1
-shadow_enabled = true
-texture = SubResource("GradientTexture2D_vms3e")
-height = 10.0
 
 [node name="FX" type="Control" parent="."]
 anchors_preset = 0
@@ -4088,28 +4113,82 @@ texture = SubResource("GradientTexture2D_22fg7")
 
 [node name="playerContainer1" type="Control" parent="."]
 anchors_preset = 0
-offset_left = 83.0
-offset_top = 280.0
-offset_right = 296.0
-offset_bottom = 546.0
+offset_left = 152.0
+offset_top = 400.0
+offset_right = 365.0
+offset_bottom = 594.0
+
+[node name="afflictions" type="HBoxContainer" parent="playerContainer1"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_bottom = 24.0
+grow_horizontal = 2
+alignment = 1
+
+[node name="taunting" type="TextureRect" parent="playerContainer1/afflictions"]
+visible = false
+custom_minimum_size = Vector2(25, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+texture = ExtResource("22_xotwp")
+expand_mode = 1
+stretch_mode = 4
+
+[node name="stunned" type="TextureRect" parent="playerContainer1/afflictions"]
+visible = false
+custom_minimum_size = Vector2(25, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+texture = ExtResource("23_1oklu")
+expand_mode = 1
+stretch_mode = 4
+
+[node name="frozen" type="TextureRect" parent="playerContainer1/afflictions"]
+visible = false
+custom_minimum_size = Vector2(25, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+texture = ExtResource("24_jcgnp")
+expand_mode = 1
+stretch_mode = 4
+
+[node name="bleeding" type="TextureRect" parent="playerContainer1/afflictions"]
+visible = false
+custom_minimum_size = Vector2(25, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+texture = ExtResource("25_ew870")
+expand_mode = 1
+stretch_mode = 4
+
+[node name="poisoned" type="TextureRect" parent="playerContainer1/afflictions"]
+visible = false
+custom_minimum_size = Vector2(25, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+texture = ExtResource("26_pebnb")
+expand_mode = 1
+stretch_mode = 4
 
 [node name="Select" type="TextureRect" parent="playerContainer1"]
 z_index = 1
 layout_mode = 0
 offset_left = 96.0
-offset_top = 16.0
+offset_top = 30.0
 offset_right = 112.0
-offset_bottom = 24.0
+offset_bottom = 38.0
 size_flags_vertical = 0
 texture = ExtResource("8_ype7g")
 stretch_mode = 3
 
 [node name="selectCircle" type="TextureRect" parent="playerContainer1"]
 layout_mode = 0
-offset_left = -10.0
-offset_top = 245.0
-offset_right = 214.0
-offset_bottom = 317.0
+offset_left = -8.0
+offset_top = 168.0
+offset_right = 216.0
+offset_bottom = 240.0
 texture = SubResource("GradientTexture2D_22fg7")
 
 [node name="Abilities" type="Control" parent="."]
@@ -4120,9 +4199,9 @@ offset_bottom = 40.0
 
 [node name="AbilitiesSelection" type="NinePatchRect" parent="Abilities"]
 layout_mode = 0
-offset_left = 291.0
+offset_left = 358.0
 offset_top = 504.0
-offset_right = 563.0
+offset_right = 630.0
 offset_bottom = 616.0
 texture = ExtResource("18_vd5ne")
 region_rect = Rect2(21, 21, 150, 150)
@@ -4222,9 +4301,9 @@ horizontal_alignment = 2
 
 [node name="AbilitiesDescription" type="NinePatchRect" parent="Abilities"]
 layout_mode = 0
-offset_left = 587.0
+offset_left = 639.0
 offset_top = 384.0
-offset_right = 931.0
+offset_right = 983.0
 offset_bottom = 616.0
 texture = ExtResource("18_vd5ne")
 region_rect = Rect2(21, 21, 150, 150)

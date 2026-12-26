@@ -1,9 +1,16 @@
-[gd_resource type="Resource" script_class="inventory" load_steps=3 format=3 uid="uid://bpc80lcs7ceyw"]
+[gd_resource type="Resource" script_class="inventory" load_steps=5 format=3 uid="uid://bpc80lcs7ceyw"]
 
 [ext_resource type="Script" uid="uid://5grce5ia7u8u" path="res://inventory/inventoryMain.gd" id="1_7bnj3"]
+[ext_resource type="Resource" uid="uid://b0q1w51bjrvl" path="res://inventory/items/basicCaptureCard.tres" id="2_ht7j0"]
 [ext_resource type="Script" uid="uid://rys0557aqvaw" path="res://inventory/invSlots.gd" id="2_uwir1"]
+
+[sub_resource type="Resource" id="Resource_lffuy"]
+script = ExtResource("2_uwir1")
+_item = ExtResource("2_ht7j0")
+amount = 3
+metadata/_custom_type_script = "uid://rys0557aqvaw"
 
 [resource]
 script = ExtResource("1_7bnj3")
-list = Array[ExtResource("2_uwir1")]([])
+list = Array[ExtResource("2_uwir1")]([SubResource("Resource_lffuy")])
 monsterlist = []

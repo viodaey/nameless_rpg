@@ -87,6 +87,7 @@ func _ready():
 	playerDict_1["live"] = playerStats1
 	playerDict_1["txt"] = $Player_1
 	playerDict_1["cont"] = $Panel_Menu/VBoxContainer/PlayerContainer1
+	playerDict_1["affl"] = $playerContainer1/afflictions
 	playerDict_1["circle"] = $playerContainer1/selectCircle
 	playerDict_1["ind"] = $playerContainer1/Select
 	playerDict_1["ind"].modulate.a = 0
@@ -132,7 +133,7 @@ func _ready():
 		_player4statscont.visible = false
 
 ##	load enemy resource from encounter -- TURN OFF LOAD TO TEST EXPORT RESOURCE
-	enemy = load(player.enemy_encounter[0])
+	#enemy = load(player.enemy_encounter[0])
 	##TESTING not ACTIVE
 	
 	AudioPlayer.play_music_level(enemy.music)
@@ -344,12 +345,20 @@ func _player_turn(p):
 				await combat_log("%s stopped burning" % [playerDict[y]["res"]._name])
 	if curPlayer["live"].has("stunned"):
 		await combat_log("%s is stunned!" % curPlayer["res"]._name)
+		curPlayer["affl"].get_node("stunned").visible = false
 		curPlayer["live"].erase("stunned")
 		_turn_calc()
-	else:
-		_actionmenu.visible = true
-		_actionmenufoc.grab_focus()
-		curPlayer["circle"].visible = true
+		return
+	if curPlayer["live"].has("bleeding"):
+		await combat_log("%s is bleeding!" % curPlayer["res"]._name)
+		if curPlayer["live"]["bleeding"] == 1:
+			curPlayer["live"].erase("bleeding")
+			curPlayer["affl"].get_node("bleeding").visible = false
+		else:
+			curPlayer["live"]["bleeding"] -= 1
+	_actionmenu.visible = true
+	_actionmenufoc.grab_focus()
+	curPlayer["circle"].visible = true
 
 
 func _on_attack_pressed():
@@ -725,10 +734,16 @@ func enemy_turn(e):
 				pass
 			"stun":
 				rng = RandomNumberGenerator.new()
-				print("calculating stun..")
 				if rng.randi_range(0,100) <= used_ability.eff_2_base:
 					await combat_log("%s is now stunned!" % [target["res"]._name])
 					target["live"]["stunned"] = 1
+					target["affl"].get_node("stunned").visible = true
+			"bleed":
+				if rng.randi_range(0,100) <= used_ability.eff_2_base:
+					await combat_log("%s is bleeding!" % [target["res"]._name])
+					target["live"]["bleeding"] = used_ability.eff_2_value
+					target["affl"].get_node("bleeding").visible = true
+				
 			
 	set_health(
 		playerDict[y]["cont"].get_node("PlayerHP"), 
@@ -851,6 +866,13 @@ func use_ability():
 			#tween.tween_property($FX/projectile, "position", Vector2(m_pos[0], m_pos[1]), 0.1)
 			await tween.finished
 	dealt_dmg = ((used_ability.eff_1_base * base_mult) + additive)
+	match used_ability.eff_2:
+		'none':
+			pass
+		'taunt':
+			curPlayer["live"]["taunt"] = used_ability.eff_2_value
+			curPlayer["affl"].get_node("taunting").visible = true
+		
 	_attack_phase_2()	
 			
 func _ally_died(z):

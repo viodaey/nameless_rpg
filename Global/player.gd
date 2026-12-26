@@ -1,7 +1,7 @@
 extends Node
 
 var ability_test = load("res://Global/Abilities/Multistrike_1.tres")
-var ability_test_2 = load('res://Global/Abilities/Fireball_1.tres')
+var ability_test_2 = load('res://Global/Abilities/tauntingStrike.tres')
 
 @warning_ignore("unused_private_class_variable")
 var _name: String = "Skullhead"
