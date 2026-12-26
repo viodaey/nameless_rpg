@@ -8,6 +8,8 @@
 [ext_resource type="Resource" uid="uid://bnagvxlti0l3s" path="res://Global/Abilities/bodySlam_1.tres" id="a0"]
 [ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
 [ext_resource type="Resource" uid="uid://cawgwsmfnu3l2" path="res://Global/Abilities/Multistrike_1.tres" id="a2"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfearth_evo3_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfearth_evo3_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -15,6 +17,9 @@ _name = "Earth Wolf Primal"
 element = "earth"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 235.0
+map_frames = ExtResource("mf")
 evo_lvl = 9000
 health = 59.0
 damage = 14.0

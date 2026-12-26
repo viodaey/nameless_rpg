@@ -6,6 +6,8 @@
 [ext_resource type="SpriteFrames" uid="uid://dmfp2cnwsluyw" path="res://enemy_spriteframes/Ent_sf.tres" id="4"]
 [ext_resource type="Texture2D" uid="uid://b85osppvb8s7e" path="res://enemy_resources/enemy_texturefiles/natural/EntIdle 1.png" id="5"]
 [ext_resource type="Resource" path="res://Global/Abilities/thorns_1.tres" id="a0"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/Ent_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/Ent_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +15,9 @@ _name = "Ent"
 element = "nature"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 275.0
+map_frames = ExtResource("mf")
 evo_lvl = 9000
 health = 52.0
 damage = 10.0

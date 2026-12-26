@@ -8,6 +8,8 @@
 [ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a0"]
 [ext_resource type="Resource" uid="uid://bnagvxlti0l3s" path="res://Global/Abilities/bodySlam_1.tres" id="a1"]
 [ext_resource type="Resource" uid="uid://2r6lbofyrxln" path="res://enemy_resources/enemy_identityfiles/warbear_evo3.tres" id="evo"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/warbear_evo2_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/warbear_evo2_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -15,6 +17,9 @@ _name = "Warbear Brute"
 element = "none"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 200.0
+map_frames = ExtResource("mf")
 evolution = ExtResource("evo")
 evo_lvl = 34
 health = 62.0

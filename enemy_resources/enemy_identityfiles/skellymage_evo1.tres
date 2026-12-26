@@ -6,6 +6,8 @@
 [ext_resource type="SpriteFrames" uid="uid://klhxlagxyb8w" path="res://enemy_spriteframes/Skelly mage.tres" id="4"]
 [ext_resource type="Texture2D" uid="uid://bwh6jcy0p44o8" path="res://enemy_resources/enemy_texturefiles/humanoid/Skeletal Mage Evo1.png" id="5"]
 [ext_resource type="Resource" path="res://Global/Abilities/darkBolt_1.tres" id="a0"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/skellymage_evo1_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/skellymage_evo1_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +15,9 @@ _name = "Skeleton Acolyte"
 element = "dark"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 185.0
+map_frames = ExtResource("mf")
 evo_lvl = 9000
 health = 34.0
 damage = 12.0

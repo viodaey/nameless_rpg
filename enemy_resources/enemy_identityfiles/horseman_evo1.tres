@@ -6,6 +6,8 @@
 [ext_resource type="SpriteFrames" uid="uid://cooi50325l5ye" path="res://enemy_spriteframes/Horseman_Evo_1sf.tres" id="4"]
 [ext_resource type="Texture2D" uid="uid://cf0akwxejatru" path="res://enemy_resources/enemy_texturefiles/equinox/Horseman Evo1.png" id="5"]
 [ext_resource type="Resource" path="res://Global/Abilities/smash_1.tres" id="a0"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/horseman_evo1_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/horseman_evo1_map.tres" id="mf"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +15,9 @@ _name = "Horseman"
 element = "earth"
 texture = ExtResource("5")
 animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 235.0
+map_frames = ExtResource("mf")
 evo_lvl = 9000
 health = 42.0
 damage = 12.0
