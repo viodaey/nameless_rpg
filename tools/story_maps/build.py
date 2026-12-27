@@ -719,7 +719,7 @@ def deep_forest():
     cv.ground(cv.rough(walk, 5, 16) & open_, ramp("4c5a56 52615c 586862"), "394743")
     cv.water(pond, DEEP)
     s = Scene("deep_forest", "Scenes/Forest2/Forest2_main.gd", W, H, min_lvl=7, max_lvl=14)
-    s.enemies(["Ent", "kabout", "wolfnature_evo2", "birdman_Evo2", "orc_evo2"])
+    s.enemies(["Ent", "kabout", "wolfnature_evo2", "birdman_Evo2", "orc_evo2", "horseman_evo1"])
     s.exports["battle_bg"] = s.res("Texture2D", "bg_art/Forest2_painted.png")
     # trees: the ones that can cover the player are nodes, the rest is part of the picture
     rng = np.random.default_rng(9)

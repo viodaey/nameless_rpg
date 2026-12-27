@@ -23,7 +23,6 @@
 [ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfwater_evo1.tres" id="we2"]
 [ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/birdman_evo1.tres" id="we3"]
 [ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/orc_evo1.tres" id="we4"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/horseman_evo1.tres" id="we5"]
 [ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo1.tres" id="we6"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_4vmjd"]
@@ -665,7 +664,7 @@ animations = [{
 y_sort_enabled = true
 script = ExtResource("1_4ihds")
 max_lvl = 6
-world_enemies = Array[ExtResource("2_sr5fs")]([ExtResource("we0"), ExtResource("we1"), ExtResource("we2"), ExtResource("we3"), ExtResource("we4"), ExtResource("we5"), ExtResource("we6")])
+world_enemies = Array[ExtResource("2_sr5fs")]([ExtResource("we0"), ExtResource("we1"), ExtResource("we2"), ExtResource("we3"), ExtResource("we4"), ExtResource("we6")])
 battle_bg = ExtResource("8_2e61n")
 music = "fieldOverworld"
 

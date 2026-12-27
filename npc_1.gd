@@ -24,6 +24,11 @@ func _show_at_real_size() -> void:
 	var height := enemy.map_frames.get_frame_texture("idle", 0).get_height()
 	_animated_sprite.scale = Vector2.ONE / scale
 	_animated_sprite.position.y = bottom - height * 0.5 / scale.y
+	# everybody's feet are 16 pixels below their position, so the map can tell who is in front
+	var off := bottom - 16.0 / scale.y
+	_animated_sprite.position.y -= off
+	shape.position.y -= off
+	position.y += off * scale.y
 
 func _idle(delta: float) -> void:
 	if position.distance_to(_player_body.position) > DESPAWN_DISTANCE:

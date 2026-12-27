@@ -59,9 +59,15 @@ func roll_drops(enemies: int) -> Array[item]:
 	var dropped: Array[item] = []
 	for i in enemies:
 		for d in drops:
+			if item_id[d].effects.has("Capture") and not player.can_capture():
+				continue
 			if randi_range(1, 100) <= drops[d]:
 				dropped.append(item_id[d])
 	return dropped
+
+## Nobody gets capture cards before they know what those are for
+func useful(it: item) -> item:
+	return item_id[0] if it.effects.has("Capture") and not player.can_capture() else it
 
 func party() -> Array[monSlot]:
 	return itemInventory.monsterlist.slice(0, PARTY_SIZE)

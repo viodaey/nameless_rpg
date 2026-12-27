@@ -42,7 +42,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "companions", "surprise", "sound", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areafights"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "companions", "surprise", "sound", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "lesson", "early", "areafights"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if ":" in p:
@@ -65,6 +65,9 @@ func check(ok: bool, what: String) -> void:
 
 func new_game(level := 1) -> void:
 	player.new_game()
+	# from the middle of the game on, you have been taught everything
+	if level > 1:
+		player.know_all()
 	while player.lvl < level:
 		player.gain_xp(calc.xp_needed(player.lvl))
 	player.full_heal()
@@ -1450,3 +1453,117 @@ func test_sound() -> void:
 	check(AudioPlayer._muffle.cutoff_hz < 400, "the voice below pushes the music away")
 	AudioPlayer.calling = 0.0
 	check(AudioPlayer._muffle.cutoff_hz > 15000, "and lets go of it")
+
+## Before anybody has taught you anything
+func beginner(level: int) -> void:
+	new_game(level)
+	player.flags = {}
+	player.forget_all()
+	player.scene_progression["overworld"] = 4
+
+## Capturing is for later: Hanne has to be found first, and shows how it is done
+func test_lesson() -> void:
+	beginner(4)
+	check(player._abilities.size() == 1 and inv.count(inv.item_id[1]) == 0 and not player.can_capture(), "you start with one move and no cards")
+	inv.drops = {0: 100, 1: 100, 5: 100}
+	check(inv.roll_drops(2).all(func(i): return i == inv.item_id[0]), "monsters don't drop cards yet")
+	var map := await go(MAPS["overworld"])
+	map.player_body.disabled_spawn = true
+	for door in ["H1Entrancefront", "H1Entranceback"]:
+		map.player_body.global_position = map.get_node(door).find_children("*", "CollisionShape2D", true, false)[0].global_position - FEET
+		for i in 20:
+			await get_tree().physics_frame
+		check(sceneManager.map() == map and not sceneManager.busy, "Hanne isn't home (%s)" % door)
+		check(not map.player_body.test_move(map.player_body.global_transform, Vector2.ZERO), "and you aren't stuck in her door")
+		await until(func(): return not dialog.is_open)
+	check(quests.stage("hanne") == 1, "her note tells you where she went")
+	var b := await fight({"enemies": ["wolfearth_evo1"], "lvl": 1})
+	check(not b.can_catch, "no capturing yet")
+	b.free()
+	# the orcs
+	player.full_heal()
+	map = await go(MAPS["Forest"])
+	map.player_body.disabled_spawn = true
+	player.scene_progression["forest"] = 2
+	inv.add_item(inv.item_id[0], 4)
+	sceneManager.start_battle({"enemies": ["orc_evo1"], "lvl": 1, "can_escape": false})
+	await real_fight()
+	check(await until(func(): return player.scene_progression["forest"] == 3 and not map.player_body.frozen and not dialog.is_open), "the pixies are safe")
+	check("Fireball_1" in player.flags.get("learned", []) and inv.party().size() == 1, "one of them comes along, and you learn Fireball")
+	check(quests.main_objective().contains("Hanne"), "the journal sends you to Hanne")
+	player.full_heal()
+	map._hanne()
+	await until(sceneManager.in_battle)
+	await real_fight()
+	# the second fight starts by itself: hold up a card
+	check(await until(func(): return sceneManager.in_battle() and sceneManager.current_scene is Control), "one of the wolves comes back")
+	check(player.can_capture() and inv.count(inv.item_id[1]) == 5, "she explains the cards")
+	b = sceneManager.current_scene
+	check(b.can_catch and b.foes.size() == 1 and b.foes[0].hp < b.foes[0].max_hp * 0.4, "it is tired")
+	b.instant = true
+	b.decider = func(_c, x): return {"type": "item", "item": inv.item_id[1], "targets": [x.living(x.foes)[0]]}
+	await until(func(): return not sceneManager.in_battle() and not sceneManager.busy)
+	check(await until(func(): return quests.stage("hanne") == 2 and not map.player_body.frozen), "she goes home")
+	check(inv.party().any(func(m): return m.species.id() == "wolfnature_evo1"), "and the first card always works")
+	check(not map.interactables.any(func(i): return i["pos"].distance_to(map.HANNE_AT) < 10), "nobody is left there")
+	var house := await go(MAPS["H1"])
+	await house._hanne()
+	check(quests.done("hanne") and player.flags.get("has_book", false), "at home she gives you the book")
+	map = await go(MAPS["overworld"])
+	check(map._is_home(Vector2.ZERO), "and her door is open")
+	# everything that has a name fits on its button
+	new_game(8)
+	for it in inv.item_id:
+		inv.add_item(it, 12)
+	sceneManager.battle_setup = {"enemies": ["golem"], "lvl": 5}
+	b = BATTLE.instantiate()
+	b.report_result = false
+	b.decider = func(_c, _x): return {}
+	get_tree().root.add_child(b)
+	b.set_process(false)
+	b._pick("Items", inv.itemInventory.list.map(b._item_option))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for button in b.menu_grid.get_children():
+		var letters: int = button.get_theme_font_size("font_size")
+		var width: float = button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
+		check(width <= button.size.x - (64 if button.icon else 24) and letters >= 12, "%s fits (%d wide, letters of %d)" % [button.text, width, letters])
+	b.queue_free()
+	# who stands lower is in front, also when it is a tree
+	for m in ["overworld", "Forest"]:
+		map = await go(MAPS[m])
+		var wolf = load("res://Global/globalNPC.tscn").instantiate()
+		wolf.enemy = Enemy.by_id("wolffire_evo1")
+		wolf.position = Vector2(300, 300)
+		map.add_child(wolf)
+		check(map.y_sort_enabled and wolf.z_index == 0 and wolf._animated_sprite.z_index == 0 and map.player_body._animated_sprite.z_index == 0, "%s: nobody is always on top" % m)
+	check(sceneManager.map().get_node("TileMapLayer_2").y_sort_enabled, "and you can walk behind the trees")
+
+## Without other moves and without monsters: the first hours have to be possible alone
+func test_early() -> void:
+	var map: MapScene = load(MAPS["overworld"]).instantiate()
+	var ids := map.world_enemies.map(func(e): return e.id())
+	check(not "horseman_evo1" in ids, "no horsemen in the first valley")
+	map.free()
+	var fights := [["valley", {"from": ids, "group": true}, 80], ["orcs", {"enemies": ["orc_evo2", "orc_evo1", "orc_evo1"], "can_escape": false,
+			"guests": [Enemy.by_id("PixieFire"), Enemy.by_id("PixieWater")]}, 80], ["Hanne's wolves", {"enemies": ["wolfnature_evo1", "wolfnature_evo1"]}, 80]]
+	for f in fights:
+		for lvl in [2, 3, 4, 6]:
+			var won := 0
+			var left := 0.0
+			for i in 40:
+				beginner(lvl)
+				var now: Dictionary = f[1].duplicate()
+				now["lvl"] = clampi(lvl + 1, 4, 10) if f[0] == "orcs" else clampi(lvl - 1, 4, 9) if f[0] == "Hanne's wolves" else lvl
+				if now.has("from"):
+					now["enemies"] = [now["from"][i % now["from"].size()]]
+				if f[0] == "Hanne's wolves":
+					player.learn("Fireball_1")
+					inv.add_monster(monSlot.create(Enemy.by_id("PixieWater"), maxi(4, lvl - 1)))
+				var b := await fight(now)
+				won += 1 if b.result == "won" else 0
+				left += float(player.health) / player.max_health
+				b.free()
+			print("early, %s, lvl %d: %d%% won, %d%% hp left" % [f[0], lvl, won * 100 / 40, left * 100 / 40])
+			if lvl >= 3:
+				check(won * 100 / 40 >= f[2], "%s, level %d, alone: %d%% won" % [f[0], lvl, won * 100 / 40])

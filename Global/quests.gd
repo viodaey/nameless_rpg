@@ -33,6 +33,10 @@ const LIST := {
 		2: "The girl in the last fire lost a shoe. You have seen it before, in Murr's den.",
 		3: "Take Tilly's shoe home. There is a doorpost with names on it in Saltmere, close to the beach.",
 		99: "Murr knocked before he burned Saltmere, and a girl called Tilly got away. Her brother Roy was out on the water, and never knew."}},
+	"hanne": {"title": "Back for Supper", "steps": {
+		1: "Hanne, from the house by the road, went to draw an orc and hasn't come back. Look for her in the middle of the pixies' forest, west of where the orcs were.",
+		2: "Hanne has gone home. She wants to show you a book. Her house is by the road, in the valley.",
+		99: "Hanne is safe, and so is her drawing. She taught you how to ask a monster to come along."}},
 	"morning": {"title": "Morning Song", "steps": {
 		1: "The little pixie in the forest has lost the morning song. Three flowers each know a piece: in the west, in the south, and near where the orcs were. Then go back to her.",
 		99: "She knows it again. When she sings, everything grows, and somewhere far away something gets a little greyer."}},
@@ -116,6 +120,8 @@ func main_objective() -> String:
 		return "You saved a hooded figure from the wolves. They are waiting for you at the dock, in the northwest, where the river meets the mountains."
 	if p["forest"] < 3:
 		return "The wolves have gone mad, and there are orcs in the forest. The pixies there need help. The forest is in the southwest, over the bridge."
+	if not player.can_capture():
+		return "The orcs are gone. The pixies say that Hanne, from the house by the road, is stuck in the middle of their forest, between two wolves. She can teach you something."
 	if p["crypt"] == 0 and not player.flags.get("ride", false):
 		return "The forest is safe. Tell the hooded figure at the dock about it."
 	if p["crypt"] == 0:
@@ -178,6 +184,7 @@ func jump(c: Dictionary) -> void:
 			"ring", "levers", "bear_chest", "morning_0", "morning_1", "morning_2", "shard_0", "shard_1", "shard_2", "drowned_down",
 			"page_0", "page_1", "page_2", "minutes_read", "forest_told"]:
 		player.flags.erase(f)
+	player.know_all()
 	while player.lvl < c["lvl"]:
 		player.gain_xp(calc.xp_needed(player.lvl))
 	player.full_heal()

@@ -47,7 +47,7 @@ func open() -> void:
 	get_tree().paused = true
 	root.show()
 	main.get_node("Load").disabled = not player.has_save()
-	show_hero()
+	show_party()
 	main.get_node("Resume").grab_focus()
 
 func close() -> void:
@@ -171,17 +171,92 @@ func _row(texture: Texture2D, text: String, small: String, painted := false) -> 
 	return h
 
 
-func show_hero() -> void:
-	_clear(player._name, "Level %d     %d / %d xp to the next level" % [player.lvl, player.xp, calc.xp_needed(player.lvl)])
-	var h := _row(_drawn_part(BattleUnit.HERO),
-			"HP %d / %d     MP %d / %d" % [player.health, player.max_health, player.mp, player.max_mp],
-			"Damage %d     Armor %d     Critical %d%%" % [player.damage, player.armor, player.critc], true)
-	h.get_child(0).custom_minimum_size = Vector2(150, 150)
+## Everybody who fights, and how they are doing
+func show_party() -> void:
+	var alone := inv.party().is_empty()
+	_clear("Your party", "You are on your own for now." if alone else "The ones who fight, and how they are doing.")
+	page.add_child(_member(_drawn_part(BattleUnit.HERO), true, player._name, player.lvl, "Damage %d   Armor %d   Critical %d%%" % [player.damage, player.armor, player.critc],
+			player.health, player.max_health, player.mp, player.max_mp, player.xp))
+	for m in inv.party():
+		var kind := m.species.element.capitalize() if m.species.element != "none" else "No element"
+		page.add_child(_member(_portrait(m.species), m.species.battle_frames != null, m.shown_name(), m.lvl, "%s   Damage %d" % [kind, m.damage()],
+				m.hp, m.max_hp(), m.mp, m.max_mp(), m.xp))
+	page.add_child(_button("Your moves", _open.bind(show_moves)))
+
+func show_moves() -> void:
+	_clear("Your moves", "You find new ones on the road, and as you grow.")
+	page.add_child(_button("Back", _back_to_main))
 	for a in player._abilities:
-		page.add_child(_label("%s  (%d MP)  %s" % [a._name, a.mp, a.description], 16))
+		_entry("%s  (%d MP)" % [a._name, a.mp], ("" if a.eff_1_ele == "none" else a.eff_1_ele.capitalize() + ". ") + a.description, Color("ffe2a8"))
+
+func _member(texture: Texture2D, painted: bool, who: String, lvl: int, about: String, hp: int, max_hp: int, mp: int, max_mp: int, xp: int) -> PanelContainer:
+	var card := PanelContainer.new()
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(1, 1, 1, 0.05)
+	back.set_corner_radius_all(6)
+	back.set_content_margin_all(5)
+	card.add_theme_stylebox_override("panel", back)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	card.add_child(h)
+	h.add_child(_picture(texture, 72, painted))
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(left)
+	left.add_child(_label("%s  Lv %d" % [who, lvl], 21))
+	var how := _label(_condition(hp, max_hp), 16)
+	how.modulate = BattleUnit.hp_color(float(hp) / max_hp)
+	left.add_child(how)
+	var small := _label(about, 15)
+	small.modulate.a = 0.75
+	left.add_child(small)
+	var bars := VBoxContainer.new()
+	bars.alignment = BoxContainer.ALIGNMENT_CENTER
+	bars.add_theme_constant_override("separation", 3)
+	left.add_theme_constant_override("separation", 0)
+	h.add_child(bars)
+	bars.add_child(_bar("HP", hp, max_hp, BattleUnit.hp_color(float(hp) / max_hp)))
+	bars.add_child(_bar("MP", mp, max_mp, Color("4f8fe0")))
+	bars.add_child(_bar("XP", xp, calc.xp_needed(lvl), Color("b88f4c")))
+	if hp <= 0:
+		h.modulate.a = 0.6
+	return card
+
+static func _condition(hp: int, max_hp: int) -> String:
+	var part := float(hp) / max_hp
+	return "Fainted" if hp <= 0 else "Badly hurt" if part <= 0.25 else "Hurt" if part <= 0.6 else "A few scratches" if part < 1.0 else "Fine"
+
+func _bar(what: String, now: int, most: int, color: Color) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	var name_of := _label(what, 15)
+	name_of.size_flags_horizontal = Control.SIZE_FILL
+	name_of.custom_minimum_size.x = 28
+	h.add_child(name_of)
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(220, 20)
+	b.max_value = maxi(1, most)
+	b.value = now
+	var empty := StyleBoxFlat.new()
+	empty.bg_color = Color(0, 0, 0, 0.55)
+	empty.set_corner_radius_all(4)
+	var full: StyleBoxFlat = empty.duplicate()
+	full.bg_color = color
+	b.add_theme_stylebox_override("background", empty)
+	b.add_theme_stylebox_override("fill", full)
+	var t := _label("%d / %d" % [now, most], 14)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.add_theme_constant_override("outline_size", 5)
+	t.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08))
+	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b.add_child(t)
+	h.add_child(b)
+	return h
 
 func show_items() -> void:
-	_clear("Items", "Capture Cards only work in battle.")
+	_clear("Items", "Capture Cards only work in battle." if player.can_capture() else "Things you can use right now.")
 	if inv.itemInventory.list.is_empty():
 		page.add_child(_label("Your bag is empty."))
 	for s in inv.itemInventory.list:
@@ -229,12 +304,14 @@ static func item_result(it: item, hp: int, max_hp: int, mp: int, max_mp: int) ->
 func show_monsters() -> void:
 	var list := inv.itemInventory.monsterlist
 	_clear("Monsters", "The first %d fight at your side." % inv.PARTY_SIZE)
-	page.add_child(_button("Monster book", func():
-		_refresh = show_book
-		show_book()
-		_focus_page()))
+	if player.flags.get("has_book", false):
+		page.add_child(_button("Monster book", func():
+			_refresh = show_book
+			show_book()
+			_focus_page()))
 	if list.is_empty():
-		page.add_child(_label("You have no monsters yet. Weaken one in battle and use a Capture Card on it."))
+		page.add_child(_label("You have no monsters yet. Weaken one in battle and use a Capture Card on it." if player.can_capture()
+				else "Nobody travels with you yet."))
 	for i in list.size():
 		var m := list[i]
 		var row := _row(_portrait(m.species),
@@ -342,7 +419,7 @@ func _confirm(question: String, text: String, yes: Callable, no: Callable) -> vo
 	_focus_page()
 
 func _back_to_main() -> void:
-	show_hero()
+	show_party()
 	main.get_node("Resume").grab_focus()
 
 func _ask_release(i: int) -> void:

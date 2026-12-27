@@ -703,3 +703,60 @@ func shoot_blows() -> void:
 	b.announce("MY ELBOW! THAT ISN'T EVEN MY ELBOW!")
 	await sec(0.3)
 	await snap("blow_3words")
+
+
+## What is in front of what, on two maps. The hero stands behind a tree and a wolf behind the next one
+func shoot_depth() -> void:
+	new_game(8)
+	player.scene_progression["overworld"] = 4
+	player.scene_progression["forest"] = 3
+	for m in {"overworld": "Objects", "Forest": "TileMapLayer_2"}.keys():
+		var map := await go(MAPS[m], Vector2(700, 400) if m == "Forest" else Vector2(1000, 560))
+		map.player_body.disabled_spawn = true
+		var layer: TileMapLayer = map.get_node({"overworld": "Objects", "Forest": "TileMapLayer_2"}[m])
+		var at := map.player_body.position
+		var near := Array(layer.get_used_cells()).filter(func(c): return m == "overworld" or (layer.get_cell_atlas_coords(c) == Vector2i(6, 6) and layer.get_cell_source_id(c + Vector2i.DOWN) == -1))
+		near.sort_custom(func(a, b): return layer.map_to_local(a).distance_to(at) < layer.map_to_local(b).distance_to(at))
+		map.player_body.frozen = true
+		map.player_body.position = layer.map_to_local(near[0]) + Vector2(4, -34)
+		for i in [1, 2, 3, 4]:
+			var wolf = load("res://Global/globalNPC.tscn").instantiate()
+			wolf.enemy = Enemy.by_id("wolfwater_evo1")
+			wolf.position = layer.map_to_local(near[i * 2]) + Vector2(4, -34 if i % 2 else 6)
+			map.add_child(wolf)
+			wolf.set_physics_process(false)
+		await sec(2.5)
+		await snap("depth_" + m)
+
+## Hanne in the forest, before and after she teaches you something, and the horseman's heavy blow
+func shoot_lesson() -> void:
+	new_game(4)
+	player.flags = {}
+	player.forget_all()
+	player.scene_progression["overworld"] = 4
+	player.scene_progression["forest"] = 3
+	var map := await go(MAPS["Forest"], Vector2(792, 402))
+	map.player_body.disabled_spawn = true
+	await sec(2.5)
+	await snap("lesson_1wolves")
+	MainMenu.open()
+	await sec(0.2)
+	await snap("lesson_2alone")
+	MainMenu._open(MainMenu.show_moves)
+	await sec(0.2)
+	await snap("lesson_3moves")
+	MainMenu.close()
+	new_game(12)
+	party_of(["wolffire_evo1"], 12)
+	for it in inv.item_id:
+		inv.add_item(it, 12)
+	await go(MAPS["Forest2"])
+	sceneManager.start_battle({"enemies": ["horseman_evo1"], "lvl": 12})
+	while not sceneManager.current_scene is Control or sceneManager.busy:
+		await get_tree().process_frame
+	var b = sceneManager.current_scene
+	await until(func(): return b.menu.visible, 900)
+	b._wind_up(b.foes[0], b.party[0])
+	b._pick("Items", inv.itemInventory.list.map(b._item_option))
+	await sec(0.8)
+	await snap("lesson_4horseman")

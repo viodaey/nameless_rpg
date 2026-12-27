@@ -125,9 +125,10 @@ func add_chest(node: Node2D, contents: item, amount: int = 1) -> void:
 		player.flags[key] = true
 		node.modulate = Color(0.55, 0.55, 0.55)
 		_remove_interactable(node.position)
-		inv.add_item(contents, amount)
+		var got := inv.useful(contents)
+		inv.add_item(got, amount)
 		Sfx.play("chest")
-		await dialog.say("", "Got %s x%d!" % [contents._name, amount], "green"))
+		await dialog.say("", "Got %s x%d!" % [got._name, amount], "green"))
 
 ## A "!" above whoever has something for you. With "when" it comes and goes by itself
 func mark(pos: Vector2, when := Callable()) -> Label:

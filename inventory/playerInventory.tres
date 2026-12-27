@@ -3,13 +3,7 @@
 [ext_resource type="Script" uid="uid://5grce5ia7u8u" path="res://inventory/inventoryMain.gd" id="1"]
 [ext_resource type="Script" uid="uid://rys0557aqvaw" path="res://inventory/invSlots.gd" id="2"]
 [ext_resource type="Script" path="res://inventory/monSlots.gd" id="3"]
-[ext_resource type="Resource" uid="uid://b0q1w51bjrvl" path="res://inventory/items/basicCaptureCard.tres" id="4"]
 [ext_resource type="Resource" uid="uid://umrjtekw8axd" path="res://inventory/items/potion.tres" id="5"]
-
-[sub_resource type="Resource" id="cards"]
-script = ExtResource("2")
-_item = ExtResource("4")
-amount = 3
 
 [sub_resource type="Resource" id="potions"]
 script = ExtResource("2")
@@ -18,5 +12,5 @@ amount = 3
 
 [resource]
 script = ExtResource("1")
-list = Array[ExtResource("2")]([SubResource("cards"), SubResource("potions")])
+list = Array[ExtResource("2")]([SubResource("potions")])
 monsterlist = Array[ExtResource("3")]([])

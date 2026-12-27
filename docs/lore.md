@@ -136,6 +136,9 @@ The chest by the water opens for whoever knows how many people were in the first
 
 ## Hanne
 
+At the start she is not at home: she went to draw an orc and got stuck in the pixies' forest, between two wolves.
+Once the orcs are gone you can find her there. She is the one who teaches capturing; before that there are no cards anywhere.
+
 She lives in the house by the road, keeps the monster book, and is Maud's cousin, so she comes from the
 girl who got out of Saltmere. Nobody in that family trusts a fire that burns without wood. Her hearth is cold
 unless she is looking at it. She never asks for a monster, only to hear about them.

@@ -9,6 +9,7 @@ const FLOWERS: Array[Vector2] = [Vector2(112, 300), Vector2(560, 524), Vector2(4
 const TUNE: Array[int] = [0, 3, 1, 0, 2, 3]
 const BEAR := Vector2(868, 46)
 ## From tools/story_maps/forest_path.py. The pixies light them
+const HANNE_AT := Vector2(792, 376)
 const LANTERNS: Array[Vector2] = [Vector2(1088, 384), Vector2(1088, 232), Vector2(1040, 88), Vector2(888, 72), Vector2(740, 40), Vector2(588, 24),
 	Vector2(452, 88), Vector2(276, 40), Vector2(124, 68), Vector2(96, 216), Vector2(112, 368), Vector2(128, 520)]
 
@@ -17,9 +18,12 @@ const LANTERNS: Array[Vector2] = [Vector2(1088, 384), Vector2(1088, 232), Vector
 @onready var fog: ColorRect = $Forest_subscene1/dialogue/diaCamera2D/Fog
 @onready var orcleader: AnimatedSprite2D = $Forest_subscene1/npcs/scen1orcteen
 var _cam_start: Vector2
+## Hanne, and the two wolves that keep her company
+var _hanne_here: Array = []
 
 
 func _setup() -> void:
+	y_sort_enabled = true
 	add_exit($ForestExit, "res://Scenes/Overworld/overworld.tscn", Vector2(-34, 0))
 	add_exit($Forest2Entrance, "res://Scenes/Forest2/Forest2.tscn", Vector2(40, 0), "", _path_is_free)
 	_cam_start = scene_cam.position
@@ -117,6 +121,8 @@ func _on_subscene1_trigger_2_body_entered(body: Node2D) -> void:
 			"enemies": ["orc_evo2", "orc_evo1", "orc_evo1"],
 			"lvl": clampi(player.lvl + 1, 4, 10),
 			"can_escape": false,
+			# they have had enough of it
+			"guests": [Enemy.by_id("PixieFire"), Enemy.by_id("PixieWater")],
 		})
 
 func after_battle(result: String) -> void:
@@ -139,6 +145,13 @@ func after_battle(result: String) -> void:
 	var m := monSlot.create(Enemy.by_id(friend), maxi(4, player.lvl - 1))
 	inv.add_monster(m)
 	await dialog.say("", "%s (level %d) joined you! You can arrange your party in the menu." % [m.species._name, m.lvl], "green")
+	if not "Fireball_1" in player.flags.get("learned", []):
+		await dialog.say("Fire Pixie", "And you get this from me. Hold your hand like this. Think of somebody who annoys you. Don't look at it!", "red")
+		player.learn("Fireball_1")
+		await dialog.say("", "You learned Fireball!", "green")
+	if quests.stage("hanne") < 2:
+		await dialog.say("Water Pixie", "There is an old woman in the middle of the forest, too, with two wolves. She says she's fine. She has been saying it since yesterday.", "cyan")
+		quests.advance("hanne", 1)
 	await dialog.say("Water Pixie", "The path in the west is open again. And someone at the dock was asking about you...", "cyan")
 	_remove_orcs()
 	_settle()
@@ -180,7 +193,8 @@ func _give_back_camera() -> void:
 # --- once it is quiet again --------------------------------------------------
 
 func _settle() -> void:
-	y_sort_enabled = true
+	if quests.stage("hanne") < 2:
+		_put_hanne()
 	chest("ChestPath", Vector2(160, 588), inv.item_id[0], 2)
 	chest("ChestEast", Vector2(1080, 204), inv.item_id[1], 3)
 	if not player.flags.get("bear_chest", false):
@@ -200,6 +214,72 @@ func _settle() -> void:
 		l.color = Color("a8f0c0")
 		f.add_child(l)
 		add_interactable(FLOWERS[i], "Listen", _flower.bind(i), 34)
+
+# --- Back for Supper: Hanne, and what the cards are for ----------------------
+
+func _put_hanne() -> void:
+	_hanne_here = [prop("town_old", HANNE_AT)]
+	add_interactable(HANNE_AT + Vector2(0, 6), "Talk", _hanne, 40)
+	if not player.can_capture():
+		_hanne_here.append(actor("wolfnature_evo1", HANNE_AT + Vector2(-34, 6), true, false))
+		_hanne_here.append(actor("wolfnature_evo1", HANNE_AT + Vector2(34, 4), false, false))
+	_hanne_here.append(mark(HANNE_AT))
+
+func _hanne() -> void:
+	const WHO := "Hanne"
+	if player.can_capture():
+		await narrate(["It is still there, behind that tree. It wants to come along, you can see it from the ears. Items, then the card."], WHO)
+		if inv.count(inv.item_id[1]) == 0:
+			await gift([[1, 2]])
+		_first_catch()
+		return
+	freeze()
+	await narrate(["Don't mind me, I'm drawing.",
+		"I came for an orc, and I got wolves. They have been sitting there since yesterday, looking at my sandwiches. I could walk home, but my knees don't hurry, and those two do."], WHO)
+	if await dialog.choose(WHO, "Would you mind?", ["Chase them off", "In a moment"]) == 1:
+		release()
+		return
+	release()
+	fight_then({"enemies": ["wolfnature_evo1", "wolfnature_evo1"], "lvl": fair_lvl(4, 9, -1)}, _wolves_gone)
+
+func _wolves_gone() -> void:
+	const WHO := "Hanne"
+	freeze()
+	await arrived()
+	for w in _hanne_here.slice(1, 3):
+		w.hide()
+	await narrate(["Much better. Hanne, from the house by the road. I'm writing a book about every creature there is, and... wait. Don't move."], WHO)
+	_hanne_here[2].show()
+	await narrate(["One of the wolves has come back. It is limping, and it doesn't look angry any more."])
+	await narrate(["You could hit it again. Or you could ask it to come along.",
+		"This is a capture card. Wait until a creature is tired, hold up the card, and try to look like somebody worth following. If it says no, it says no. Then you try again."], WHO)
+	player.flags["capture"] = true
+	await gift([[1, 5]])
+	await dialog.say("", "Choose Items, and then the capture card. The more tired a monster is, the better it works.", "blue")
+	release()
+	_first_catch()
+
+func _first_catch() -> void:
+	fight_then({"enemies": ["wolfnature_evo1"], "lvl": fair_lvl(4, 8, -1), "foe_hp": 0.3, "sure_catch": true}, _hanne_goes)
+
+func _hanne_goes() -> void:
+	const WHO := "Hanne"
+	freeze()
+	await arrived()
+	_hanne_here[2 if _hanne_here.size() > 2 else 0].visible = _hanne_here.size() <= 2
+	if inv.itemInventory.monsterlist.any(func(m): return m.species.id() == "wolfnature_evo1"):
+		await narrate(["Look at that! It likes you. Be good to it. They remember everything, except where they left their bones."], WHO)
+	else:
+		await narrate(["Well. Or like that. There are plenty more who might like to come along."], WHO)
+	await narrate(["I'm going home. My supper has been on the table since yesterday. No, no fire, I always put the fire out.", "Come by when you're in the valley. I have a book to show you."], WHO)
+	await sceneManager.fade(1.0, 0.6)
+	for n in _hanne_here:
+		n.queue_free()
+	_hanne_here.clear()
+	_remove_interactable(HANNE_AT + Vector2(0, 6))
+	quests.advance("hanne", 2)
+	await sceneManager.fade(0.0, 0.6)
+	release()
 
 func _bear() -> void:
 	if await dialog.choose("", "A bear is asleep with its head on a chest. It looks comfortable.", ["Pull the chest out", "Let it sleep"]) == 1:

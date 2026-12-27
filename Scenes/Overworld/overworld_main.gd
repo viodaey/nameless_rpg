@@ -21,8 +21,8 @@ const RESCUE_SPOT := Vector2(1042, 624)
 func _setup() -> void:
 	add_exit($CaveEntrance, "res://Scenes/Cave/cave_001.tscn", Vector2(0, 26), "", func(): return player.scene_progression["crypt"] > 0)
 	add_exit($ForestEntrance, "res://Scenes/Forest/Forest.tscn", Vector2(34, -10))
-	add_exit($H1Entrancefront, "res://Scenes/H1/H1.tscn", Vector2(0, 22), "south")
-	add_exit($H1Entranceback, "res://Scenes/H1/H1.tscn", Vector2(-24, -8), "west")
+	add_exit($H1Entrancefront, "res://Scenes/H1/H1.tscn", Vector2(0, 22), "south", _is_home.bind(Vector2(0, 14)))
+	add_exit($H1Entranceback, "res://Scenes/H1/H1.tscn", Vector2(-24, -8), "west", _is_home.bind(Vector2(-14, 0)))
 	add_interactable($Campfire.position, "Rest", _rest, 40)
 	Sfx.put("amb_fire", $Campfire)
 	var fall := Node2D.new()
@@ -170,7 +170,7 @@ func _thanks() -> void:
 	_show_rescue(false)
 	add_interactable(_figure.position, "Talk", _hooded_figure, 40)
 	await sceneManager.fade(0.0, 0.6)
-	await dialog.say("", "Monsters roam these fields. Weaken one, then use a Capture Card from your items to make it fight at your side.", "blue")
+	await dialog.say("", "Monsters roam these fields. When something gets ready for a heavy blow, guard. When you are hurt, rest at the campfire.", "blue")
 	player_body.disabled_spawn = false
 	player_body.frozen = false
 	player_body.grace(3.0)
@@ -183,6 +183,18 @@ func _rest() -> void:
 	player.rest()
 	await player.choose_moves()
 	await dialog.say("", "You rest by the fire. Everyone is fully healed, and the game is saved.", "green")
+
+## Nobody opens until Hanne is back
+func _is_home(away: Vector2) -> bool:
+	if quests.stage("hanne") >= 2:
+		return true
+	player_body.position += away
+	_note()
+	return false
+
+func _note() -> void:
+	await dialog.say("", "The door is locked. There is a note on it: \"Gone to the pixies' forest, to draw an orc. Back for supper. Hanne.\" Through the window you can see supper. It has been there since yesterday.")
+	quests.advance("hanne", 1)
 
 func _signpost(text: String) -> void:
 	await dialog.say("Signpost", text)
@@ -214,6 +226,10 @@ func _hooded_figure() -> void:
 			return
 		await dialog.say(WHO, "Now then. What once was a resting place for the fallen has been disturbed. Something evil is spreading in the crypt.")
 		await dialog.say(WHO, "You stayed alive in that forest. Are you brave enough to stop whatever is down there?")
+		if not "Multistrike_1" in player.flags.get("learned", []):
+			await dialog.say(WHO, "There are a lot of them down there, and they won't wait their turn. I said that I might teach you a thing or two. Give me that sword. No, by the handle. Watch.")
+			player.learn("Multistrike_1")
+			await dialog.say("", "You learned Multistrike! It hits every enemy.", "green")
 		await dialog.say(WHO, "Tell the knight that I sent you.")
 		player.scene_progression["crypt"] = 1
 		create_tween().tween_property($Knight, "position:x", $Knight.position.x + 40, 1.0)
@@ -346,9 +362,9 @@ func _ask_for_help() -> void:
 	await dialog.say(WHO, "Wonderful. Go and see the forest, southwest of here. The pixies there will not last without help.")
 	if not player.flags.get("hooded_gift", false):
 		player.flags["hooded_gift"] = true
-		await dialog.say(WHO, "Take these cards. A monster at your side is worth more than a sword.")
-		inv.add_item(inv.item_id[1], 3)
-		await dialog.say("", "Got Basic Capture Card x3!", "green")
+		await dialog.say(WHO, "Take these. You will be on your own out there, until you find somebody to walk with.")
+		inv.add_item(inv.item_id[0], 3)
+		await dialog.say("", "Got Potion x3!", "green")
 	await _heal("Before you head out, let me tend to your wounds.")
 
 func _offer_healing() -> void:

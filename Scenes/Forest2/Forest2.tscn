@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/horseman_evo1.tres" id="horse"]
 [ext_resource type="Script" path="res://Scenes/Forest2/Forest2_main.gd" id="1"]
 [ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="2"]
 [ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/Ent.tres" id="3"]
@@ -1201,7 +1202,7 @@ y_sort_enabled = true
 script = ExtResource("1")
 min_lvl = 7
 max_lvl = 14
-world_enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
+world_enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("horse")])
 battle_bg = ExtResource("8")
 music = "forest"
 

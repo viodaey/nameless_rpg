@@ -26,6 +26,8 @@ func _ready() -> void:
 	# every map uses the same hero
 	_animated_sprite.sprite_frames = FRAMES
 	_animated_sprite.scale = Vector2.ONE
+	# the order of the map decides who is in front
+	_animated_sprite.z_index = 0
 	_animated_sprite.position = Vector2(0, -2)
 	_animated_sprite.play("idle " + last_input)
 	_prompt.z_index = 100

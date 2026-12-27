@@ -81,7 +81,7 @@ func _ready() -> void:
 	if map:
 		$Background.texture = map.battle_bg
 	can_escape = setup.get("can_escape", true)
-	can_catch = setup.get("catch", can_escape)
+	can_catch = setup.get("catch", can_escape) and player.can_capture()
 	_create_party(setup)
 	_create_foes(setup, map)
 	_place()
@@ -128,6 +128,7 @@ func _create_foes(setup: Dictionary, map: MapScene) -> void:
 		var f := Combatant.from_species(Enemy.by_id(id), level)
 		if xp_share < 1.0:
 			f.damage = roundi(f.damage * PACK_DAMAGE)
+		f.hp = maxi(1, roundi(f.hp * setup.get("foe_hp", 1.0)))
 		foes.append(f)
 		player.meet(id)
 	# tell doubles apart
@@ -453,6 +454,8 @@ func _use_item(c: Combatant, it: item, target: Combatant) -> void:
 	await wait(0.6)
 
 func capture_chance(it: item, target: Combatant) -> int:
+	if sceneManager.battle_setup.get("sure_catch", false):
+		return 100
 	return calc.capture_chance(it.effects["Capture"], float(target.hp) / target.max_hp,
 			target.species.catch_rate, target.lvl, player.lvl, not target.statuses.is_empty())
 
@@ -666,13 +669,18 @@ func _pick(title: String, options: Array, can_go_back := true) -> Variant:
 		var b := Button.new()
 		b.text = o["text"]
 		b.icon = o.get("icon")
-		b.add_theme_constant_override("icon_max_width", 26)
+		b.add_theme_constant_override("icon_max_width", 20 if many else 26)
 		b.clip_text = true
 		b.custom_minimum_size = Vector2(143 if wide else 218, 36 if many else 46)
 		if o.has("color"):
 			b.add_theme_color_override("font_color", o["color"])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 16 if many else 18)
+		# rather small letters than half a name
+		var room := b.custom_minimum_size.x - (76 if b.icon else 38)
+		var letters := 16 if many else 18
+		while letters > 10 and b.get_theme_default_font().get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > room:
+			letters -= 1
+		b.add_theme_font_size_override("font_size", letters)
 		b.modulate.a = 0.5 if o.get("disabled", false) else 1.0
 		b.pressed.connect(func():
 			if not o.get("disabled", false):
@@ -911,7 +919,7 @@ func _show_result(lines: Array[String]) -> void:
 	$HUD/Result/VBox/Title.text = "Victory!" if result == "won" else "Defeated..."
 	if result == "lost":
 		lines = ["Everything goes dark.", "Someone drags you back to the campfire. You wake up healed, and nothing was taken from you."]
-		if party.size() == 1:
+		if party.size() == 1 and player.can_capture():
 			lines.append("[color=#ffd76b]Fighting alone is hard. Captured monsters fight at your side.[/color]")
 	result_text.text = "[center]%s[/center]" % "\n".join(lines)
 	result_panel.show()

@@ -92,8 +92,9 @@ func chest(id: String, pos: Vector2, contents: item, amount := 1) -> void:
 func gift(things: Array) -> void:
 	var words := []
 	for t in things:
-		inv.add_item(inv.item_id[t[0]], t[1])
-		words.append("%s x%d" % [inv.item_id[t[0]]._name, t[1]])
+		var it := inv.useful(inv.item_id[t[0]])
+		inv.add_item(it, t[1])
+		words.append("%s x%d" % [it._name, t[1]])
 	await dialog.say("", "Got %s!" % " and ".join(words), "green")
 
 ## A monster that walks around, like the ones that appear by themselves

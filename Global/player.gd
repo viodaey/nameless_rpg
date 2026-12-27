@@ -23,9 +23,7 @@ var dmg_grow: int = 0
 ## 0 = neutral, 1 = you surprised them, -1 = they ambushed you
 var engagement: int = 0
 var _abilities: Array[abilities] = [
-	load("res://Global/Abilities/Multistrike_1.tres"),
 	load("res://Global/Abilities/tauntingStrike.tres"),
-	load("res://Global/Abilities/Fireball_1.tres"),
 ]
 
 ## Story progress. For new scenes add a string and number.
@@ -73,7 +71,19 @@ func meet(id: String) -> Dictionary:
 	return book[id]
 
 func forget_all() -> void:
-	_abilities = _abilities.slice(0, 3)
+	_abilities = _abilities.slice(0, 1)
+
+## Whether anybody has taught you what capture cards are for. Hanne does, in the forest
+func can_capture() -> bool:
+	return flags.get("capture", false)
+
+## Everything that is learned along the way. For old saves, chapters and tests
+func know_all() -> void:
+	for a in ["Fireball_1", "Multistrike_1"]:
+		learn(a)
+	flags["capture"] = true
+	flags["has_book"] = true
+	flags["q_hanne"] = quests.DONE
 
 ## Things that happened once, such as opened chests
 var flags: Dictionary = {}
@@ -161,7 +171,8 @@ func camp() -> Array:
 ## 2: new overworld, and the rescue of the hooded figure
 ## 3: redrawn deep forest and dead lands
 ## 4: names for monsters, the book, where you camped
-const SAVE_VERSION := 4
+## 5: capturing, Fireball and Multistrike are learned in the story
+const SAVE_VERSION := 5
 const SAVED := ["_name", "max_health", "health", "damage", "armor", "lvl", "xp", "mp", "max_mp"]
 ## Next to the first campfire
 const START_AT := Vector2(1396, 742)
@@ -246,6 +257,9 @@ func load_game(path := save_path) -> bool:
 	book = d.get("book", {})
 	for file in flags.get("learned", []):
 		learn(file)
+	if int(d.get("version", 1)) < 5:
+		# whoever already had these keeps them
+		know_all()
 	inv.from_dict(d["inventory"])
 	for m in inv.itemInventory.monsterlist:
 		meet(m.species.id())["caught"] = true

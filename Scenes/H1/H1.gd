@@ -59,7 +59,17 @@ func _next_report() -> int:
 
 func _hanne() -> void:
 	freeze()
-	if not player.flags.get("hanne", false):
+	if quests.stage("hanne") == 2:
+		player.flags["hanne"] = true
+		player.flags["has_book"] = true
+		await narrate(["There you are! Shut the door behind you. Not for the cold, I just like a door to be shut.",
+			"This is it: the monster book. I've drawn every creature on this road, and most of them have stepped on my foot. After yesterday my knees and I have agreed not to go any further than the gate. So I have to hear about them from people like you.",
+			"You don't have to bring me anybody. They're not stamps. Just travel with them for a while, and tell me what they are like."], HANNE)
+		await narrate(["Here is a copy of the book. It is mostly empty. That's the best part of it."], HANNE)
+		quests.finish("hanne")
+		await gift([[1, 3], [0, 2]])
+		dialog.toast("Monster book: in the menu, under Monsters")
+	elif not player.flags.get("hanne", false):
 		player.flags["hanne"] = true
 		await narrate(["Shut the door behind you. Not for the cold, I just like a door to be shut. Hanne.",
 			"I keep the monster book. I've drawn every creature on this road, and most of them have stepped on my foot. My knees don't go any further than the gate now, so I have to hear about them from people like you.",
