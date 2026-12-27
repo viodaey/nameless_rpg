@@ -110,7 +110,6 @@ func _ride() -> void:
 		way.add_point(PATH[i], -tangent, tangent)
 	for i in _pictures:
 		_pictures[i].modulate = Color(0.4, 0.4, 0.48)
-	var volume := AudioPlayer.volume_db
 	camera.position_smoothing_enabled = false
 	_narrate()
 	var gone := 0.0
@@ -132,13 +131,13 @@ func _ride() -> void:
 			if at.x < _pictures[i].position.x or _pictures[i].modulate.r < c:
 				_pictures[i].modulate = Color(c, c, c * 0.97 + 0.03)
 		# the music swells towards the light
-		AudioPlayer.volume_db = volume + 7.0 * smoothstep(2150.0, 2430.0, at.x)
+		AudioPlayer.swell = 7.0 * smoothstep(2150.0, 2430.0, at.x)
 		await get_tree().process_frame
 	_skip = true
 	dialog.hurry()
 	while sceneManager.busy:
 		await get_tree().process_frame
-	create_tween().tween_property(AudioPlayer, "volume_db", volume, 0.3)
+	create_tween().tween_property(AudioPlayer, "swell", 0.0, 0.3)
 	player.flags["ride"] = true
 	player.flags["arriving"] = true
 	sceneManager.goto_scene(SHORE, Vector2.INF, Color.WHITE)
@@ -443,7 +442,7 @@ func _blank() -> void:
 	await narrate([["Me, with the oar, and you to keep an eye on me. Yes. That's honest.", "A warning, then. Good. Somebody should have painted one the first time.", "It's crowded. I like it crowded. It only worked because it was crowded."][i], _pixie_news(), "And look at this. A grey hair! It has started again. I'm getting OLD. Isn't that wonderful?"], "Joris")
 	dialog.picture(null)
 	quests.finish("song")
-	AudioPlayer.play_music_level("river")
+	refresh_music()
 	release()
 
 

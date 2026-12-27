@@ -73,6 +73,7 @@ func start_battle(setup: Dictionary, npc: Node = null) -> void:
 	if busy or held_map:
 		return
 	busy = true
+	Sfx.play("battle_start")
 	battle_setup = setup
 	held_npc = npc
 	# a quick double flash, so you know a fight is coming

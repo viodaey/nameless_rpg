@@ -192,6 +192,7 @@ func _input(event: InputEvent) -> void:
 		if _typing and _typing.is_running():
 			_typing.custom_step(999)
 		else:
+			Sfx.play("ui_page")
 			_advance.emit()
 	elif event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()

@@ -66,7 +66,10 @@ func _ready() -> void:
 		_pads.append(b)
 		_notes.append(load("res://Scenes/Story/note_%d.wav" % i))
 	_sound.volume_db = 4
+	_sound.bus = "Sounds"
 	add_child(_sound)
+	AudioPlayer.duck(true)
+	tree_exited.connect(AudioPlayer.duck.bind(false))
 
 func _input(event: InputEvent) -> void:
 	if not _listening:

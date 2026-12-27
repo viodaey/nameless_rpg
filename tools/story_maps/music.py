@@ -1,6 +1,7 @@
 """The music of the painted river, and the notes of the lute. Made from scratch with numpy.
 Run with a python that has numpy and av:  python tools/story_maps/music.py
-Overwrites musig/Painted_River*.ogg and Scenes/Story/note_*.wav"""
+Overwrites musig/Painted_River*.ogg, musig/Title*.ogg, Scenes/Story/note_*.wav and the
+little tunes in audio/sfx (jingle_*.wav, caller.wav)"""
 import os
 import wave
 
@@ -86,6 +87,69 @@ def river(true_song):
     return out.astype(np.float32)
 
 
+def room(dry, n, wet_level=0.7, loop=True):
+    """The same echo as in the river cave"""
+    out = np.zeros((2, n))
+    for ch in range(2):
+        wet = np.zeros(n)
+        for i, (sec, g) in enumerate(((.11, .5), (.19, .42), (.31, .34), (.47, .26), (.71, .2), (1.03, .14), (1.49, .1))):
+            k = int((sec + .013 * ch * (i + 1)) * SR)
+            w = np.roll(dry, k)
+            if not loop:
+                w[:k] = 0
+            wet += w * g
+        out[ch] = dry * 0.8 + wet * wet_level
+    return out
+
+
+def title(finished):
+    """The lullaby by the fire. It stops before the last note, until somebody has finished it"""
+    n = int(SR * 48.0)
+    dry = np.zeros(n)
+
+    def add(sig, at, vol):
+        np.add.at(dry, (int(at * SR) + np.arange(len(sig))) % n, sig * vol)
+
+    for i, k in enumerate(SONG if finished else SONG[:-1]):
+        at = 3.0 + i * 1.6 + (i // 4) * 1.6
+        add(pluck(KEYS[k], 5.0, 0.3, i), at, .26)
+        add(pluck(KEYS[k] / 2, 5.0, 0.3, i), at + .02, .10)
+        if i % 2 == 0:
+            add(pluck((146.83, 110.0, 146.83, 87.31, 116.54, 110.0)[i // 2], 6.0, 0.2, 40 + i), at, .2)
+    out = room(dry, n)
+    return (out * 0.5 / np.abs(out).max()).astype(np.float32)
+
+
+def jingle(notes, step, chord=(), sec=2.5):
+    n = int(SR * sec)
+    dry = np.zeros(n)
+    todo = [(f, i * step, .5) for i, f in enumerate(notes)]
+    todo += [(f, len(notes) * step + j * .03, .32) for j, f in enumerate(chord)]
+    for i, (f, at, vol) in enumerate(todo):
+        sig = pluck(f, 3.5, 0.55, 70 + i)
+        a = int(at * SR)
+        k = min(len(sig), n - a)
+        dry[a:a + k] += sig[:k] * vol
+    x = room(dry, n, 0.35, False).mean(axis=0)
+    x[-SR // 3:] *= np.linspace(1, 0, SR // 3)
+    return x * 0.6 / np.abs(x).max()
+
+
+def caller():
+    """One pitch that is in nobody's song: E flat"""
+    n = SR * 4
+    t = np.arange(n) / SR
+    x = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((77.75, .5), (155.5, 1), (311.0, .18), (466.5, .07)))
+    x = x * (0.8 + 0.2 * np.sin(2 * np.pi * t / 4)) + loop_noise(n, 90, 220, 5) * .25
+    return x * 0.5 / np.abs(x).max()
+
+
+def wav(path, x):
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(SR)
+        w.writeframes((x * 32767).astype(np.int16).tobytes())
+
+
 def ogg(path, x):
     with av.open(path, "w", format="ogg") as f:
         s = f.add_stream("vorbis", rate=SR, options={"strict": "experimental"})
@@ -106,7 +170,14 @@ if __name__ == "__main__":
     ogg(os.path.join(ROOT, "musig", "Painted_River_true.ogg"), river(True))
     for i, f in enumerate(KEYS):
         x = pluck(f, 1.6, 0.5, 7) * 0.5
-        with wave.open(os.path.join(ROOT, "Scenes", "Story", "note_%d.wav" % i), "wb") as w:
-            w.setnchannels(1), w.setsampwidth(2), w.setframerate(SR)
-            w.writeframes((x * 32767).astype(np.int16).tobytes())
+        wav(os.path.join(ROOT, "Scenes", "Story", "note_%d.wav" % i), x)
+    ogg(os.path.join(ROOT, "musig", "Title.ogg"), title(False))
+    ogg(os.path.join(ROOT, "musig", "Title_true.ogg"), title(True))
+    sfx = os.path.join(ROOT, "audio", "sfx")
+    A, D, F, G = KEYS
+    # the end of the song belongs to the people of the towns: A G F D
+    wav(os.path.join(sfx, "jingle_won.wav"), jingle([A, G, F, D], .3, [D / 2, A / 2, D, A], 5.0))
+    wav(os.path.join(sfx, "jingle_done.wav"), jingle([A, G, F, D], .17, [], 2.4))
+    wav(os.path.join(sfx, "jingle_new.wav"), jingle([D, F, A], .16, [], 2.0))
+    wav(os.path.join(sfx, "caller.wav"), caller())
     print("ok")

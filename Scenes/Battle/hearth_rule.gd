@@ -13,6 +13,7 @@ func begin() -> void:
 	battle.say("[color=#ffb84d]The chimney gets up. The fire is still in it. Every third turn it calls. Don't come.[/color]")
 
 func _tell() -> void:
+	AudioPlayer.calling = 0.6 if left == 1 and not battle.instant else 0.0
 	show_sign("It calls: \"come\". Wait!" if left == 1 else "It calls in %d turns" % (left - 1))
 	_sign.modulate = Color("ff8fb0") if left == 1 else Color.WHITE
 
@@ -36,6 +37,7 @@ func after_turn(c: Combatant) -> void:
 		_tell()
 		return
 	left = TURNS
+	battle.sound("call")
 	for f in battle.living(battle.foes):
 		if waited:
 			battle.say("[color=#ffb84d]It calls, and nobody comes. The fire shrinks.[/color]")

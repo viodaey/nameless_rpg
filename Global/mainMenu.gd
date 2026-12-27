@@ -51,6 +51,7 @@ func open() -> void:
 	main.get_node("Resume").grab_focus()
 
 func close() -> void:
+	Sfx.play("ui_back")
 	root.hide()
 	get_tree().paused = false
 

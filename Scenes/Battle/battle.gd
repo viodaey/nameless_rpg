@@ -78,7 +78,9 @@ func _ready() -> void:
 		rule.battle = self
 		rule.begin()
 	if not instant:
-		AudioPlayer.play_music_level(foes[0].species.music)
+		var boss := foes.filter(func(f): return f.species.music != "battle01")
+		AudioPlayer.play_music_level(setup.get("music", (boss[0] if not boss.is_empty() else foes[0]).species.music))
+		Sfx.around("")
 	_run.call_deferred()
 
 func _create_party(setup: Dictionary) -> void:
@@ -152,6 +154,10 @@ func living(side: Array[Combatant]) -> Array[Combatant]:
 func wait(time: float) -> void:
 	if not instant:
 		await get_tree().create_timer(time).timeout
+
+func sound(what: String, db := 0.0) -> void:
+	if not instant:
+		Sfx.play(what, db)
 
 func say(text: String) -> void:
 	log_box.append_text(("\n" if log_box.get_parsed_text() != "" else "") + text)
@@ -236,6 +242,7 @@ func _take_turn(c: Combatant) -> void:
 			action = decider.call(c, self)
 		else:
 			_row_of[c].highlight(true)
+			sound("turn_ready")
 			action = await _ask(c)
 			_row_of[c].highlight(false)
 		await perform(c, action)
@@ -306,6 +313,9 @@ func _deal(by: Combatant, target: Combatant, raw: float, element: String) -> int
 		say("It's not very effective.")
 	if crit:
 		say("Critical hit!")
+	sound("el_" + element if ELEMENT_COLORS.has(element) and element != "none" else "hit_blade" if by.is_hero else "hit_claw")
+	if crit or mult > 1.0:
+		sound("hit_big")
 	if rule and rule.takes_hit(by, target, dmg):
 		return dmg
 	_hurt(target, dmg, color, crit or mult > 1.0)
@@ -323,6 +333,7 @@ func _hurt(target: Combatant, dmg: int, color: Color, big := false) -> void:
 	if not target.alive():
 		say("%s %s." % [target.name, "is defeated" if target.is_foe else "faints"])
 		target.unit.faint()
+		sound("faint")
 		if target.is_foe:
 			defeated.append(target)
 
@@ -330,6 +341,7 @@ func _heal(target: Combatant, amount: int) -> void:
 	if not target.alive():
 		return
 	target.heal(amount)
+	sound("heal")
 	target.unit.popup("+%d" % amount, Color("8cf07a"))
 	_refresh(target)
 
@@ -527,6 +539,7 @@ func _pick_target(options: Array[Combatant], all := false, hint := Callable()) -
 	_target_all = all
 	for t in _targets:
 		t.unit.hint.text = hint.call(t) if hint.is_valid() else ""
+	_target_index = 0
 	_show_target(0)
 	banner.text = "Choose a target   [E] confirm   [Esc] back"
 	banner.modulate.a = 1
@@ -540,11 +553,15 @@ func _pick_target(options: Array[Combatant], all := false, hint := Callable()) -
 	return value
 
 func _show_target(i: int) -> void:
-	_target_index = wrapi(i, 0, _targets.size())
+	i = wrapi(i, 0, _targets.size())
+	if i != _target_index and not _target_all:
+		sound("ui_move")
+	_target_index = i
 	for j in _targets.size():
 		_targets[j].unit.selected = _target_all or j == _target_index
 
 func _confirm_target() -> void:
+	sound("ui_ok")
 	_choice.emit(_targets.duplicate() if _target_all else [_targets[_target_index]])
 
 func _input(event: InputEvent) -> void:
@@ -564,6 +581,7 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
 			_confirm_target()
 		elif event.is_action_pressed("ui_cancel"):
+			sound("ui_back")
 			_choice.emit(null)
 		else:
 			return
@@ -573,6 +591,7 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel"):
 			accept_event()
 			if menu.visible and menu.get_meta("back"):
+				sound("ui_back")
 				_choice.emit(null)
 		elif event.is_action_pressed("interact") and focused is Button:
 			accept_event()
@@ -633,6 +652,7 @@ func _throw_card(card: item, target: Combatant, success: bool) -> void:
 	s.position = party[0].unit.middle()
 	field.add_child(s)
 	var u: BattleUnit = target.unit
+	sound("card_throw")
 	var t := create_tween()
 	t.tween_property(s, "position", u.middle(), 0.35)
 	t.parallel().tween_property(s, "rotation", TAU * 2, 0.35)
@@ -641,11 +661,13 @@ func _throw_card(card: item, target: Combatant, success: bool) -> void:
 	t.tween_property(s, "position:y", u.home.y - 20, 0.25).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	for i in (3 if success else randi_range(1, 2)):
 		t.tween_interval(0.25)
+		t.tween_callback(sound.bind("card_wobble"))
 		t.tween_property(s, "rotation", 0.35, 0.08)
 		t.tween_property(s, "rotation", -0.35, 0.16)
 		t.tween_property(s, "rotation", 0.0, 0.08)
 	t.tween_interval(0.2)
 	await t.finished
+	sound("card_caught" if success else "card_broke")
 	if success:
 		create_tween().tween_property(s, "modulate:a", 0.0, 0.6)
 		s.create_tween().tween_callback(s.queue_free).set_delay(0.7)
@@ -664,14 +686,20 @@ func _shake_screen() -> void:
 # --- the end -----------------------------------------------------------------
 
 func _finish() -> void:
+	AudioPlayer.calling = 0.0
 	for c in party:
 		c.write_back()
 	var lines: Array[String] = []
 	var quiet: bool = sceneManager.battle_setup.get("quiet", false)
 	if result == "won" and not quiet:
 		if not instant:
-			AudioPlayer.play_music_level("victory")
+			AudioPlayer.play_music_level("")
+			# nobody was beaten, so nobody cheers
+			if not (rule and rule.peaceful):
+				AudioPlayer.sting("jingle_won")
 		lines = _rewards()
+		if lines.any(func(l): return "reached level" in l):
+			sound("level_up", -4)
 	if not quiet:
 		# the hero always gets up again; monsters need a herb, or some rest
 		player.health = maxi(player.health, maxi(1, player.max_health / 10))
@@ -727,6 +755,7 @@ func _evolutions() -> void:
 		if not instant and await dialog.choose("", "%s wants to evolve into %s! Let it?" % [from, c.slot.species.evolution._name], ["Yes", "Not now"], "blue") == 1:
 			continue
 		c.slot.evolve()
+		sound("level_up")
 		if not instant:
 			c.unit.body.modulate = Color(4, 4, 4)
 			await wait(0.5)

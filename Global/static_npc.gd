@@ -37,6 +37,7 @@ func _physics_process(delta: float) -> void:
 					velocity = Vector2.ZERO
 					_animated_sprite.play("idle")
 					_exclaim()
+					Sfx.play("notice", -4)
 					get_tree().create_timer(LOOK_UP, false).timeout.connect(_wake)
 			else:
 				_idle(delta)

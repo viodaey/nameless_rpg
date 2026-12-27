@@ -116,9 +116,13 @@ func advance(id: String, to: int) -> void:
 		return
 	player.flags["q_" + id] = to
 	player.autosave_soon()
+	if sceneManager.map() and not sceneManager.in_battle():
+		sceneManager.map().refresh_music()
 	if before == 0 and to != DONE:
+		Sfx.play("jingle_new")
 		dialog.toast("New in your journal: %s" % LIST[id]["title"])
 	elif to == DONE:
+		Sfx.play("jingle_done")
 		dialog.toast("Done: %s" % LIST[id]["title"])
 	else:
 		dialog.toast("Journal updated")

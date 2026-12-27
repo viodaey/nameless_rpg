@@ -41,6 +41,7 @@ func after_turn(c: Combatant) -> void:
 
 func _strike(c: Combatant) -> void:
 	battle.say("[color=#ffe95c]Lightning strikes %s![/color]" % c.name)
+	battle.sound("bolt")
 	if not battle.instant:
 		var b := Sprite2D.new()
 		b.texture = load("res://textures/story/bolt.png")

@@ -56,7 +56,18 @@ func _add_borders() -> void:
 func _enter_tree() -> void:
 	# also runs when we come back from a battle
 	inv.drops = drops
-	AudioPlayer.play_music_level(music)
+	refresh_music()
+	Sfx.around(scene_file_path.get_file().get_basename())
+
+func _exit_tree() -> void:
+	AudioPlayer.calling = 0.0
+
+func refresh_music() -> void:
+	AudioPlayer.play_music_level(music_now())
+
+## Override: silence can also be music
+func music_now() -> String:
+	return music
 
 ## Override: add exits and interactables
 func _setup() -> void:
@@ -113,6 +124,7 @@ func add_chest(node: Node2D, contents: item, amount: int = 1) -> void:
 		node.modulate = Color(0.55, 0.55, 0.55)
 		_remove_interactable(node.position)
 		inv.add_item(contents, amount)
+		Sfx.play("chest")
 		await dialog.say("", "Got %s x%d!" % [contents._name, amount], "green"))
 
 func _remove_interactable(pos: Vector2) -> void:

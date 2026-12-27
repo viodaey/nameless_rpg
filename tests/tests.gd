@@ -42,7 +42,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "surprise", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areafights"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "surprise", "sound", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areafights"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if ":" in p:
@@ -610,7 +610,6 @@ func test_ride() -> void:
 	new_game(3)
 	player.scene_progression["overworld"] = 4
 	var map := await go(MAPS["overworld"], Vector2(160, 300))
-	var volume := AudioPlayer.volume_db
 	map._offer_ride()
 	check(await until(on_map.bind("river"), 9000), "the boat goes behind the waterfall")
 	map = sceneManager.map()
@@ -619,7 +618,7 @@ func test_ride() -> void:
 	map = sceneManager.map()
 	check(await until(func(): return not map.player_body.frozen), "where you can walk around")
 	check(player.flags.get("ride", false) and not player.flags.has("ride_now"), "the ride is only shown once")
-	check(is_equal_approx(AudioPlayer.volume_db, volume), "the music is back to normal (%s)" % AudioPlayer.volume_db)
+	check(await until(func(): return is_zero_approx(AudioPlayer.swell)), "the music is back to normal")
 	# skipping it
 	player.flags["ride_now"] = true
 	map = await go(MAPS["river"])
@@ -1328,3 +1327,43 @@ func test_surprise() -> void:
 			await real_fight()
 		else:
 			check(await until(func(): return wolf.state == 2 or sceneManager.in_battle(), 200), "then it comes")
+
+## Every sound and track exists, and the right ones play at the right moment
+func test_sound() -> void:
+	new_game(8)
+	for n in Sfx.NAMES:
+		check(ResourceLoader.exists(Sfx.FOLDER + n + ".wav"), "sound " + n)
+	for p in Sfx.PLACES:
+		check(ResourceLoader.exists(Sfx.FOLDER + Sfx.PLACES[p][0] + ".ogg") and quests.PLACES.has(p), "place " + p)
+	for t in AudioPlayer.TRACKS:
+		check(ResourceLoader.exists("res://musig/%s.ogg" % AudioPlayer.TRACKS[t][0]), "track " + t)
+	for sp in all_species():
+		check(sp.music in AudioPlayer.TRACKS, "%s has music" % sp.id())
+	for bus in ["Music", "Sounds", "Around"]:
+		check(AudioServer.get_bus_index(bus) > 0, "bus " + bus)
+	player.scene_progression["overworld"] = 4
+	for m in {"Forest": "forest", "Deadland": "deadland", "saltmere": "", "overworld": "fieldOverworld"}.keys():
+		player.scene_progression["forest"] = 4
+		var map := await go(MAPS[m])
+		check(AudioPlayer.track == {"Forest": "forest", "Deadland": "deadland", "saltmere": "", "overworld": "fieldOverworld"}[m], "music in %s (%s)" % [m, AudioPlayer.track])
+		map.player_body.disabled_spawn = true
+	for i in 60:
+		await get_tree().process_frame
+	var playing := AudioPlayer._players.filter(func(p): return p.playing)
+	check(playing.size() == 1 and playing[0].stream.loop, "one track plays, and it repeats")
+	Sfx.played.clear()
+	inv.add_monster(monSlot.create(Enemy.by_id("golem"), 20))
+	sceneManager.start_battle({"enemies": ["wolfearth_evo1"], "lvl": 1})
+	await until(sceneManager.in_battle)
+	check(AudioPlayer.track == "battle01", "battle music")
+	sceneManager.current_scene.decider = smart
+	await until(func(): return not is_instance_valid(sceneManager.current_scene) or not sceneManager.in_battle() or sceneManager.current_scene.result_panel.visible, 6000)
+	await tap("interact")
+	await until(on_map.bind("overworld"))
+	check(AudioPlayer.track == "fieldOverworld", "and the map goes on after it")
+	for n in ["battle_start", "hit_blade", "faint", "jingle_won"]:
+		check(n in Sfx.played, "heard " + n)
+	AudioPlayer.calling = 1.0
+	check(AudioPlayer._muffle.cutoff_hz < 400, "the voice below pushes the music away")
+	AudioPlayer.calling = 0.0
+	check(AudioPlayer._muffle.cutoff_hz > 15000, "and lets go of it")

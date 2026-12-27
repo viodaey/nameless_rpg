@@ -277,10 +277,10 @@ size = Vector2(60, 46)
 [node name="Shore" type="Node2D"]
 y_sort_enabled = true
 script = ExtResource("1")
-music = "fieldOverworld"
 min_lvl = 2
 max_lvl = 9
 battle_bg = ExtResource("2")
+music = "shore"
 
 [node name="Background" type="Sprite2D" parent="."]
 z_index = -10

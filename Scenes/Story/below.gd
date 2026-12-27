@@ -48,7 +48,7 @@ func _enter() -> void:
 func setup_fight() -> Dictionary:
 	var rule := SleepRule.new()
 	rule.murr_helps = not player.flags.get("murr_dead", false)
-	return {"enemies": ["wolfelec_evo2", "sleeper", "wolffire_evo2"], "lvl": fair_lvl(12, 26, 1), "can_escape": false,
+	return {"enemies": ["wolfelec_evo2", "sleeper", "wolffire_evo2"], "lvl": fair_lvl(12, 26, 1), "can_escape": false, "music": "sleeper",
 			"guests": [Enemy.by_id("azuur"), Enemy.by_id("roy_young")], "rule": rule}
 
 func _sing() -> void:
@@ -67,6 +67,7 @@ func after_battle(result: String) -> void:
 	await arrived()
 	$Egg.texture = texture("egg")
 	await pause(0.8)
+	Sfx.play("howl")
 	await narrate(["The crack closes. The voice is still saying \"come\", but it gets smaller, and then it is only a shape that a mouth makes.", "High above you, very far away, a wolf howls. Another one joins in. They have it right."])
 	await narrate(["...I did my four notes. Did you hear? All four. Three hundred years late, but I did them."], "Roy's skull")
 	player.learn("lullaby_1")

@@ -167,6 +167,7 @@ func _bolt(at: Vector2) -> void:
 	t.tween_property(ring, "color:a", 0.55, 1.0)
 	await t.finished
 	var b := prop("bolt", at)
+	Sfx.play("bolt", -4)
 	b.z_index = 30
 	b.create_tween().tween_property(b, "modulate:a", 0.0, 0.35).set_delay(0.1)
 	b.create_tween().tween_callback(b.queue_free).set_delay(0.5)
@@ -239,10 +240,12 @@ func _on_top() -> void:
 	var pup := prop("pup", $AzuurTop.position + Vector2(-26, 4))
 	await t.finished
 	light.queue_free()
+	Sfx.play("yap")
 	await narrate(["*yap!*"], "The guard")
 	await narrate(["...", "That is Pip. That's my storm hound. They bark, and it thunders, that is how it worked.",
 		"I told her: sit, stay, I'll be right back. And then there was no city to come back to, and I didn't dare to come up here.",
 		"Every time I took a step up this cliff, she smelled me. It wasn't a sentence. She was GLAD."], WHO)
+	Sfx.play("yap")
 	await narrate(["*yap!* The hair on your arms stands up."], "Pip")
 	await narrate(["At ease, Pip. The war is over. You were very good. You were much better than I was."], WHO)
 	t = create_tween().set_parallel()

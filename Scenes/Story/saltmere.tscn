@@ -232,8 +232,8 @@ size = Vector2(16, 8)
 [node name="Saltmere" type="Node2D"]
 y_sort_enabled = true
 script = ExtResource("1")
-music = "river"
 battle_bg = ExtResource("2")
+music = "saltmere"
 
 [node name="Background" type="Sprite2D" parent="."]
 z_index = -10

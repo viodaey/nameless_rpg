@@ -135,6 +135,7 @@ func _pull(i: int) -> void:
 		await narrate(["It is fine the way it is. Better not to touch it."])
 		return
 	player.flags["levers"] = int(player.flags.get("levers", 0)) ^ (1 << i)
+	Sfx.play("lever")
 	_show_water()
 	if gates() == 0b111:
 		await _wake_tree()

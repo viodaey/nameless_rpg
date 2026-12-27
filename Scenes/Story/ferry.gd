@@ -49,6 +49,9 @@ func head(dir: Vector2) -> void:
 		hero.play("idle up" if dir.y < 0 else "idle down")
 
 func _process(delta: float) -> void:
+	# once for every stroke
+	if floori((_time + delta) * 2.2 / TAU) != floori(_time * 2.2 / TAU) and is_visible_in_tree():
+		Sfx.play("oar")
 	_time += delta
 	_oar.rotation = 0.35 + sin(_time * 2.2) * 0.4
 	# whole pixels, or the picture shivers

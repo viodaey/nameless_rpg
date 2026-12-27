@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 player="*res://Global/player.gd"
 settings="*res://Global/settings.gd"
+Sfx="*res://Global/sfx.gd"
 sceneManager="*res://Global/sceneManager.gd"
 AudioPlayer="*res://Global/audio_player.tscn"
 calc="*res://Global/globalCalc.gd"

@@ -63,6 +63,10 @@ func perform(c: Combatant, value: Dictionary) -> void:
 		await battle.wait(0.5)
 	elif value.has("stir"):
 		battle.say("[color=#ff9d6b]The Caller calls, and the whole room moves.[/color]")
+		battle.sound("call")
+		if not battle.instant:
+			AudioPlayer.calling = 1.0
+			battle.create_tween().tween_property(AudioPlayer, "calling", 0.0, 1.5).set_delay(0.8)
 		await _change(-10)
 		if not battle.instant:
 			battle._shake_screen()

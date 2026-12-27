@@ -53,6 +53,8 @@ func perform(c: Combatant, value: Dictionary) -> void:
 		line = await battle._pick("What do you say?", list, false)
 	if TRUE.has(line):
 		said.append(line)
+		if line == "bell":
+			battle.sound("bell")
 		battle.say("%s: %s" % [c.name, TRUE[line][1]])
 		await battle.wait(1.4)
 		battle.say("[color=#ffb07a]%s[/color]" % TRUE[line][2])

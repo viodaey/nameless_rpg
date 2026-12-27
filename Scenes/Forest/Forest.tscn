@@ -369,6 +369,7 @@ min_lvl = 4
 max_lvl = 10
 world_enemies = Array[ExtResource("2_x4t0h")]([ExtResource("we0"), ExtResource("we1"), ExtResource("we2"), ExtResource("we3"), ExtResource("we4"), ExtResource("we5")])
 battle_bg = ExtResource("7_t11y4")
+music = "forest"
 
 [node name="TileMapLayer_0" type="TileMapLayer" parent="."]
 physics_quadrant_size = 1

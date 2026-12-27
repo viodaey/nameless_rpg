@@ -31,6 +31,10 @@ var _knocked: Array[String] = []
 var _maud_mark: Label
 
 
+## Only the wind, as long as the hearths call
+func music_now() -> String:
+	return music if quests.stage("hearths") >= 2 else ""
+
 func _setup() -> void:
 	quests.advance("hearths", 1)
 	if range(3).all(func(i): return player.flags.get("hearth_%d" % i, false)):
@@ -74,8 +78,8 @@ func _setup() -> void:
 	_come.z_index = 60
 	_come.modulate.a = 0
 	add_child(_come)
-	_low.stream = load("res://Scenes/Story/note_2.wav")
-	_low.pitch_scale = 0.5
+	_low.pitch_scale = 0.75
+	_low.bus = "Sounds"
 	add_child(_low)
 
 func _enter() -> void:
@@ -118,6 +122,7 @@ func _light_hearth(i: int) -> void:
 	light.texture_scale = 2.2
 	light.color = Color("ff8fb0")
 	fire.add_child(light)
+	Sfx.put("amb_fire", fire, 130)
 	add_child(fire)
 	fires[i] = fire
 	add_interactable(hearth(i) + Vector2(0, 10), "The fire", _touch.bind(i), 34)
@@ -139,6 +144,7 @@ func _physics_process(delta: float) -> void:
 	player_body.disabled_spawn = i != -1
 	if i == -1 or not player_body.can_move():
 		beat = 0.0
+		AudioPlayer.calling = 0.0
 		_come.modulate.a = 0
 		for f in fires.values():
 			f.get_node("Light").energy = 1.0
@@ -148,13 +154,14 @@ func _physics_process(delta: float) -> void:
 	beat = fmod(beat + delta, QUIET + WARN + CALL)
 	var strength := clampf((beat - QUIET) / WARN, 0, 1)
 	fires[i].get_node("Light").energy = 1.0 + strength * 1.6
+	AudioPlayer.calling = strength
 	fires[i].modulate = Color.WHITE.lerp(Color(1.7, 1.4, 1.7), strength)
 	_come.position = hearth(i) + Vector2(-_come.size.x * 0.25, -58)
 	_come.modulate.a = strength
 	if not calling():
 		return
 	if not before:
-		_low.play()
+		Sfx.play("call", -6)
 	var way := (hearth(i) - player_body.position).normalized()
 	player_body.move_and_collide(way * PULL * delta)
 	# half a second to let go of the key
@@ -265,11 +272,8 @@ func _chimney(who: String) -> void:
 		return
 	freeze()
 	_low.stream = load("res://Scenes/Story/note_%d.wav" % RHYME.find(who))
-	_low.pitch_scale = 0.75
 	_low.play()
 	await pause(0.7)
-	_low.stream = load("res://Scenes/Story/note_2.wav")
-	_low.pitch_scale = 0.5
 	if RHYME[_knocked.size()] == who:
 		_knocked.append(who)
 		if _knocked.size() < RHYME.size():
@@ -362,7 +366,9 @@ func _last_evening() -> void:
 	pan(Vector2(620, 250), 1.0)
 	await _show_then(true, Color(0.5, 0.5, 0.78))
 	await walk(murr, Vector2(640, 236), 40.0)
-	await narrate(["A demon stands at the door. Everything in him has been told to burn this place. He lifts one enormous hand.", "He knocks."])
+	await narrate(["A demon stands at the door. Everything in him has been told to burn this place. He lifts one enormous hand."])
+	Sfx.play("knock")
+	await narrate(["He knocks."])
 	var girl := person("girl", Vector2(600, 216), true)
 	await narrate(["Everybody's sitting by the fire. They won't get up."], "Girl")
 	await narrate(["Run."], "Murr")

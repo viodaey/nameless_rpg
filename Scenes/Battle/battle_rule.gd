@@ -4,6 +4,8 @@ class_name BattleRule
 ## Everything here does nothing; a rule only overrides what it changes.
 
 var battle: Control
+## Ended without anyone being beaten
+var peaceful := false
 ## Escaping always works
 var free_to_leave := false
 var _sign: Label
@@ -49,6 +51,7 @@ func show_sign(text: String) -> void:
 
 ## The fight ends without anyone being beaten
 func make_peace() -> void:
+	peaceful = true
 	for f in battle.living(battle.foes):
 		battle.defeated.append(f)
 	battle.result = "won"

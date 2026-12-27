@@ -107,6 +107,7 @@ func _remove_orcs(pixies_too := true) -> void:
 			n.hide()
 
 func _stomp() -> void:
+	Sfx.play("stomp")
 	var t := create_tween().set_loops(3)
 	t.tween_property(orcleader, "position:y", -1.5, 0.08).as_relative()
 	t.tween_property(orcleader, "position:y", 1.5, 0.08).as_relative()

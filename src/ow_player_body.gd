@@ -11,6 +11,7 @@ const FRAMES := preload("res://textures/player/hero_map_frames.tres")
 
 var last_input := "right"
 var moved := 0.0
+var _to_step := 0.1
 var move_dice := randf_range(30, 100)
 var disabled_spawn := false
 ## Set during cutscenes
@@ -76,6 +77,10 @@ func _physics_process(delta: float) -> void:
 		if other and other.has_method("initiate_battle"):
 			other.initiate_battle()
 			return
+	_to_step -= delta
+	if _to_step <= 0:
+		_to_step = 0.33
+		Sfx.step()
 	moved += delta * 6
 	if moved > move_dice and not disabled_spawn:
 		moved = 0

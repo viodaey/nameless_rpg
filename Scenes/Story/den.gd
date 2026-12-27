@@ -6,6 +6,10 @@ const WHO := "Murr"
 var murr: AnimatedSprite2D
 
 
+## Nobody plays anything here, until you know who he is
+func music_now() -> String:
+	return music if quests.done("murr") else ""
+
 func _setup() -> void:
 	quests.advance("murr", 2)
 	player.flags["met_murr"] = true
@@ -46,6 +50,7 @@ func _clue(key: String) -> void:
 	dialog.toast("You could say something about this (%d of 3)" % ["bell", "shoe", "tally"].filter(func(k): return player.flags.get("clue_" + k, false)).size())
 
 func _bell() -> void:
+	Sfx.play("bell")
 	if quests.stage("song") == 1 and not quests.heard(1):
 		await _bell_song()
 		return

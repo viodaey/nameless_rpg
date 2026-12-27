@@ -337,6 +337,7 @@ animations = [{
 
 [node name="Node2D" type="Node2D"]
 script = ExtResource("1_kny5b")
+music = "fieldOverworld"
 
 [node name="TileMapLayer_0" type="TileMapLayer" parent="."]
 z_index = -2
