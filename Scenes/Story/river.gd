@@ -226,9 +226,7 @@ func _posts() -> void:
 	await narrate(["Three posts and a piece of one, all that is left of a landing.", "There is a board nailed to it: \"FERRY. No weapons tonight. By order of all three peoples.\"", "Under it someone kept accounts, in chalk: \"One man, one bow. Paid triple.\""])
 
 func _boat() -> void:
-	match await dialog.choose("", "Where do you want to go?", ["To the far shore", "To the dock", "Stay here"]):
-		0: sceneManager.goto_scene(SHORE)
-		1: sceneManager.goto_scene(OVERWORLD, Vector2(208, 300))
+	await StoryMap.sail("river")
 
 func _chest() -> void:
 	freeze()

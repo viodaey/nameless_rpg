@@ -54,9 +54,7 @@ func _pup(at: Vector2) -> void:
 	t.tween_interval(0.9)
 
 func _boat() -> void:
-	match await dialog.choose("", "Where do you want to go?", ["To the painted river", "To the dock", "Stay here"]):
-		0: sceneManager.goto_scene(RIVER)
-		1: sceneManager.goto_scene(OVERWORLD, Vector2(208, 300))
+	await StoryMap.sail("shore")
 
 func _arrive() -> void:
 	freeze()

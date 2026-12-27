@@ -1,4 +1,5 @@
 """Small things that stand on the story maps, drawn at game size."""
+import os
 import numpy as np
 from PIL import Image, ImageDraw
 from paint import hexc
@@ -248,6 +249,119 @@ def shoot():
     d.line([(15, 19), (15, 10)], fill=c("4f9a4a"))
     d.ellipse([10, 6, 14, 10], fill=c("7fd069"))
     d.ellipse([16, 4, 21, 9], fill=c("7fd069"))
+    return im
+
+
+SOOT = ["1b181b", "2b2728", "3d3736", "524a47", "6b615c", "857a72"]
+
+
+def ruin(im, wall, chimney, seed, low=0.75):
+    """What is left of a house after the fire: the foot of the walls, and the whole chimney with its hearth.
+    wall: where the walls start, chimney: the x it stands at."""
+    rng = np.random.default_rng(seed)
+    a = np.array(im.convert("RGBA"))
+    h, w = a.shape[:2]
+    rgb = a[..., :3].astype(int)
+    lum = rgb @ [0.3, 0.55, 0.15]
+    glass = (rgb[..., 0] > 215) & (rgb[..., 1] > 130) & (rgb[..., 2] < 150)
+    ramp = np.array([c(k)[:3] for k in SOOT])
+    i = np.clip((lum / 256 * 6.5).astype(int), 0, 5)
+    a[..., :3] = ramp[i]
+    a[glass, :3] = ramp[0]
+    # broken off in steps, like bricks
+    n = w // 6 + 2
+    top = wall + (h - wall) * np.clip(rng.random(n) * low + 0.12, 0, .86)
+    top = np.repeat(np.round((top + np.roll(top, 1)) / 2 / 4) * 4, 6)[:w]
+    yy = np.arange(h)[:, None]
+    a[yy < top[None, :], 3] = 0
+    im = outline(Image.fromarray(a))
+    d = ImageDraw.Draw(im)
+    for _ in range(4):
+        x, y = int(rng.integers(10, w - 30)), h - int(rng.integers(6, 22))
+        d.line([(x, y), (x + int(rng.integers(14, 26)), y - int(rng.integers(8, 26)))], fill=c(SOOT[0]), width=3)
+    # the chimney
+    x0, x1, by = chimney - 8, chimney + 8, h - 1
+    d.rectangle([x0 - 1, 2, x1 + 1, by], fill=c("17141a"))
+    d.rectangle([x0 - 7, by - 24, x1 + 7, by], fill=c("17141a"))
+    for y in range(3, by, 5):
+        wide = 6 if y > by - 24 else 0
+        off = (y // 5 % 2) * 4
+        for x in range(x0 - wide - off, x1 + wide, 8):
+            q0, q1 = max(x, x0 - wide), min(x + 6, x1 + wide)
+            if q1 > q0:
+                d.rectangle([q0, y, q1, min(y + 3, by - 1)], fill=c(["6b615c", "7a6f69", "857a72", "5c5350"][int(rng.integers(0, 4))]))
+    d.rectangle([x0 - 2, 0, x1 + 2, 4], fill=c("857a72"), outline=c("17141a"))
+    d.rectangle([chimney - 7, by - 15, chimney + 7, by], fill=c("100d11"))
+    d.arc([chimney - 8, by - 20, chimney + 8, by - 8], 180, 360, fill=c("9a8d82"), width=2)
+    return im
+
+
+def charred(im):
+    a = np.array(im.convert("RGBA"))
+    ramp = np.array([c(k)[:3] for k in SOOT])
+    lum = a[..., :3].astype(int) @ [0.3, 0.55, 0.15]
+    a[..., :3] = ramp[np.clip((lum / 256 * 5).astype(int), 0, 5)]
+    return Image.fromarray(a)
+
+
+def cold_fire(strip):
+    """The campfire without wood or stones, in a colour that isn't quite right. Four frames"""
+    a = np.array(strip.convert("RGBA"))[:26]
+    rgb = a[..., :3].astype(int)
+    flame = rgb[..., 0] - rgb[..., 2] > 70
+    flame &= rgb[..., 0] > 150
+    a[~flame, 3] = 0
+    out = a.copy()
+    out[..., 1] = np.clip(rgb[..., 1] * .82, 0, 255)
+    out[..., 2] = np.clip(rgb[..., 2] * .8 + 70 + rgb[..., 1] * .25, 0, 255)
+    return Image.fromarray(out)
+
+
+def townspeople(folder):
+    """The people of Saltmere: Roy and Wenna's standing pictures in other colours. The girl is a shorter one."""
+    roy = Image.open(os.path.join(folder, "roy_young.png")).convert("RGBA").crop((120, 0, 150, 38))
+    wenna = Image.open(os.path.join(folder, "wenna.png")).convert("RGBA").crop((144, 0, 180, 38))
+
+    def dye(im, hair, cloth):
+        """hair and cloth: how much of red, green and blue is left"""
+        a = np.array(im).astype(float)
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        skin = (r > 185) & (g > 130)
+        head = np.arange(a.shape[0])[:, None] < 16
+        for mask, k in ((head & ~skin, hair), (~head & ~skin, cloth)):
+            light = a[..., :3].max(2)
+            for i in range(3):
+                a[..., i] = np.where(mask & (light > 45), np.clip(light * k[i] * 1.15, 0, 255), a[..., i])
+        return Image.fromarray(a.astype(np.uint8))
+
+    def child(im):
+        rows = [y for y in range(im.height) if y < 19 or y % 2 == 0]
+        return Image.fromarray(np.array(im)[rows])
+
+    return dict(woman=dye(wenna, (.62, .45, .3), (.45, .6, .85)), old=dye(wenna, (.95, .95, 1), (.6, .5, .62)),
+                man=dye(roy, (.95, .7, .4), (.42, .62, .72)), man2=dye(roy, (.4, .34, .36), (.7, .4, .38)),
+                maud=dye(wenna, (.72, .74, .8), (.36, .52, .5)),
+                girl=child(dye(wenna, (.62, .45, .36), (.85, .7, .36))), roy=roy)
+
+
+def bucket():
+    im, d = new(16, 18)
+    d.arc([3, 0, 12, 12], 180, 360, fill=c("8c8494"))
+    d.polygon([(2, 6), (13, 6), (11, 16), (4, 16)], fill=c("8a6a48"), outline=c("2b2230"))
+    d.line([(3, 10), (12, 10)], fill=c("5c4632"))
+    d.line([(4, 6), (11, 6)], fill=c("4d93b0"))
+    return im
+
+
+def new_wall():
+    """Put up by somebody with very big hands"""
+    im, d = new(62, 30)
+    rng = np.random.default_rng(4)
+    for r, (y, n) in enumerate(((20, 5), (11, 4), (3, 2))):
+        for i in range(n):
+            x = 2 + i * 12 + (r % 2) * 5
+            col = ["a0948a", "b3a79b", "8f847b"][int(rng.integers(0, 3))]
+            d.rounded_rectangle([x, y, x + 11, y + 9], 2, fill=c(col), outline=c("2b2230"))
     return im
 
 

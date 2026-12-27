@@ -13,7 +13,12 @@ func _setup() -> void:
 		if body == player_body and not sceneManager.busy and not dialog.is_open:
 			sceneManager.goto_scene(RIVER))
 	add_interactable($Bell.position + Vector2(0, 14), "Look", _bell, 40)
-	add_interactable($Shoe.position + Vector2(0, 8), "Look", _shoe, 36)
+	if quests.stage("hearths") in [3, quests.DONE]:
+		$Shoe.hide()
+	else:
+		add_interactable($Shoe.position + Vector2(0, 8), "Look", _shoe, 36)
+		if quests.stage("hearths") == 2:
+			mark($Shoe.position)
 	add_interactable($TallySpot.position + Vector2(0, 12), "Look", _tally, 40)
 	if player.flags.get("murr_dead", false) or quests.stage("song") in [3, 4]:
 		$MurrBody.queue_free()
@@ -45,13 +50,16 @@ func _bell() -> void:
 	_clue("bell")
 
 func _shoe() -> void:
+	if quests.stage("hearths") == 2:
+		await _take_shoe()
+		return
 	await narrate(["A child's shoe, scorched at the heel. It stands on a clean piece of cloth.",
 		"There is a name in it, and the name of a town, but not of Emberwick. Whoever lost this was running AWAY from the fire. And somebody let them."])
 	_clue("shoe")
 
 func _tally() -> void:
-	await narrate(["Marks on the wall, in neat groups of five. Fifty-seven. Next to every mark is a name: Oldford. Saltmere. Three Chimneys. They are towns.",
-		"The last two have a circle around them. There is room for a fifty-eighth mark. It has been left empty."])
+	await narrate(["Marks on the wall, in neat groups of five. Fifty-seven. Next to every mark is a name: Oldford. Three Chimneys. Saltmere. They are towns.",
+		"The last two, Three Chimneys and Saltmere, have a circle around them. There is room for a fifty-eighth mark. It has been left empty."])
 	_clue("tally")
 
 func _empty_bed() -> void:
@@ -88,6 +96,28 @@ func after_battle(result: String) -> void:
 	else:
 		await _dead()
 	quests.finish("murr")
+	await _still_burning()
+	release()
+
+## Leads to No Wood Needed, in saltmere.gd
+func _still_burning() -> void:
+	if murr and not player.flags.get("murr_dead", false):
+		await narrate(["One more thing, if you have a boat. Saltmere was the last one. There are three hearths there that never went out. I can't go near them. They still know my name."], WHO)
+	else:
+		await narrate(["The last mark on the wall, \"Saltmere\", is warm when you touch it. Something is still burning there. A boat could take you."])
+	quests.advance("hearths", 1)
+
+func _take_shoe() -> void:
+	freeze()
+	await narrate(["\"Tilly\", it says in the shoe. And below that: \"Saltmere\"."])
+	if murr:
+		await narrate(["So you saw her. She was quick.", "It told me to burn that town. It never said that I couldn't knock first. I thought that was very clever of me. Fifty-five towns too late.",
+			"Take it home for me, will you? I kept it clean."], WHO)
+	else:
+		await narrate(["He knocked, and she ran. There is nobody left here to ask about it."])
+	$Shoe.hide()
+	_remove_interactable($Shoe.position + Vector2(0, 8))
+	quests.advance("hearths", 3)
 	release()
 
 func _dead() -> void:
@@ -117,7 +147,12 @@ func _peace() -> void:
 	await dialog.say("", "You learned Keep Warm! It heals everyone on your side.", "green")
 
 func _after() -> void:
-	if quests.done("song"):
+	if quests.stage("hearths") == 2:
+		await narrate(["It's quieter. You put them out, didn't you?", "The shoe is over there. You know whose it is now."], WHO)
+	elif quests.done("hearths") and not player.flags.get("murr_shoe", false):
+		player.flags["murr_shoe"] = true
+		await narrate(["Is it by the door? ...Good.", "Fifty-seven towns, and I have put back one shoe. It's a start, isn't it? You can say no."], WHO)
+	elif quests.done("song"):
 		await narrate(["I went to Saltmere, what is left of it. I'm putting the wall back up. Someone came to look. She didn't say anything, but she left a bucket."], WHO)
 	elif quests.stage("song") == 1 and not quests.heard(1):
 		await narrate(["The song. My part was the middle. I don't want to sing it for you, I got it wrong when it mattered. Ask the bell. She rehearsed it with me, all summer. Softly, on the good side."], WHO)

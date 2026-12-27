@@ -3,7 +3,7 @@
 GODOT="${GODOT:-$HOME/Downloads/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 out=$(mktemp -d)
-[ $# -eq 0 ] && set -- formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song lute chapters crystal \
+[ $# -eq 0 ] && set -- formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song lute chapters crystal hearths hearthfights \
 	balance:overworld balance:Forest balance:Forest2 balance:cave_001 balance:Deadland balance:orcs balance:Roy
 printf '%s\n' "$@" | xargs -P 6 -I{} sh -c \
 	'timeout 45 "$1" --headless --path . res://tests/tests.tscn -- "$2" > "$3/$(echo "$2" | tr : _).txt" 2>&1; echo "$2: exit $?"' _ "$GODOT" {} "$out"

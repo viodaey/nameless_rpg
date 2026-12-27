@@ -17,7 +17,9 @@ func _tell() -> void:
 	_sign.modulate = Color("ffe95c") if left == 1 else Color.WHITE
 
 func options(_c: Combatant, main: Array) -> Array:
-	return main + [{"text": "Wait", "value": {"wait": true}, "hint": "Do nothing. The storm doesn't notice you, and someone else gets the lightning."}]
+	# second, so that it is always in view
+	main.insert(1, {"text": "Wait", "value": {"wait": true}, "hint": "Do nothing. The storm doesn't notice you, and someone else gets the lightning."})
+	return main
 
 func perform(c: Combatant, _value: Dictionary) -> void:
 	_waited = true

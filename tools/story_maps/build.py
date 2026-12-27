@@ -464,6 +464,115 @@ def below():
     return cv
 
 
+ASH = dict(floor=ramp("453f43 4c4649 534c4e 5b5354"), floor_line="332e33")
+ASH_PATH = ramp("5a5152 615857 685f5c 706661")
+ASH_SAND = ramp("7d7168 857970 8c8076 94887d")
+
+
+def saltmere():
+    """One town, drawn twice: Now (burned) and Then. The script fades between the two."""
+    W, H = 1200, 900
+    old = lambda f: Image.open(os.path.join(ROOT, "textures", "Tilesets", "overworld", f + ".png")).convert("RGBA")
+    props = old("props")
+    crop = lambda x, y, w, h: props.crop((x, y, x + w, y + h))
+    big, small = old("house"), old("shack")
+    then = dict(house=big, shack=small, pine=crop(128, 0, 32, 48), round=crop(160, 0, 32, 48), well=crop(48, 70, 32, 42), net=crop(6, 114, 36, 30),
+                crates=crop(118, 80, 36, 32), barrel=crop(0, 155, 16, 21), lamp=crop(162, 80, 14, 32), pumpkin=crop(64, 162, 16, 14), stump=None)
+    now = {k: P.charred(v) for k, v in then.items() if v is not None}
+    now["pine"] = now["round"] = P.charred(crop(69, 5, 54, 59))
+    for i in range(3):
+        now["house%d" % i] = P.ruin(big, 66, 108, 40 + i)
+    for i in range(6):
+        now["shack%d" % i] = P.ruin(small, 38, 54, 60 + i, 0.6)
+    # the well lost its roof
+    a = np.array(now["well"]); a[:17] = 0; now["well"] = Image.fromarray(a)
+    extra = dict(hearth_fire=P.cold_fire(old("campfire")), bucket=P.bucket(), new_wall=P.new_wall(),
+                 **P.townspeople(os.path.join(ROOT, "enemy_resources", "enemy_texturefiles", "story", "map")),
+                 boat=Image.open(os.path.join(TEX, "boat.png")).convert("RGBA"))
+    for k, v in [("then_" + k, v) for k, v in then.items() if v is not None] + [("now_" + k, v) for k, v in now.items()] + list(extra.items()):
+        v.save(os.path.join(TEX, "town_" + k + ".png"), optimize=True)
+
+    houses = [("house", 300, 350), ("house", 900, 330), ("house", 600, 210)]
+    shacks = [("shack", 130, 520), ("shack", 1070, 540), ("shack", 410, 610), ("shack", 800, 620), ("shack", 110, 270), ("shack", 1090, 250)]
+    paths = [[(600, 450), (600, 780)], [(600, 450), (340, 440), (330, 366)], [(600, 450), (930, 430), (930, 346)], [(640, 226), (620, 330), (600, 450)],
+             [(340, 440), (140, 540)], [(930, 430), (1070, 560)], [(600, 560), (420, 626)], [(600, 560), (810, 636)], [(340, 440), (110, 290)], [(930, 430), (1090, 270)]]
+    things = [("net", 486, 726), ("net", 720, 722), ("crates", 690, 760), ("barrel", 516, 756), ("lamp", 660, 640), ("lamp", 540, 400), ("pumpkin", 200, 372),
+              ("pumpkin", 222, 382), ("barrel", 830, 346), ("crates", 1000, 352), ("barrel", 482, 632), ("lamp", 1010, 452)]
+    cvs = {}
+    for name, floor, line, road, beach in (("then", GRASS["floor"], GRASS["floor_line"], PATH, SAND), ("now", ASH["floor"], ASH["floor_line"], ASH_PATH, ASH_SAND)):
+        cv = Canvas(W, H, 31)
+        sea = cv.rough(np.minimum(cv.rect(-50, 800, W + 50, H + 50), cv.ellipse(600, 860, 210, 74)), 11, 60)
+        sand = cv.rough(cv.rect(-50, 700, W + 50, H + 50), 13, 50) & ~sea
+        grass = ~sea & ~sand
+        cv.ground(grass, floor, line)
+        cv.ground(sand, beach, "b09468" if name == "then" else "5e554f")
+        if name == "then":
+            cv.grass_tufts(grass, 420)
+        road_field = cv.ellipse(600, 455, 112, 66)
+        for p in paths:
+            road_field = np.minimum(road_field, cv.line(p, 30))
+        cv.ground(cv.rough(road_field, 5, 18) & ~sea, road, "6b6055" if name == "then" else "453e40")
+        if name == "now":
+            for i in range(26):
+                x, y = cv.rng.integers(40, W - 40), cv.rng.integers(60, 690)
+                cv.glow(x, y, cv.rng.integers(20, 60), cv.rng.integers(12, 34), "231f22", 0.4, 3, grass)
+            for _, x, y in houses + shacks:
+                cv.glow(x, y, 96, 40, "1b181b", 0.6, 4, grass)
+        cv.water(sea, GRASS)
+        cvs[name] = cv
+    s = Scene("saltmere", "Scenes/Story/saltmere.gd", W, H, music='"river"')
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/Deadland_painted.png")
+    cvs["then"].save(os.path.join(TEX, "saltmere_then.png"))
+    s.background(cvs["now"], sea, "e8f8f4", "Vector2(4, 0)")
+    s.node("ThenGround", "Sprite2D", z_index=-10, texture_filter=1, texture=s.tex("story/saltmere_then.png"), centered="false")
+    s.nodes.insert(1, s.nodes.pop())
+    s.solid(sea)
+    s.node("Light", "CanvasModulate", color="Color(0.8, 0.77, 0.86, 1)")
+    s.node("Now", "Node2D", y_sort_enabled="true")
+    s.node("Then", "Node2D", y_sort_enabled="true")
+    for i, (k, x, y) in enumerate(houses + shacks):
+        n = i if k == "house" else i - 3
+        s.sprite("H%d" % i, "story/town_now_%s%d.png" % (k, n), x, y, "Now")
+        s.sprite("H%d" % i, "story/town_then_%s.png" % k, x, y, "Then")
+        s.body("HBody%d" % i, x, y - 12, 120 if k == "house" else 62, 22)
+    for i, (k, x, y) in enumerate([("well", 600, 462)] + things):
+        s.sprite("T%d" % i, "story/town_now_%s.png" % k, x, y, "Now")
+        s.sprite("T%d" % i, "story/town_then_%s.png" % k, x, y, "Then")
+        if k in ("well", "net", "crates", "barrel"):
+            s.body("TBody%d" % i, x, y - 5, dict(well=28, net=32, crates=32, barrel=12)[k], 9)
+    rng = np.random.default_rng(8)
+    placed, tries = [(44, 118), (716, 120)], 0
+    busy = nd.binary_dilation(road_field < 6, iterations=12) | sea | sand
+    while len(placed) < 46 and tries < 5000:
+        tries += 1
+        x, y = int(rng.integers(20, W - 20)), int(rng.integers(50, 690))
+        near = any(abs(x - a) < 34 and abs(y - b) < 26 for a, b in placed)
+        if busy[y, x] or busy[max(0, y - 30), x] or near or any(abs(x - a) < 105 and -120 < y - b < 74 for _, a, b in houses + shacks):
+            continue
+        placed.append((x, y))
+        k = "pine" if rng.random() < .55 else "round"
+        s.sprite("Tree%d" % len(placed), "story/town_then_%s.png" % k, x, y, "Then")
+        if len(placed) % 2:
+            s.sprite("Tree%d" % len(placed), "story/town_now_%s.png" % k, x, y, "Now")
+            s.body("TreeBody%d" % len(placed), x, y - 5, 12, 8)
+    # the hearth is at the foot of the chimney: x 108 of 136, seen from the middle
+    for i, (_, x, y) in enumerate(houses):
+        s.marker("Hearth%d" % i, x + 40, y - 6)
+    s.sprite("Boat", "story/boat.png", 600, 806)
+    s.marker("BoatSpot", 600, 766)
+    s.marker("Square", 600, 500)
+    for n, x, y in (("Table", 806, 628), ("Doorpost", 386, 618), ("Wood", 130, 528), ("Ropes", 690, 762), ("Well", 600, 466)):
+        s.marker(n, x, y - 4)
+    for n, x, y in (("ChestWoods", 44, 118), ("ChestBehind", 716, 120), ("ChestBeach", 1150, 742)):
+        s.sprite(n, "Tilesets/overworld/chest.png", x, y)
+    s.sprite("Maud", "story/town_maud.png", 868, 752)
+    s.sprite("MaudBoat", "story/town_boat.png", 930, 800)
+    s.body("MaudBody", 868, 748, 16, 8)
+    s.player(600, 748)
+    s.write()
+    return cvs["now"]
+
+
 def small_things():
     os.makedirs(TEX, exist_ok=True)
     pal = hexs(CAVE["face"])
@@ -492,6 +601,6 @@ def small_things():
 
 if __name__ == "__main__":
     small_things()
-    for n in sys.argv[1:] or ["river", "shore", "den", "crater", "below"]:
+    for n in sys.argv[1:] or ["river", "shore", "den", "crater", "below", "saltmere"]:
         globals()[n]()
         print(n)

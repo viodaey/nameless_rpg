@@ -28,6 +28,11 @@ const LIST := {
 		3: "The shrine by the river is open. Go down, and play.",
 		4: "Joris is waiting where the paintings stop.",
 		99: "The song is finished. What lies below the world is quiet, and so are the wolves."}},
+	"hearths": {"title": "No Wood Needed", "steps": {
+		1: "Take a boat to Saltmere, the last town that Murr burned. Put out the three hearths there. Come closer when they are quiet, never when they call.",
+		2: "The girl in the last fire lost a shoe. You have seen it before, in Murr's den.",
+		3: "Take Tilly's shoe home. There is a doorpost with names on it in Saltmere, close to the beach.",
+		99: "Murr knocked before he burned Saltmere, and a girl called Tilly got away. Her brother Roy was out on the water, and never knew."}},
 }
 
 ## The song. Every number is a key: 0 up, 1 left, 2 down, 3 right
@@ -43,6 +48,7 @@ const CHAPTERS := [
 	{"title": "3  Whose Bones", "lvl": 17, "scene": "roy", "done": ["storm", "murr"]},
 	{"title": "4  Three Versions of the Same Fight", "lvl": 18, "scene": "river", "done": ["storm", "murr", "bones"]},
 	{"title": "5  The Wrong Note", "lvl": 19, "scene": "dock", "done": ["storm", "murr", "bones", "versions"]},
+	{"title": "+  No Wood Needed (Saltmere)", "lvl": 8, "scene": "saltmere", "done": ["storm", "murr"]},
 ]
 const SCENES := {
 	"river": "res://Scenes/Story/river.tscn",
@@ -50,6 +56,7 @@ const SCENES := {
 	"den": "res://Scenes/Story/den.tscn",
 	"crater": "res://Scenes/Story/crater.tscn",
 	"below": "res://Scenes/Story/below.tscn",
+	"saltmere": "res://Scenes/Story/saltmere.tscn",
 	"roy": "res://Scenes/Cave/cave_00b.tscn",
 	"dock": "res://Scenes/Overworld/overworld.tscn",
 }
@@ -94,7 +101,9 @@ func jump(c: Dictionary) -> void:
 	for id in LIST:
 		player.flags.erase("q_" + id)
 	for f in ["murr_dead", "song_0", "song_1", "song_2", "relic", "chest_river", "wall_picture", "clue_bell", "clue_shoe",
-			"clue_tally", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen"]:
+			"clue_tally", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen",
+			"hearth_0", "hearth_1", "hearth_2", "hearth_lesson", "saltmere_seen", "roy_home", "murr_shoe",
+			"maud", "maud_tilly", "chimneys", "chimney_down"]:
 		player.flags.erase(f)
 	while player.lvl < c["lvl"]:
 		player.gain_xp(calc.xp_needed(player.lvl))
@@ -110,6 +119,7 @@ func jump(c: Dictionary) -> void:
 		player.flags["q_song"] = 1
 	if "murr" in c.get("done", []):
 		player.learn("keepWarm_1")
+		player.flags["q_hearths"] = 1
 		player.scene_progression["forest"] = 3
 		player.scene_progression["crypt"] = 2
 	if inv.itemInventory.monsterlist.is_empty():

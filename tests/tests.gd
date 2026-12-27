@@ -1,7 +1,7 @@
 extends Node
 ## Run with:  godot --headless --path . res://tests/tests.tscn
 ## or only some parts, which can run side by side:  ... tests.tscn -- maps save
-## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song lute chapters crystal,
+## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song lute chapters crystal hearths hearthfights,
 ##  balance, or one row of it such as balance:Forest)
 ## Exit code is the number of failed checks.
 
@@ -19,6 +19,7 @@ const MAPS := {
 	"den": "res://Scenes/Story/den.tscn",
 	"crater": "res://Scenes/Story/crater.tscn",
 	"below": "res://Scenes/Story/below.tscn",
+	"saltmere": "res://Scenes/Story/saltmere.tscn",
 }
 
 const MAP_EXITS := ["H1Entranceback", "H1Exitback"]
@@ -44,7 +45,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "hearths", "hearthfights"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if p.begins_with("balance"):
@@ -298,7 +299,7 @@ func test_walking() -> void:
 	# can you walk to everything?
 	player.flags["ride"] = true
 	player.flags["q_bones"] = 1
-	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "den", "below"]:
+	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "den", "below", "saltmere"]:
 		var map := await go(MAPS[name])
 		map.player_body.disabled_spawn = true
 		for n in map.get_children():
@@ -885,6 +886,117 @@ func test_crystal() -> void:
 	player.flags["q_song"] = quests.DONE
 	var after := await go(MAPS["Deadland"])
 	check(after.interactables.size() == 2, "something grows after the finale")
+
+## No Wood Needed, walking up to the hearths with real keys, with Murr alive and dead, with and without Roy
+func test_hearths() -> void:
+	for dead in [false, true]:
+		after_storm_and_murr(10)
+		player.flags["murr_dead"] = dead
+		if dead:
+			player.flags["q_bones"] = 1
+		var map := await go(MAPS["saltmere"])
+		check(await until(func(): return not map.player_body.frozen), "you can walk around in Saltmere")
+		check(quests.stage("hearths") == 1 and map.fires.size() == 3, "three hearths burn")
+		if not dead:
+			await _hearth_rhythm(map)
+		for i in 3:
+			map.player_body.position = map.hearth(i) + Vector2(0, 20)
+			map.beat = 0.0
+			if i == 2:
+				player.max_health = 9999
+				player.health = 9999
+				player.damage = 900
+			await map._touch(i)
+			if i == 2:
+				check(await until(func(): return sceneManager.in_battle() and sceneManager.current_scene is Control), "the last chimney fights")
+				check(sceneManager.current_scene.rule is HearthRule, "by its own rule")
+				await real_fight()
+				await until(func(): return quests.stage("hearths") == 2 and not map.player_body.frozen)
+			check(player.flags.get("hearth_%d" % i, false) and not map.player_body.frozen, "hearth %d goes out" % i)
+			check(map._cast.is_empty() and not map.get_node("Then").visible and map.get_node("Now").modulate.a == 1.0, "and the ruins are back")
+		check(quests.stage("hearths") == 2, "all three are out")
+		await map._maud()
+		for k in ["smith", "baker", "nets"]:
+			await map._chimney(k)
+		check(map._knocked.size() == 3 and not player.flags.has("chimneys"), "three chimneys sound")
+		if dead:
+			await map._chimney("nets")
+			check(await until(func(): return sceneManager.in_battle() and sceneManager.current_scene is Control), "a wrong chimney wakes something up")
+			await real_fight()
+			await until(func(): return not sceneManager.in_battle() and not sceneManager.busy)
+			check(map._knocked.is_empty(), "and you start again")
+			for k in ["smith", "baker", "nets"]:
+				await map._chimney(k)
+		await map._chimney("home")
+		check(player.flags.get("chimneys", false), "the rhyme opens the hollow")
+		map = await go(MAPS["den"])
+		await map._shoe()
+		check(quests.stage("hearths") == 3 and not map.get_node("Shoe").visible, "you have the shoe")
+		map = await go(MAPS["saltmere"])
+		check(map.fires.is_empty(), "the hearths stay out")
+		await map._doorpost()
+		check(quests.done("hearths"), "the shoe is home")
+		check(player.flags.get("roy_home", false) == dead, "Roy only hears about it when he is there")
+		if not dead:
+			player.flags["q_bones"] = 1
+			await map._doorpost()
+			check(player.flags.get("roy_home", false), "or later")
+			map = await go(MAPS["den"])
+			await map._after()
+			check(player.flags.get("murr_shoe", false), "Murr hears about it")
+			player.flags["q_song"] = quests.DONE
+			var before: int = map.interactables.size()
+			map = await go(MAPS["saltmere"])
+			check(before > 0 and map.interactables.any(func(i): return i["pos"].distance_to(Vector2(418, 374)) < 1), "and builds a wall in the end")
+## How hard the fights in Saltmere are
+func test_hearthfights() -> void:
+	for lvl in [7, 10, 14, 18]:
+		var won := [0, 0, 0]
+		for way in 3:
+			for i in 30:
+				new_game(lvl)
+				for h in 2:
+					inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), lvl))
+				var rule := HearthRule.new()
+				var setup := {"enemies": ["hearth_golem"], "lvl": lvl, "rule": rule}
+				if way == 2:
+					setup = {"enemies": [["cinderwraith", "wolffire_evo1", "wolffire_evo2"][i % 3]], "group": true, "lvl": lvl}
+				var r := await fight(setup, func(c, b):
+					return {"type": "rule", "value": {"wait": true}} if way == 0 and rule.left == 1 else smart(c, b))
+				won[way] += int(r.result == "won")
+				r.free()
+		print("saltmere lvl %d: the chimney %d, without listening %d, in the ash %d of 30" % [lvl, won[0], won[1], won[2]])
+		check(won[0] >= 20 and won[2] >= 18, "Saltmere can be won at level %d" % lvl)
+
+## Walks to a hearth: straight on is punished, waiting works
+func _hearth_rhythm(map: MapScene) -> void:
+	var body := map.player_body
+	Engine.time_scale = 1
+	for patient in [false, true]:
+		var thrown := false
+		var close := false
+		body.position = map.hearth(0) + Vector2(0, 225)
+		map.beat = 0.0
+		for f in 1500:
+			var go_on: bool = not patient or map.beat < map.QUIET + 0.1
+			if go_on and not map._throwing:
+				Input.action_press("up")
+			else:
+				Input.action_release("up")
+			await get_tree().physics_frame
+			thrown = thrown or map._throwing
+			if body.position.distance_to(map.hearth(0) + Vector2(0, 10)) < 30:
+				close = true
+				break
+			if thrown and not patient:
+				break
+		Input.action_release("up")
+		if patient:
+			check(close and not thrown, "whoever waits gets there (close %s, thrown %s)" % [close, thrown])
+		else:
+			check(thrown, "whoever comes when it calls is thrown back (at %s, beat %.2f, close %s)" % [body.position, map.beat, close])
+		await until(func(): return not map._throwing and not body.frozen)
+	Engine.time_scale = 5
 
 ## The lute with real key presses
 func test_lute() -> void:

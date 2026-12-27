@@ -252,9 +252,7 @@ func _ride() -> void:
 	sceneManager.goto_scene(StoryMap.RIVER)
 
 func _boat() -> void:
-	match await dialog.choose("", "Where do you want to go?", ["The painted river", "The far shore", "Stay here"]):
-		0: sceneManager.goto_scene(StoryMap.RIVER, Vector2(2300, 322))
-		1: sceneManager.goto_scene(StoryMap.SHORE)
+	await StoryMap.sail("dock")
 
 # --- Whose Bones, and what the ferryman did ----------------------------------
 

@@ -1,7 +1,7 @@
 extends "res://tests/tests.gd"
 ## Saves pictures of the maps, menus and battles, to look at after a change.
 ## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
-## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text)
+## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above)
 
 var dir := ""
 
@@ -309,6 +309,17 @@ func whole(name: String) -> void:
 	await snap(name)
 	cam.queue_free()
 
+## The areas from above, without monsters
+func shoot_above() -> void:
+	new_game(10)
+	for s in player.scene_progression:
+		player.scene_progression[s] = 3
+	for m in ["Forest", "Forest2", "cave_001", "cave_00b", "Deadland"]:
+		var map := await go(MAPS[m])
+		map.player_body.disabled_spawn = true
+		await whole("above_" + m)
+		print(m, " ", map.bounds())
+
 func shoot_shore() -> void:
 	new_game(6)
 	player.scene_progression["overworld"] = 4
@@ -475,6 +486,82 @@ func shoot_dead() -> void:
 	map._stone()
 	await sec(1.5)
 	await snap("dead_2close")
+	dialog.auto = true
+
+func shoot_saltmere() -> void:
+	after_storm_and_murr(10)
+	player.flags["saltmere_seen"] = true
+	var map := await go(MAPS["saltmere"])
+	await whole("saltmere_00all")
+	await snap("saltmere_01beach")
+	map.player_body.position = map.hearth(0) + Vector2(-10, 70)
+	await until(func(): return map.calling())
+	await sec(0.3)
+	await snap("saltmere_02call")
+	dialog.auto = false
+	map._throw_back(0)
+	await sec(1.2)
+	await snap("saltmere_03lesson")
+	await talk_out()
+	var shots := 4
+	for i in 3:
+		map.player_body.position = map.hearth(i) + Vector2(0, 14)
+		map.beat = 0.0
+		player.flags["chimney_down"] = true
+		map._touch(i)
+		await sec(0.5)
+		if i == 0:
+			await snap("saltmere_04touch")
+		var last := ""
+		var n := 0
+		while map.player_body.frozen and n < 400:
+			n += 1
+			if dialog.is_open and dialog.text_label.text != last:
+				last = dialog.text_label.text
+				if dialog._typing:
+					dialog._typing.custom_step(999)
+				await sec(0.1)
+				shots += 1
+				await snap("saltmere_%02d" % shots)
+			await press("interact")
+	dialog.auto = false
+	map.player_body.position = Vector2(850, 762)
+	map._maud()
+	for i in 5:
+		dialog._typing.custom_step(999)
+		await sec(0.2)
+		await snap("saltmere_7%d_maud" % i)
+		await press("interact")
+	dialog.auto = true
+	map._maud()
+	sceneManager.start_battle({"enemies": ["hearth_golem"], "lvl": 10, "rule": HearthRule.new()})
+	await until(func(): return sceneManager.current_scene is Control and not sceneManager.busy)
+	await until(func(): return sceneManager.current_scene.menu.visible)
+	await sec(0.3)
+	await snap("saltmere_76_boss")
+	await leave()
+	map = await go(MAPS["saltmere"])
+	sceneManager.start_battle({"enemies": ["cinderwraith", "wolffire_evo1", "cinderwraith"], "lvl": 10})
+	await until(func(): return sceneManager.current_scene is Control and not sceneManager.busy)
+	await until(func(): return sceneManager.current_scene.menu.visible)
+	await sec(0.3)
+	await snap("saltmere_77_ash")
+	await leave()
+	quests.advance("hearths", 3)
+	dialog.auto = true
+	player.flags["q_song"] = quests.DONE
+	map = await go(MAPS["saltmere"], Vector2(424, 640))
+	await map._doorpost()
+	await sec(0.3)
+	await snap("saltmere_80shoe")
+	map.player_body.position = Vector2(420, 390)
+	await sec(0.6)
+	await snap("saltmere_81wall")
+	dialog.auto = false
+	StoryMap.sail("river")
+	await sec(1)
+	await snap("saltmere_82boat")
+	dialog._picked.emit(3)
 	dialog.auto = true
 
 ## The longest lines and the widest choices

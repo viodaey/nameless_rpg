@@ -8,12 +8,24 @@ const SHORE := "res://Scenes/Story/shore.tscn"
 const DEN := "res://Scenes/Story/den.tscn"
 const CRATER := "res://Scenes/Story/crater.tscn"
 const BELOW := "res://Scenes/Story/below.tscn"
+const SALTMERE := "res://Scenes/Story/saltmere.tscn"
 const OVERWORLD := "res://Scenes/Overworld/overworld.tscn"
 const FIGURE := "res://enemy_spriteframes/hooded_figure_map.tres"
 
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var hero: AnimatedSprite2D = $Player/AnimatedSprite2D
 
+
+## Every boat goes to the same places. here: the one you don't have to ask for
+static func sail(here: String) -> void:
+	var places := []
+	for p in [["river", "The painted river", RIVER, Vector2.INF if here == "shore" else Vector2(2300, 322)], ["shore", "The far shore", SHORE, Vector2.INF],
+			["dock", "The dock", OVERWORLD, Vector2(208, 300)], ["saltmere", "Saltmere", SALTMERE, Vector2.INF]]:
+		if p[0] != here and (p[0] != "saltmere" or quests.done("murr")):
+			places.append(p)
+	var i := await dialog.choose("", "Where do you want to go?", places.map(func(p): return p[1]) + ["Stay here"])
+	if i < places.size():
+		sceneManager.goto_scene(places[i][2], places[i][3])
 
 func texture(file: String) -> Texture2D:
 	return load("res://textures/story/%s.png" % file)

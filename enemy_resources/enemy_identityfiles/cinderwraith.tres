@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="Enemy" format=3]
+
+[ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" path="res://Global/Classes/Mage.tres" id="3"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/Shadowwraith_sf.tres" id="4"]
+[ext_resource type="Texture2D" path="res://enemy_resources/enemy_texturefiles/ShadowWraith2.png" id="5"]
+[ext_resource type="Resource" path="res://Global/Abilities/ember_1.tres" id="a0"]
+[ext_resource type="Resource" path="res://Global/Abilities/darkBolt_1.tres" id="a1"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/cinderwraith_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/cinderwraith_map.tres" id="mf"]
+
+[resource]
+script = ExtResource("1")
+_name = "Cinder Wraith"
+element = "fire"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 200.0
+battle_hover = 18.0
+map_frames = ExtResource("mf")
+evo_lvl = 9000
+health = 34.0
+damage = 11.5
+armor = 0
+xp = 12
+catch_rate = 1.0
+music = "battle01"
+map_scale = 0.5
+battle_scale = 1.0
+min_group_size = 1
+max_group_size = 3
+friends = Array[String](["wolffire_evo1"])
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])
