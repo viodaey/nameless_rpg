@@ -93,7 +93,8 @@ func heard(part: int) -> bool:
 func jump(c: Dictionary) -> void:
 	for id in LIST:
 		player.flags.erase("q_" + id)
-	for f in ["murr_dead", "song_0", "song_1", "song_2", "relics", "roy_skull", "chest_river", "wall_picture"]:
+	for f in ["murr_dead", "song_0", "song_1", "song_2", "relic", "chest_river", "wall_picture", "clue_bell", "clue_shoe",
+			"clue_tally", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "pup_stays", "digging", "arriving"]:
 		player.flags.erase(f)
 	while player.lvl < c["lvl"]:
 		player.gain_xp(calc.xp_needed(player.lvl))
@@ -101,8 +102,12 @@ func jump(c: Dictionary) -> void:
 	player.scene_progression["overworld"] = 4
 	player.flags["intro"] = true
 	player.flags["ride"] = c.get("ride", true)
+	if not player.flags["ride"]:
+		player.flags["ride_now"] = true
 	for id in c.get("done", []):
 		player.flags["q_" + id] = DONE
+	if "versions" in c.get("done", []):
+		player.flags["q_song"] = 1
 	if "murr" in c.get("done", []):
 		player.learn("keepWarm_1")
 		player.scene_progression["forest"] = 3

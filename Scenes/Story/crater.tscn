@@ -359,7 +359,7 @@ position = Vector2(832, 512)
 shape = SubResource("s47")
 
 [node name="Tint" type="CanvasModulate" parent="."]
-color = Color(0.8, 0.82, 1, 1)
+color = Color(0.92, 0.94, 1, 1)
 
 [node name="Snow" type="CPUParticles2D" parent="."]
 position = Vector2(480, -20)
@@ -379,10 +379,10 @@ scale_amount_max = 2.0
 
 [node name="Boat" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(236, 486)
+position = Vector2(236, 470)
 texture = ExtResource("6")
 centered = false
-offset = Vector2(-32, -26)
+offset = Vector2(-32, -10)
 
 [node name="BoatSpot" type="Marker2D" parent="."]
 position = Vector2(236, 446)

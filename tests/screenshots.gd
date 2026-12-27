@@ -317,6 +317,7 @@ func shoot_shore() -> void:
 	var map := await go(MAPS["overworld"], Vector2(200, 130))
 	await sec(0.5)
 	await snap("shore_0door")
+	player.flags.erase("arriving")
 	map = await go(MAPS["shore"])
 	map.player_body.disabled_spawn = true
 	await sec(0.3)
@@ -348,3 +349,110 @@ func shoot_shore() -> void:
 	b.rule._strike(b.foes[0])
 	await sec(0.12)
 	await snap("shore_7strike")
+
+func battle_shot(name: String) -> Node:
+	await until(func(): return sceneManager.in_battle() and sceneManager.current_scene is Control and not sceneManager.busy)
+	var b = sceneManager.current_scene
+	await until(func(): return b.menu.visible)
+	await sec(0.3)
+	await snap(name)
+	return b
+
+## Leaves a fight without finishing it
+func leave() -> void:
+	sceneManager.held_map.free()
+	sceneManager.held_map = null
+
+func shoot_quests() -> void:
+	after_storm_and_murr(17)
+	player.flags["q_murr"] = 1
+	var map := await go(MAPS["river"], Vector2(740, 610))
+	await sec(0.4)
+	await snap("quests_00river")
+	await whole("quests_01riverall")
+	map._look_at(2)
+	await sec(1.5)
+	await snap("quests_02demon")
+	await talk_out()
+	map = await go(MAPS["den"])
+	map.player_body.position = Vector2(400, 260)
+	await sec(0.4)
+	await snap("quests_03den")
+	for c in ["bell", "shoe", "tally"]:
+		player.flags["clue_" + c] = true
+	sceneManager.start_battle({"enemies": ["murr"], "lvl": 12, "rule": map._rule()})
+	var b = await battle_shot("quests_04murr")
+	b._choice.emit({"speak": true})
+	await sec(0.3)
+	await snap("quests_05speak")
+	leave()
+	quests.jump(quests.CHAPTERS[3])
+	await until(on_map.bind("cave_00b"))
+	map = sceneManager.map()
+	map.player_body.position = map._roy_spot + Vector2(-60, 60)
+	await sec(0.4)
+	await snap("quests_06skull")
+	player.flags["q_bones"] = 2
+	map = await go(MAPS["river"], Vector2(1134, 300))
+	map._look_at(5)
+	for i in 5:
+		await press("interact")
+	await sec(2.0)
+	await snap("quests_07bones")
+	for i in 60:
+		await press("interact")
+		if dialog.options.get_child_count() > 0:
+			break
+	await sec(0.2)
+	await snap("quests_08whose")
+	dialog._picked.emit(0)
+	await talk_out()
+	quests.jump(quests.CHAPTERS[4])
+	await until(on_map.bind("river"))
+	for v in [1, 2, 3]:
+		player.flags["q_versions"] = v
+		map = await go(MAPS["crater"])
+		await sec(0.8)
+		await talk_out()
+		map.player_body.position = Vector2(420, 340)
+		await sec(0.4)
+		await snap("quests_1%d" % v)
+		if v < 3:
+			map._fight(["", "roy", "wenna"][v])
+			await battle_shot("quests_1%dbattle" % v)
+			leave()
+	player.flags["q_versions"] = quests.DONE
+	player.flags["q_song"] = 1
+	Lute.learn("The start of the song, as the wind hums it", quests.SONG.slice(0, 4))
+	await sec(0.8)
+	await snap("quests_20lute")
+	for l in get_tree().root.find_children("*", "Lute", false, false):
+		l.queue_free()
+	map = await go(MAPS["river"], Vector2(1798, 300))
+	Lute.find_mistake("The song on the wall", map.painted_song(), quests.SONG)
+	await sec(0.3)
+	await snap("quests_21mistake")
+	for l in get_tree().root.get_children():
+		if l is Lute:
+			l.queue_free()
+	player.flags["q_song"] = 3
+	player.flags["below_seen"] = true
+	map = await go(MAPS["below"], Vector2(480, 440))
+	await sec(0.6)
+	await snap("quests_22below")
+	sceneManager.start_battle(map.setup_fight())
+	await battle_shot("quests_23sleeper")
+	leave()
+	player.flags["q_song"] = 4
+	map = await go(MAPS["river"], Vector2(2260, 310))
+	await sec(0.4)
+	await snap("quests_24blank")
+	player.flags["wall_picture"] = "all"
+	quests.finish("song")
+	map = await go(MAPS["river"], Vector2(2200, 310))
+	await sec(0.6)
+	await snap("quests_25last")
+	MainMenu.open() if MainMenu.has_method("open") else await press("ui_cancel")
+	MainMenu._open(MainMenu.show_journal)
+	await sec(0.3)
+	await snap("quests_26journal")

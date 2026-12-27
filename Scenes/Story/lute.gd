@@ -198,7 +198,14 @@ static func find_mistake(title: String, painted: Array, learned: Array) -> int:
 		b.custom_minimum_size = Vector2(230, 46)
 		b.pressed.connect(o[1])
 		below.add_child(b)
+	for b in l._row.get_children():
+		b.focus_neighbor_bottom = b.get_path_to(below.get_child(0))
+	for b in below.get_children():
+		b.focus_neighbor_top = b.get_path_to(l._row.get_child(0))
 	below.get_child(0).grab_focus()
+	# the key press that opened this doesn't count
+	await l.get_tree().process_frame
+	await l.get_tree().process_frame
 	while result[0] == -2:
 		await l.get_tree().process_frame
 		# the game's own key for "yes"

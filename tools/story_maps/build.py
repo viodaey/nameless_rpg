@@ -180,6 +180,7 @@ def river():
     low = np.zeros_like(rock)
     for i in range(1, 47):
         low |= nd.shift(open_, (-i, 0), order=0, cval=0)
+    low[:WALL_TOP + 6, 2325:2372] = False
     face |= rock & low
     top = rock & ~face
     ground = open_ & ~water
@@ -393,12 +394,21 @@ def crater():
     inner = pit & nd.shift(~pit, (26, 0), order=0, cval=0) & ~nd.shift(pit, (26, 0), order=0, cval=0)
     cv.cliff(inner, EMBER)
     cv.glow(760, 180, 280, 170, "ff8a5a", 0.2, 4, open_)
+    # footprints: two people came out of the water, one big one was already here
+    for pts, r, step in (([(250, 452), (290, 380), (392, 322)], 2, 9), ([(262, 456), (330, 400), (470, 350), (552, 312)], 2, 9), ([(690, 262), (660, 284), (640, 292)], 4, 16)):
+        way = np.array(pts, float)
+        for a, b in zip(way[:-1], way[1:]):
+            n = max(1, int(np.hypot(*(b - a)) // step))
+            for i in range(n):
+                p = a + (b - a) * i / n
+                q = np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a)) * (r + 1) * (1 if i % 2 else -1)
+                cv.fill(np.hypot(cv.xx - p[0] - q[0], (cv.yy - p[1] - q[1]) / 0.8) < r, "9fb2cf")
     cv.water(lake, SNOW)
     s = Scene("crater", "Scenes/Story/crater.gd", W, H, music='"dungeon"')
     s.exports["battle_bg"] = s.res("Texture2D", "bg_art/SnowCrater_painted.png")
     s.background(cv, lake, "cfe6f2", "Vector2(5, 0)")
     s.solid(lake | pit | cliff_top | face)
-    s.node("Tint", "CanvasModulate", color="Color(0.8, 0.82, 1, 1)")
+    s.node("Tint", "CanvasModulate", color="Color(0.92, 0.94, 1, 1)")
     s.node("Snow", "CPUParticles2D", position="Vector2(480, -20)", z_index=20, amount=160, lifetime=9.0, preprocess=9.0, emission_shape=3,
            emission_rect_extents="Vector2(560, 4)", direction="Vector2(-0.3, 1)", spread=12.0, gravity="Vector2(0, 0)",
            initial_velocity_min=45.0, initial_velocity_max=80.0, scale_amount_min=1.0, scale_amount_max=2.0)

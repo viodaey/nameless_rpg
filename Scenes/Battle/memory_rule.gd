@@ -25,6 +25,10 @@ func begin() -> void:
 		battle.say("\"There were three of them,\" says Roy. \"Each one as big as a house.\"")
 	else:
 		show_sign("The way Wenna remembers it")
+		# he is what this is all about, but he isn't fighting
+		var murr := Combatant.from_species(Enemy.by_id("murr"), 8)
+		murr.is_foe = false
+		battle._add_unit(murr, Vector2(330, 500))
 		battle.say("It is cold. Behind you, somebody big is breathing slowly. In front of you Roy has another arrow on his bow.")
 
 func options(_c: Combatant, main: Array) -> Array:

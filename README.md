@@ -13,7 +13,14 @@ Move: WASD or arrows. Interact and confirm: E. Menu and back: Esc. A gamepad wor
 | `Global/Abilities/` | One file per ability |
 | `Global/player.gd` | Hero stats, story progress, saving and loading |
 | `Global/dialog.gd` | `await dialog.say("Knight", "Halt!")` from anywhere |
+| `Global/quests.gd` | The quests of the painted river: titles, journal texts, how far you are |
+| `Scenes/Story/` | The river behind the waterfall and what lies around it. `story_map.gd` has the words for cutscenes |
+| `Scenes/Battle/battle_rule.gd` | Base for fights with their own rules, such as the storm |
+| `docs/lore.md` | The story behind it, and ideas that are not built yet |
+| `tools/story_maps/` | Draws those maps and their music. Running it overwrites them, including changes made in the editor |
 | `Global/ui_theme.tres` | The look of all menus |
+
+To try a quest without playing up to it: start from the editor, Esc, Journal, "Jump to a chapter".
 
 Tests: `sh tests/run.sh` checks the systems, plays the story and prints win rates.
 Pictures of every screen: see the top of `tests/screenshots.gd`.

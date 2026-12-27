@@ -230,6 +230,7 @@ func _ride() -> void:
 	ferry.position = Vector2(212, 262)
 	add_child(ferry)
 	ferry.z_index = 0
+	ferry.light.hide()
 	player_body.hide()
 	player_body.position = ferry.position
 	_camera.reset_smoothing()

@@ -1,7 +1,7 @@
 extends Node
 ## Run with:  godot --headless --path . res://tests/tests.tscn
 ## or only some parts, which can run side by side:  ... tests.tscn -- maps save
-## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song,
+## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song lute chapters,
 ##  balance, or one row of it such as balance:Forest)
 ## Exit code is the number of failed checks.
 
@@ -44,7 +44,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if p.begins_with("balance"):
@@ -724,6 +724,22 @@ func after_storm_and_murr(lvl: int) -> void:
 	player.flags["q_storm"] = quests.DONE
 	player.flags["q_murr"] = quests.DONE
 
+## Every chapter in the testing menu starts where it should
+func test_chapters() -> void:
+	new_game(1)
+	await go(MAPS["overworld"])
+	for c in quests.CHAPTERS:
+		quests.jump(c)
+		var where: String = {"roy": "cave_00b", "dock": "overworld"}.get(c.get("scene", "river"), c.get("scene", "river"))
+		check(await until(on_map.bind(where)), "%s starts in %s" % [c["title"], where])
+		var map := sceneManager.map()
+		if c["title"].begins_with("The boat"):
+			check(map._riding, "the ride starts")
+			map._skip = true
+			await until(on_map.bind("shore"))
+		if c["title"].begins_with("5"):
+			check(quests.stage("song") == 1, "the finale can begin")
+
 ## Whose Bones
 func test_bones() -> void:
 	after_storm_and_murr(17)
@@ -828,6 +844,8 @@ func test_song() -> void:
 	for lvl in [16, 20, 24]:
 		for score in [0.5, 1.0]:
 			var won := 0
+			var turns := 0
+			var hp := 0.0
 			var below: MapScene = load(MAPS["below"]).instantiate()
 			for i in 30:
 				new_game(lvl)
@@ -843,8 +861,47 @@ func test_song() -> void:
 						return {"type": "rule", "value": {"hum": true}}
 					return todo)
 				won += int(r.result == "won")
+				turns += r.rule._phrase
+				hp += float(maxi(0, player.health)) / player.max_health / 30
 				r.free()
 			below.free()
-			print("sleeper lvl %d, %d%% of the notes right: %d of 30 won" % [lvl, score * 100, won])
+			print("sleeper lvl %d, %d%% of the notes right: %d of 30 won, played %.1f times, %d%% hp left" % [lvl, score * 100, won, turns / 30.0, hp * 100])
 			if score == 1.0:
 				check(won >= 22, "the finale can be won at level %d" % lvl)
+
+## The lute with real key presses
+func test_lute() -> void:
+	new_game(5)
+	await go(MAPS["overworld"], Vector2(900, 500))
+	dialog.auto = false
+	Engine.time_scale = 10
+	var got := []
+	var ask := func(): got.append(await Lute.learn("Test", [1, 3, 0]))
+	ask.call()
+	var lute := func() -> Lute:
+		for c in get_tree().root.get_children():
+			if c is Lute and not c.is_queued_for_deletion():
+				return c
+		return null
+	for attempt in [["left", "up"], ["left", "right", "up"]]:
+		for key in attempt:
+			await until(func(): return lute.call()._listening)
+			await tap(key)
+			await until(func(): return lute.call() == null or lute.call()._listening or not got.is_empty())
+	check(await until(func(): return got == [true]), "a phrase is learned, also after a mistake (%s)" % [got])
+	ask.call()
+	await until(func(): return lute.call()._listening)
+	await tap("ui_cancel")
+	check(await until(func(): return got == [true, false]), "Esc stops")
+	got.clear()
+	var find := func(): got.append(await Lute.find_mistake("Test", [1, 3, 0, 3], [1, 3, 2, 3]))
+	find.call()
+	for i in 20:
+		await get_tree().process_frame
+	await tap("ui_up")
+	var f := get_viewport().gui_get_focus_owner()
+	check(f is Button and f.get_parent() == lute.call()._row, "the notes can be reached with the keys")
+	await tap("interact")
+	check(await until(func(): return got.size() == 1) and got[0] >= 0, "and chosen with E (%s)" % [got])
+	dialog.auto = true
+	Engine.time_scale = 5

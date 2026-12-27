@@ -4,7 +4,7 @@ class_name SleepRule
 ## lullaby puts it back to sleep. The feral wolves around it can be fought as usual.
 
 const START := 35.0
-const PER_PHRASE := 26.0
+const PER_PHRASE := 15.0
 
 var sleep := START
 ## Murr holds the crack, so everything hurts half as much
@@ -59,16 +59,16 @@ func perform(c: Combatant, value: Dictionary) -> void:
 		await battle.wait(0.6)
 	elif value.has("hum"):
 		battle.say("%s hums along." % c.name)
-		await _change(6)
+		await _change(4)
 		await battle.wait(0.5)
 	elif value.has("stir"):
 		battle.say("[color=#ff9d6b]The Sleeper stirs, and the whole room moves.[/color]")
-		await _change(-7)
+		await _change(-10)
 		if not battle.instant:
 			battle._shake_screen()
 			c.unit.pose("strike", 0.6)
 		for t in battle.living(battle.party):
-			battle._deal(c, t, c.damage * 0.6, "fire")
+			battle._deal(c, t, c.damage * 1.8, "fire")
 		await battle.wait(0.8)
 
 func takes_hit(by: Combatant, target: Combatant, damage: int) -> bool:

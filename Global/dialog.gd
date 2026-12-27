@@ -24,7 +24,7 @@ var is_open := false
 ## Skips waiting for the player; the tests use this
 var auto := false
 var _typing: Tween
-var _picture: TextureRect
+var _picture: Control
 
 signal _advance
 signal _picked(index: int)
@@ -72,12 +72,24 @@ func picture(texture: Texture2D, zoom := 5.0) -> void:
 		_picture = null
 	if texture == null:
 		return
-	_picture = TextureRect.new()
-	_picture.texture = texture
-	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_picture.size = texture.get_size()
-	_picture.scale = Vector2.ONE * zoom
-	_picture.position = Vector2(800, 320) - texture.get_size() * zoom * 0.5
+	# on a piece of the wall, because the drawings have no background of their own
+	var frame := Panel.new()
+	var stone := StyleBoxFlat.new()
+	stone.bg_color = Color("a39686")
+	stone.border_color = Color("3b3340")
+	stone.set_border_width_all(6)
+	stone.set_corner_radius_all(4)
+	frame.add_theme_stylebox_override("panel", stone)
+	frame.size = texture.get_size() * zoom + Vector2(48, 48)
+	frame.position = Vector2(800, 330) - frame.size * 0.5
+	var r := TextureRect.new()
+	r.texture = texture
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.size = texture.get_size()
+	r.scale = Vector2.ONE * zoom
+	r.position = Vector2(24, 24)
+	frame.add_child(r)
+	_picture = frame
 	add_child(_picture)
 
 func choose(who: String, text: String, choices: Array, color := "black") -> int:

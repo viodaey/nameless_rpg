@@ -31,7 +31,7 @@ func _setup() -> void:
 	else:
 		cloud = prop("cloud", at)
 		cloud.z_index = 20
-		_marker = mark(at)
+		_marker = mark(at + Vector2(0, -18))
 	_talk = add_interactable(at, "Talk", _azuur, 44)
 	$Gate1.body_entered.connect(_gate.bind(1))
 	$Gate2.body_entered.connect(_gate.bind(2))

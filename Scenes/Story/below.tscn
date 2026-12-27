@@ -608,18 +608,18 @@ color = Color(0.74, 0.62, 0.64, 1)
 
 [node name="Nest" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(480, 340)
+position = Vector2(480, 324)
 texture = ExtResource("4")
 centered = false
-offset = Vector2(-90, -96)
+offset = Vector2(-90, -80)
 z_index = -5
 
 [node name="Egg" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(480, 318)
+position = Vector2(480, 302)
 texture = ExtResource("5")
 centered = false
-offset = Vector2(-48, -108)
+offset = Vector2(-48, -92)
 
 [node name="EggBody" type="StaticBody2D" parent="."]
 position = Vector2(480, 300)

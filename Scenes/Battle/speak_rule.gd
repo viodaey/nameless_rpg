@@ -5,13 +5,13 @@ class_name SpeakRule
 
 ## clue: [button, what you say, what he does]
 const TRUE := {
-	"bell": ["About the bell", "\"The bell never rang. That was not your job. It was somebody else's.\"", "Murr stops. \"...It had a crack in it. I heard them say so. All winter.\""],
-	"shoe": ["About the shoe", "\"You went back. After they shot you, you went back to look for them.\"", "Murr looks at the little shoe. \"I was too slow. I had an arrow in me.\""],
-	"tally": ["About the marks", "\"Fifty-seven. You counted everyone who lived there. You still do.\"", "\"Fifty-seven,\" says Murr. \"Fifty-five got out. I check it every night, and it's always fifty-five.\""],
+	"bell": ["About the bell", "\"The bell never rang. That wasn't your job.\"", "Murr stops. \"...It had a crack in it. I heard them say so. All winter.\""],
+	"shoe": ["About the shoe", "\"You went back for them, with an arrow in you.\"", "Murr looks at the little shoe. \"I was too slow,\" he says."],
+	"tally": ["About the marks", "\"Fifty-seven people lived there. You still count them.\"", "\"Fifty-seven,\" says Murr. \"Fifty-five got out. I check it every night, and it's always fifty-five.\""],
 }
 const WRONG := [
-	["\"I've come to finish it\"", "\"Yes,\" says Murr. \"That's usually why people come.\""],
-	["\"You should have shared\"", "\"I KNOW THAT,\" roars Murr, and the cave shakes."],
+	["\"I'm here to fight\"", "\"Yes,\" says Murr. \"That's usually why people come.\""],
+	["\"You're to blame\"", "\"I KNOW THAT,\" roars Murr, and the cave shakes."],
 ]
 const NEEDED := 3
 
@@ -22,7 +22,7 @@ var _hits := 0
 
 
 func begin() -> void:
-	battle.say("The big red demon stands up. He doesn't look angry. He looks tired.")
+	battle.say("The big red demon gets up. He doesn't look angry. He looks tired.")
 	_tell()
 
 func _tell() -> void:
@@ -77,7 +77,7 @@ func _angrier(by: float) -> void:
 func takes_hit(by: Combatant, _target: Combatant, _damage: int) -> bool:
 	if not by.is_foe:
 		_hits += 1
-		_angrier(1.05)
+		_angrier(1.08)
 		if _hits in [1, 4, 8]:
 			battle.say("\"%s\"" % {1: "Of course", 4: "Go on, then", 8: "I would have moved, if you had asked"}[_hits])
 	return false

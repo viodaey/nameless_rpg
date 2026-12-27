@@ -9,6 +9,7 @@ var hero := AnimatedSprite2D.new()
 var figure := AnimatedSprite2D.new()
 var _all := Node2D.new()
 var _oar := Sprite2D.new()
+var light := PointLight2D.new()
 var _time := 0.0
 
 
@@ -31,7 +32,6 @@ func _ready() -> void:
 	lantern.position = Vector2(29, -16)
 	for s in [figure, hero, boat, _oar, lantern]:
 		_all.add_child(s)
-	var light := PointLight2D.new()
 	light.texture = load("res://textures/story/light.png")
 	light.texture_scale = 3.2
 	light.color = Color("ffc880")

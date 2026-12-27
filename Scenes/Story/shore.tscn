@@ -631,10 +631,10 @@ shape = SubResource("s84")
 
 [node name="Boat" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(318, 1010)
+position = Vector2(318, 994)
 texture = ExtResource("6")
 centered = false
-offset = Vector2(-32, -26)
+offset = Vector2(-32, -10)
 
 [node name="BoatSpot" type="Marker2D" parent="."]
 position = Vector2(352, 1004)

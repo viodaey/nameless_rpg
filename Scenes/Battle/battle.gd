@@ -124,6 +124,8 @@ func _place() -> void:
 		_row_of[party[i]] = row
 		if not party[i].alive():
 			party[i].unit.faint()
+	if party.size() > 4:
+		rows.add_theme_constant_override("separation", -3)
 	var spots: Array = FOE_SPOTS[foes.size()]
 	for i in foes.size():
 		_add_unit(foes[i], spots[i])

@@ -122,14 +122,15 @@ def shoe():
 
 
 def tally():
-    im, d = new(58, 26)
-    for i in range(5):
-        for r in range(2):
-            x, y = 2 + i * 11, 2 + r * 12
-            for k in range(4):
-                d.line([(x + k * 2, y), (x + k * 2, y + 7)], fill=c("e6dccb"))
+    """Fifty-seven marks: eleven times five, and the two with a circle"""
+    im, d = new(70, 26)
+    for n in range(12):
+        x, y = 2 + n % 6 * 11, 2 + n // 6 * 12
+        for k in range(4 if n < 11 else 2):
+            d.line([(x + k * 2, y), (x + k * 2, y + 7)], fill=c("e6dccb"))
+        if n < 11:
             d.line([(x - 1, y + 6), (x + 7, y + 1)], fill=c("e6dccb"))
-    d.ellipse([44, 12, 57, 25], outline=c("a63a2c"))
+    d.ellipse([54, 11, 64, 24], outline=c("a63a2c"))
     return im
 
 
