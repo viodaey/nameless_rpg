@@ -826,8 +826,8 @@ func shoot_halls() -> void:
 	await snap("halls_1gate")
 	map.player_body.position = Vector2(480, 380)
 	await sec(0.5)
-	map.light_bowl(1)
-	map.light_bowl(2)
+	map._light_bowl(1)
+	map._light_bowl(2)
 	await sec(3.2)
 	await snap("halls_2door")
 	await sec(5)
@@ -848,7 +848,7 @@ func shoot_halls() -> void:
 	map = await go(MAPS["bells"], Vector2(640, 380))
 	await sec(3)
 	await snap("halls_5bells")
-	map.light_bowl(3)
+	map._light_bowl(3)
 	await sec(4.6)
 	await snap("halls_6warden")
 	map = null
@@ -873,9 +873,6 @@ func shoot_halls() -> void:
 	await snap("halls_9eyes")
 	await sec(4)
 	await snap("halls_10murr")
-	for i in 200:
-		if sceneManager.in_battle() and not sceneManager.busy:
-			break
-		await press("interact")
-	await sec(7)
-	await snap("halls_11fight")
+	await talk_out()
+	sceneManager.start_battle({"enemies": ["murr"], "lvl": Areas.STORY["murr"], "rule": map._rule()})
+	await battle_shot("halls_11fight")
