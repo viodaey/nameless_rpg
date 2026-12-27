@@ -169,8 +169,7 @@ func _thanks() -> void:
 # --- people and things -------------------------------------------------------
 
 func _rest() -> void:
-	player.full_heal()
-	player.save_game()
+	player.rest()
 	await dialog.say("", "You rest by the fire. Everyone is fully healed, and the game is saved.", "green")
 
 func _signpost(text: String) -> void:
@@ -260,7 +259,7 @@ func _dig() -> void:
 	await dialog.say("", "One stone, two hollows. There are no names on it, only a very small painted boat.")
 	await dialog.say("", "You start to dig. Somebody else starts to dig too, from below.", "red")
 	player.flags["digging"] = true
-	sceneManager.start_battle({"enemies": ["skellywarrior_evo1", "skellywarrior_evo1"], "lvl": clampi(player.lvl - 2, 8, 20)})
+	sceneManager.start_battle({"enemies": ["skellywarrior_evo1", "skellywarrior_evo1"], "lvl": clampi(player.lvl - 2, 8, 20), "catch": false})
 
 func _dug() -> void:
 	player_body.frozen = true

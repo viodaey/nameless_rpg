@@ -39,6 +39,8 @@ var captured: Array[Combatant] = []
 var defeated: Array[Combatant] = []
 var result := ""
 var can_escape := true
+## Nobody can be caught in most fights that belong to the story
+var can_catch := true
 var escape_attempts := 0
 ## Changes how this one fight works, see battle_rule.gd
 var rule: BattleRule
@@ -67,6 +69,7 @@ func _ready() -> void:
 	if map:
 		$Background.texture = map.battle_bg
 	can_escape = setup.get("can_escape", true)
+	can_catch = setup.get("catch", can_escape)
 	_create_party(setup)
 	_create_foes(setup, map)
 	_place()
@@ -238,7 +241,8 @@ func _take_turn(c: Combatant) -> void:
 		await perform(c, action)
 	c.end_turn()
 	_refresh(c)
-	if rule and result == "":
+	# somebody who couldn't move didn't do anything
+	if rule and result == "" and skip == "":
 		await rule.after_turn(c)
 
 ## action: {"type": "attack"|"ability"|"item"|"escape", "ability", "item", "targets"}
@@ -478,7 +482,7 @@ func _item_option(s: invSlot) -> Dictionary:
 
 func item_targets(it: item) -> Array[Combatant]:
 	if it.effects.has("Capture"):
-		return living(foes).filter(func(f): return f.species.catch_rate > 0)
+		return living(foes).filter(func(f): return can_catch and f.species.catch_rate > 0)
 	if it.effects.has("Revive"):
 		return party.filter(func(p): return not p.alive())
 	return living(party)
@@ -668,6 +672,7 @@ func _finish() -> void:
 		if not instant:
 			AudioPlayer.play_music_level("victory")
 		lines = _rewards()
+	if not quiet:
 		# the hero always gets up again; monsters need a herb, or some rest
 		player.health = maxi(player.health, maxi(1, player.max_health / 10))
 	if result != "escaped" and not instant and not quiet:

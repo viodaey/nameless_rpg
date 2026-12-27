@@ -27,6 +27,7 @@ func _ready() -> void:
 		player_body.position = arrive_at
 	player_body.get_node("Camera2D").reset_smoothing()
 	_enter()
+	player.autosave_soon()
 	await get_tree().physics_frame
 	_unstick()
 

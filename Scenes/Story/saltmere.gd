@@ -33,6 +33,8 @@ var _maud_mark: Label
 
 func _setup() -> void:
 	quests.advance("hearths", 1)
+	if range(3).all(func(i): return player.flags.get("hearth_%d" % i, false)):
+		quests.advance("hearths", 2)
 	_ruin_light = $Light.color
 	$ThenGround.modulate.a = 0
 	$Then.modulate.a = 0
@@ -418,7 +420,7 @@ func _home() -> void:
 
 ## Once, as soon as Roy's skull is with you
 func _roy_knows() -> bool:
-	if quests.stage("bones") == 0 or player.flags.get("roy_home", false):
+	if quests.stage("bones") < 2 or player.flags.get("roy_home", false):
 		return false
 	player.flags["roy_home"] = true
 	await narrate(["That's our door.", "I was out fishing. I saw it burn from the water, and I counted all of them as dead. Every one. I never even asked.",

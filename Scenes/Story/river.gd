@@ -328,8 +328,9 @@ func _hands() -> void:
 
 func after_battle(result: String) -> void:
 	super(result)
-	if result == "won" and player.flags.get("bones_wrong", false):
-		player.flags.erase("bones_wrong")
+	var wrong: bool = player.flags.get("bones_wrong", false)
+	player.flags.erase("bones_wrong")
+	if result == "won" and wrong:
 		freeze()
 		await arrived()
 		await narrate(["That was somebody from her side of the family. Try again?"], SKULL)

@@ -104,10 +104,13 @@ func end_battle(result: String) -> void:
 		held_npc.queue_free()
 	held_npc = null
 	current_scene.after_battle(result)
+	if result == "won":
+		player.autosave_soon()
 	if result == "lost" and not battle_setup.get("no_defeat", false):
 		player.full_heal()
 		busy = false
-		goto_scene(player.START_SCENE)
+		var camp := player.camp()
+		goto_scene(camp[0], camp[1])
 		return
 	await fade(0.0)
 	busy = false

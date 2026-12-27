@@ -1,7 +1,7 @@
 extends Node
 ## Run with:  godot --headless --path . res://tests/tests.tscn
 ## or only some parts, which can run side by side:  ... tests.tscn -- maps save
-## (parts: formulas species inventory statuses capture maps walking redrawn spawning save story rescue input ride storm murr bones versions song lute chapters crystal hearths hearthfights morning bedtime order orchard toll minutes areafights,
+## (parts: formulas species inventory statuses capture maps walking redrawn spawning save story rescue input ride storm murr bones versions song lute chapters crystal title surprise hearths hearthfights morning bedtime order orchard toll minutes areafights,
 ##  balance, or one row of it such as balance:Forest)
 ## Exit code is the number of failed checks.
 
@@ -26,14 +26,11 @@ const MAP_EXITS := ["H1Entranceback", "H1Exitback"]
 
 var failed := 0
 var passed := 0
-var _hero_start := {}
 
 
 func _ready() -> void:
 	player.save_path = "user://test_save_%d.json" % OS.get_process_id()
 	dialog.auto = true
-	for k in player.SAVED:
-		_hero_start[k] = player.get(k)
 	# this node has to survive the scene changes
 	reparent.call_deferred(get_tree().root)
 	await get_tree().process_frame
@@ -45,7 +42,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areafights"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "surprise", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areafights"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if ":" in p:
@@ -54,7 +51,9 @@ func _ready() -> void:
 			await call("test_" + p)
 		print("%s done in %.1f s" % [p, (Time.get_ticks_msec() - t) / 1000.0])
 	print("\n%d checks passed, %d failed" % [passed, failed])
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(player.save_path))
+	for f in DirAccess.get_files_at("user://"):
+		if f.begins_with(player.save_path.get_file().get_basename()):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("user://" + f))
 	get_tree().quit(failed)
 
 func check(ok: bool, what: String) -> void:
@@ -65,14 +64,7 @@ func check(ok: bool, what: String) -> void:
 		print("FAILED: ", what)
 
 func new_game(level := 1) -> void:
-	for k in _hero_start:
-		player.set(k, _hero_start[k])
-	inv.reset()
-	player.flags = {}
-	player.forget_all()
-	player.engagement = 0
-	for k in player.scene_progression:
-		player.scene_progression[k] = 0
+	player.new_game()
 	while player.lvl < level:
 		player.gain_xp(calc.xp_needed(player.lvl))
 	player.full_heal()
@@ -340,7 +332,7 @@ func test_redrawn() -> void:
 			map.player_body.position = start + Vector2(-20 if m == "Forest2" else 40, 0)
 			player.save_game()
 			var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(player.save_path))
-			check(int(d["version"]) == 3, "saves have the new version")
+			check(int(d["version"]) == player.SAVE_VERSION, "saves have the new version")
 			d["version"] = version
 			var f := FileAccess.open(player.save_path, FileAccess.WRITE)
 			f.store_string(JSON.stringify(d))
@@ -1081,7 +1073,7 @@ func test_hearths() -> void:
 		after_storm_and_murr(10)
 		player.flags["murr_dead"] = dead
 		if dead:
-			player.flags["q_bones"] = 1
+			player.flags["q_bones"] = 2
 		var map := await go(MAPS["saltmere"])
 		check(await until(func(): return not map.player_body.frozen), "you can walk around in Saltmere")
 		check(quests.stage("hearths") == 1 and map.fires.size() == 3, "three hearths burn")
@@ -1126,7 +1118,7 @@ func test_hearths() -> void:
 		check(quests.done("hearths"), "the shoe is home")
 		check(player.flags.get("roy_home", false) == dead, "Roy only hears about it when he is there")
 		if not dead:
-			player.flags["q_bones"] = 1
+			player.flags["q_bones"] = 2
 			await map._doorpost()
 			check(player.flags.get("roy_home", false), "or later")
 			map = await go(MAPS["den"])
@@ -1222,3 +1214,117 @@ func test_lute() -> void:
 	check(await until(func(): return got.size() == 1) and got[0] >= 0, "and chosen with E (%s)" % [got])
 	dialog.auto = true
 	Engine.time_scale = 5
+
+## The first screen, the automatic save, and waking up at the campfire where you rested
+func test_title() -> void:
+	new_game(1)
+	dialog.auto = false
+	sceneManager.goto_scene("res://Scenes/Title/title.tscn")
+	await until(func(): return not sceneManager.busy and sceneManager.current_scene is Control)
+	var title = sceneManager.current_scene
+	check(title.buttons.get_child(0).text == "New game", "without a save there is nothing to continue")
+	check(not MainMenu.root.visible, "no pause menu here")
+	await tap("interact")
+	check(await until(on_map.bind("overworld")), "a new game starts")
+	check(await until(func(): return dialog.is_open), "with an explanation")
+	check(not player.has_save(), "nothing is saved in the middle of a scene")
+	for i in 60:
+		await tap("interact")
+		if not dialog.is_open:
+			break
+	dialog.auto = true
+	check(await until(func(): return player.has_save()), "after that the game saves itself")
+	check(player.saves()[0]["path"] == player.auto_path(), "next to your own save")
+	# the arrow keys walk
+	var before: Vector2 = sceneManager.map().player_body.position
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_LEFT
+	e.pressed = true
+	Input.parse_input_event(e)
+	for i in 10:
+		await get_tree().physics_frame
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	check(sceneManager.map().player_body.position.x < before.x - 2, "the arrow keys walk")
+	# your own save, then further on, and back to the title
+	player.scene_progression["overworld"] = 4
+	var map := await go(MAPS["Deadland"])
+	await until(func(): return not map.player_body.frozen and not sceneManager.busy)
+	map.player_body.disabled_spawn = true
+	map.player_body.position = map.get_node("Fire").position + Vector2(0, 26)
+	await map._rest()
+	var camp := map.player_body.position
+	check(player.saves()[0]["path"] == player.save_path, "resting saves the game")
+	map = await go(MAPS["overworld"], Vector2(900, 500))
+	map.player_body.disabled_spawn = true
+	check(await until(func(): return player.saves()[0]["path"] == player.auto_path()), "and arriving somewhere saves next to it")
+	map.player_body.frozen = true
+	check(not player.save_game() and not player.can_save(), "no saving during a scene")
+	await tap("ui_cancel")
+	check(not MainMenu.root.visible, "and no menu")
+	map.player_body.frozen = false
+	sceneManager.goto_scene("res://Scenes/Title/title.tscn")
+	await until(func(): return not sceneManager.busy and sceneManager.current_scene is Control)
+	title = sceneManager.current_scene
+	check(title.buttons.get_child(0).text == "Continue" and title.buttons.get_child_count() == 5, "now you can continue")
+	title.show_settings()
+	check(title.buttons.get_child_count() == 1 + settings.values.size(), "there are settings")
+	title.show_main()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await tap("interact")
+	check(await until(on_map.bind("overworld")), "and it goes on where you were")
+	map = sceneManager.map()
+	check(map.player_body.position.distance_to(Vector2(900, 500)) < 8 and player.camp()[0] == MAPS["Deadland"], "in the same spot")
+	map.player_body.disabled_spawn = true
+	sceneManager.start_battle({"enemies": ["old_orchard"], "lvl": 30})
+	await real_fight()
+	check(await until(on_map.bind("Deadland")), "after losing you wake up where you rested")
+	check(sceneManager.map().player_body.position.distance_to(camp) < 8 and player.health == player.max_health, "next to that fire, healed")
+	# running away with nothing left
+	new_game(5)
+	player.health = 1
+	inv.add_monster(monSlot.create(Enemy.by_id("golem"), 5))
+	var b := await fight({"enemies": ["wolfearth_evo1"], "lvl": 1}, func(_c, x):
+		x.party[0].hp = 0
+		x.result = "escaped"
+		return {"type": "attack", "targets": [x.foes[0]]})
+	check(player.health > 0, "the hero gets up again after running away")
+	b.free()
+	# messages wait for each other, also while the menu is open
+	get_tree().paused = true
+	dialog.toast("one")
+	dialog.toast("two")
+	check(dialog.toast_label.text == "one", "one message at a time")
+	for i in 400:
+		await get_tree().create_timer(0.05).timeout
+		if dialog.toast_label.text == "two" and dialog._toasts.is_empty():
+			break
+	check(dialog.toast_label.text == "two" and dialog.toast_label.modulate.a < 0.1, "and the last one goes away in a paused game")
+	get_tree().paused = false
+
+## Walking into a monster that hasn't seen you
+func test_surprise() -> void:
+	new_game(8)
+	player.scene_progression["overworld"] = 4
+	var map := await go(MAPS["overworld"], Vector2(900, 500))
+	map.player_body.disabled_spawn = true
+	for way in ["behind", "ahead"]:
+		map.player_body.position = Vector2(900, 500)
+		var wolf = load("res://Global/globalNPC.tscn").instantiate()
+		wolf.enemy = Enemy.by_id("wolffire_evo1")
+		wolf.position = map.player_body.position + Vector2(60, 0)
+		map.add_child(wolf)
+		wolf._animated_sprite.flip_h = way == "behind"
+		wolf._time = 100
+		map.player_body.grace(0)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		check((wolf.state != 0) == (way == "ahead"), "a wolf sees you when you are %s" % way)
+		if way == "behind":
+			wolf.initiate_battle()
+			check(player.engagement == 1, "and can be surprised from behind")
+			await real_fight()
+		else:
+			check(await until(func(): return wolf.state == 2 or sceneManager.in_battle(), 200), "then it comes")

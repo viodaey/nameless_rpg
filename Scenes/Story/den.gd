@@ -9,6 +9,10 @@ var murr: AnimatedSprite2D
 func _setup() -> void:
 	quests.advance("murr", 2)
 	player.flags["met_murr"] = true
+	# a save from the middle of the end
+	if player.flags.get("murr_dead", false) and not quests.done("murr"):
+		quests.finish("murr")
+		quests.advance("hearths", 1)
 	$Exit.body_entered.connect(func(body):
 		if body == player_body and not sceneManager.busy and not dialog.is_open:
 			sceneManager.goto_scene(RIVER))

@@ -25,6 +25,8 @@ var is_open := false
 var auto := false
 var _typing: Tween
 var _picture: Control
+var _toasts: Array[String] = []
+var _toasting := false
 
 signal _advance
 signal _picked(index: int)
@@ -46,7 +48,7 @@ func say(who: String, text: String, color := "black") -> void:
 func caption(who: String, text: String, seconds: float, color := "black") -> void:
 	await _show(who, text, color)
 	if not auto:
-		var t := get_tree().create_timer(maxf(0.1, seconds - text.length() * 0.025))
+		var t := get_tree().create_timer(maxf(0.1, seconds - text.length() * settings.letter_time()))
 		var over := [false]
 		var stop := func(): over[0] = true
 		t.timeout.connect(stop, CONNECT_ONE_SHOT)
@@ -136,11 +138,22 @@ func ask(who: String, text: String, suggestion: String, color := "black") -> Str
 	return answer if answer != "" else suggestion
 
 func toast(text: String) -> void:
-	toast_label.text = text
-	var t := create_tween()
-	t.tween_property(toast_label, "modulate:a", 1.0, 0.15)
-	t.tween_interval(1.6)
-	t.tween_property(toast_label, "modulate:a", 0.0, 0.4)
+	if text in _toasts:
+		return
+	_toasts.append(text)
+	if _toasting:
+		return
+	_toasting = true
+	while not _toasts.is_empty():
+		toast_label.text = _toasts[0]
+		# the menu pauses the game, but not this
+		var t := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		t.tween_property(toast_label, "modulate:a", 1.0, 0.15)
+		t.tween_interval(1.6)
+		t.tween_property(toast_label, "modulate:a", 0.0, 0.25)
+		await t.finished
+		_toasts.pop_front()
+	_toasting = false
 
 func _show(who: String, text: String, color: String) -> void:
 	is_open = true
@@ -154,7 +167,7 @@ func _show(who: String, text: String, color: String) -> void:
 	box.show()
 	text_label.visible_ratio = 0
 	_typing = create_tween()
-	_typing.tween_property(text_label, "visible_ratio", 1.0, text.length() * 0.025)
+	_typing.tween_property(text_label, "visible_ratio", 1.0, text.length() * settings.letter_time())
 	if not auto:
 		await _typing.finished
 	text_label.visible_ratio = 1

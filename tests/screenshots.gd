@@ -8,8 +8,6 @@ var dir := ""
 
 func _ready() -> void:
 	player.save_path = "user://test_save_%d.json" % OS.get_process_id()
-	for k in player.SAVED:
-		_hero_start[k] = player.get(k)
 	reparent.call_deferred(get_tree().root)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -611,3 +609,19 @@ func shoot_areas() -> void:
 	var map := await go(MAPS["Deadland"], Vector2(480, 380))
 	await whole("areas_2bloom")
 	await snap("areas_2tree")
+
+func shoot_title() -> void:
+	new_game(14)
+	player.scene_progression["overworld"] = 4
+	sceneManager.goto_scene("res://Scenes/Title/title.tscn")
+	await sec(1.5)
+	await snap("title_new")
+	party_of(["wolffire_evo2", "PixieWater", "golem"], 14)
+	await go(MAPS["Forest2"])
+	await until(func(): return player.has_save())
+	sceneManager.goto_scene("res://Scenes/Title/title.tscn")
+	await sec(1.5)
+	await snap("title_continue")
+	sceneManager.current_scene.show_settings()
+	await sec(0.3)
+	await snap("title_settings")

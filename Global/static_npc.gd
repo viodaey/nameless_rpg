@@ -12,6 +12,8 @@ extends CharacterBody2D
 @onready var _player_body: CharacterBody2D = _map.get_node("Player")
 
 enum State { IDLE, WAKING, CHASING }
+## How long it looks up before it comes for you. Whoever walks into it now surprises it
+const LOOK_UP := 0.45
 var state := State.IDLE
 var started := false
 
@@ -25,13 +27,17 @@ func _physics_process(delta: float) -> void:
 	var to_player := _player_body.position - position
 	match state:
 		State.IDLE:
-			if to_player.length() < detection_range and not _player_body.is_safe() and not _calm():
+			if to_player.length() < sight(to_player) and not _player_body.is_safe() and not _calm():
 				if _animated_sprite.sprite_frames.has_animation("initiate"):
 					state = State.WAKING
 					_animated_sprite.play("initiate")
 					get_tree().create_timer(3.0, false).timeout.connect(_wake)
 				else:
-					_wake()
+					state = State.WAKING
+					velocity = Vector2.ZERO
+					_animated_sprite.play("idle")
+					_exclaim()
+					get_tree().create_timer(LOOK_UP, false).timeout.connect(_wake)
 			else:
 				_idle(delta)
 		State.CHASING:
@@ -46,9 +52,31 @@ func _physics_process(delta: float) -> void:
 			_animated_sprite.flip_h = velocity.x > 0
 			_move(delta)
 
+## Nobody has eyes in the back of their head
+func sight(to_player: Vector2) -> float:
+	var ahead := 1.0 if _animated_sprite.flip_h else -1.0
+	return detection_range * (0.45 if to_player.x * ahead < -8 else 1.0)
+
+func _exclaim() -> void:
+	var l := Label.new()
+	l.text = "!"
+	l.top_level = true
+	l.scale = Vector2(0.5, 0.5)
+	l.z_index = 60
+	l.add_theme_font_size_override("font_size", 36)
+	l.add_theme_color_override("font_color", Color("ff8a6b"))
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08))
+	l.add_theme_constant_override("outline_size", 10)
+	add_child(l)
+	l.global_position = global_position + Vector2(-4, -52)
+	var t := l.create_tween()
+	t.tween_property(l, "global_position:y", l.global_position.y - 8, 0.15)
+	t.tween_interval(0.5)
+	t.tween_callback(l.queue_free)
+
 ## Once the song is right again, wolves leave you alone unless you walk into them
 func _calm() -> bool:
-	return quests.done("song") and enemy.id().begins_with("wolf")
+	return quests.stage("song") >= 4 and enemy.id().begins_with("wolf")
 
 func _wake() -> void:
 	if state == State.WAKING or state == State.IDLE:

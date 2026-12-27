@@ -183,8 +183,7 @@ func _tree() -> void:
 		await narrate(["The oldest tree in the orchard. The channel ends exactly at its roots. The ground is as dry as paper."])
 
 func _rest() -> void:
-	player.full_heal()
-	player.save_game()
+	player.rest()
 	await dialog.say("", "The orcs make room for you. Everyone is fully healed, and the game is saved.", "green")
 
 func _elder() -> void:

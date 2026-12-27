@@ -366,6 +366,7 @@ animations = [{
 }]
 
 [node name="Node2D" type="Node2D"]
+texture_filter = 1
 script = ExtResource("1_7mdbf")
 min_lvl = 12
 max_lvl = 16

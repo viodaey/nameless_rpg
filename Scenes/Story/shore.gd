@@ -265,6 +265,7 @@ func _on_top() -> void:
 		await dialog.say("", "Pip, the little Elecwolf, joined you!", "green")
 	await narrate(["And here are the charts. Look. The whole sky turns around one star that stands still. It used to be this one, in the Dragon. In the year of the war it let go, and that is when the thing under the mountain woke up.", "We knew the date. We knew what was down there. We held a vote on whether we should tell the people below. I voted no.", "The next star is almost in its place. What is tied down by then stays tied. What is loose stays loose. And I don't like the sound of those wolves."], WHO)
 	quests.finish("storm")
+	_minutes()
 	add_interactable($AzuurTop.position, "Talk", _azuur, 44)
 	release()
 

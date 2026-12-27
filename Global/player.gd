@@ -46,6 +46,12 @@ func learn(file: String) -> void:
 	if not file in flags.get("learned", []):
 		flags["learned"] = flags.get("learned", []) + [file]
 
+## The page about this monster in the book
+func meet(id: String) -> Dictionary:
+	if not book.has(id):
+		book[id] = {}
+	return book[id]
+
 func forget_all() -> void:
 	_abilities = _abilities.slice(0, 3)
 
@@ -82,48 +88,147 @@ func full_heal() -> void:
 	for m in inv.itemInventory.monsterlist:
 		m.full_heal()
 
+## Seconds of play
+var played := 0.0
+## Every kind of monster you have met: {"species id": {"caught": bool, "hit": bool}}
+var book := {}
+var _start := {}
+
+
+func _ready() -> void:
+	for k in SAVED:
+		_start[k] = get(k)
+
+func _process(delta: float) -> void:
+	if sceneManager.map() == null:
+		return
+	played += delta
+	if _autosave_wanted:
+		_calm_for = _calm_for + delta if can_save() else 0.0
+		if _calm_for > 0.6:
+			_autosave_wanted = false
+			save_game(auto_path())
+
+## Everything back to the first morning
+func new_game() -> void:
+	for k in _start:
+		set(k, _start[k])
+	inv.reset()
+	flags = {}
+	book = {}
+	played = 0.0
+	forget_all()
+	engagement = 0
+	keep_autosave = false
+	_autosave_wanted = false
+	for k in scene_progression:
+		scene_progression[k] = 0
+
+## At a campfire. This is also where you wake up after a lost fight
+func rest() -> void:
+	full_heal()
+	var map: MapScene = sceneManager.map()
+	flags["camp"] = [map.scene_file_path, map.player_body.position.x, map.player_body.position.y]
+	save_game()
+
+func camp() -> Array:
+	var c: Array = flags.get("camp", [START_SCENE, START_AT.x, START_AT.y])
+	return [c[0], Vector2(c[1], c[2])]
+
+
+# --- saving ------------------------------------------------------------------
+
 ## 2: new overworld, and the rescue of the hooded figure
 ## 3: redrawn deep forest and dead lands
-const SAVE_VERSION := 3
+## 4: names for monsters, the book, where you camped
+const SAVE_VERSION := 4
 const SAVED := ["_name", "max_health", "health", "damage", "armor", "lvl", "xp", "mp", "max_mp"]
+## Next to the first campfire
+const START_AT := Vector2(1396, 742)
 
-func save_game() -> bool:
+## After jumping to a chapter to test it, the automatic save is left alone
+var keep_autosave := false
+var _autosave_wanted := false
+var _calm_for := 0.0
+
+## The game saves itself next to your own save, as soon as nothing is going on
+func autosave_soon() -> void:
+	_autosave_wanted = not keep_autosave
+	_calm_for = 0.0
+
+func auto_path() -> String:
+	return save_path.get_basename() + "_auto.json"
+
+## Not in the middle of a fight or a scene: loading that could leave you stuck
+func can_save() -> bool:
 	var map = sceneManager.map()
-	if map == null:
+	return map != null and not sceneManager.in_battle() and not sceneManager.busy and not dialog.is_open \
+			and not map.player_body.frozen and not flags.has("ride_now") and not flags.has("arriving")
+
+func save_game(path := save_path) -> bool:
+	if not can_save():
 		return false
-	var d := {"version": SAVE_VERSION, "scene": map.scene_file_path}
-	var pos: Vector2 = map.get_node("Player").position
+	var map = sceneManager.map()
+	var d := {"version": SAVE_VERSION, "scene": map.scene_file_path, "saved_at": Time.get_unix_time_from_system(), "played": played}
+	var pos: Vector2 = map.player_body.position
 	d["pos"] = [pos.x, pos.y]
 	for k in SAVED:
 		d[k] = get(k)
 	d["scene_progression"] = scene_progression
 	d["flags"] = flags
+	d["book"] = book
 	d["inventory"] = inv.to_dict()
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	# first next to it: if the game stops halfway, the old save is still there
+	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(d, "\t"))
-	return true
+	f.close()
+	if FileAccess.file_exists(path):
+		DirAccess.rename_absolute(path, path + ".bak")
+	return DirAccess.rename_absolute(path + ".new", path) == OK
+
+## The saves there are, newest first: [{"path", "data"}]
+func saves() -> Array:
+	var list := []
+	for p in [save_path, auto_path()]:
+		var d = read_save(p)
+		if d.is_empty():
+			d = read_save(p + ".bak")
+		if not d.is_empty():
+			list.append({"path": p, "data": d, "at": float(d.get("saved_at", 0))})
+	list.sort_custom(func(a, b): return a["at"] > b["at"])
+	return list
+
+func read_save(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return d if d is Dictionary and d.has("scene") and ResourceLoader.exists(d["scene"]) else {}
 
 func has_save() -> bool:
-	return FileAccess.file_exists(save_path)
+	return not saves().is_empty()
 
-func load_game() -> bool:
-	if not has_save():
+func load_game(path := save_path) -> bool:
+	var d := read_save(path)
+	if d.is_empty():
+		d = read_save(path + ".bak")
+	if d.is_empty() or sceneManager.busy:
 		return false
-	var d = JSON.parse_string(FileAccess.get_file_as_string(save_path))
-	if not d is Dictionary or not d.has("scene") or not ResourceLoader.exists(d["scene"]):
-		return false
+	new_game()
 	for k in SAVED:
 		if d.has(k):
 			set(k, d[k])
 	for k in d["scene_progression"]:
 		scene_progression[k] = int(d["scene_progression"][k])
 	flags = d["flags"]
-	forget_all()
+	played = float(d.get("played", 0))
+	book = d.get("book", {})
 	for file in flags.get("learned", []):
 		learn(file)
 	inv.from_dict(d["inventory"])
+	for m in inv.itemInventory.monsterlist:
+		meet(m.species.id())["caught"] = true
 	var pos := Vector2(d["pos"][0], d["pos"][1])
 	if int(d.get("version", 1)) < 2:
 		# whoever already met the hooded figure has done the rescue

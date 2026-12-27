@@ -19,6 +19,7 @@ func _ready() -> void:
 	main.get_node("Monsters").pressed.connect(_open.bind(show_monsters))
 	main.get_node("Journal").pressed.connect(_open.bind(show_journal))
 	main.get_node("Save").pressed.connect(_save)
+	main.get_node("Settings").pressed.connect(_open.bind(show_settings))
 	main.get_node("Load").pressed.connect(_open.bind(_ask_load))
 	main.get_node("Quit").pressed.connect(_open.bind(_ask_quit))
 
@@ -38,7 +39,7 @@ func _input(event: InputEvent) -> void:
 			_last_button.grab_focus()
 		else:
 			close()
-	elif not (sceneManager.in_battle() or sceneManager.busy or dialog.is_open) and sceneManager.map():
+	elif not (sceneManager.in_battle() or sceneManager.busy or dialog.is_open) and sceneManager.map() and not sceneManager.map().player_body.frozen:
 		get_viewport().set_input_as_handled()
 		open()
 
@@ -246,12 +247,31 @@ func _save() -> void:
 	main.get_node("Load").disabled = not player.has_save()
 
 func _ask_load() -> void:
-	_confirm("Load your last save?", "Everything since then is lost.",
-		func():
+	_clear("Load", "Everything since then is lost.")
+	page.add_child(_button("Back", _back_to_main))
+	for s in player.saves():
+		page.add_child(_button(save_text(s), func():
 			close()
-			if not player.load_game():
-				dialog.toast("That save can't be loaded"),
-		_back_to_main)
+			if not player.load_game(s["path"]):
+				dialog.toast("That save can't be loaded")))
+
+## Such as "Campfire: The dead lands, level 18, 3:20 played"
+static func save_text(s: Dictionary) -> String:
+	var d: Dictionary = s["data"]
+	var minutes := int(d.get("played", 0) / 60.0)
+	return "%s: %s, level %d, %d:%02d played" % ["Automatic" if s["path"] == player.auto_path() else "Your save",
+			quests.place(d["scene"]), int(d["lvl"]), minutes / 60, minutes % 60]
+
+func last_saved() -> String:
+	var all := player.saves()
+	if all.is_empty() or all[0]["at"] == 0:
+		return "a long time ago"
+	var minutes := int((Time.get_unix_time_from_system() - all[0]["at"]) / 60)
+	return "just now" if minutes < 1 else "a minute ago" if minutes == 1 else "%d minutes ago" % minutes if minutes < 120 else "%d hours ago" % (minutes / 60)
+
+func show_settings() -> void:
+	_clear("Settings", "Left and right change a setting.")
+	settings.add_rows(page)
 
 func _ask_quit() -> void:
-	_confirm("Quit the game?", "Anything you didn't save is lost.", func(): get_tree().quit(), _back_to_main)
+	_confirm("Quit the game?", "The game saves itself now and then. The last time was %s." % last_saved(), func(): get_tree().quit(), _back_to_main)

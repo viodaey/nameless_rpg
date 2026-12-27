@@ -89,6 +89,15 @@ const SCENES := {
 }
 
 
+const PLACES := {
+	"overworld": "The valley", "H1": "The house by the road", "Forest": "The pixies' forest", "Forest2": "The deep forest",
+	"cave_001": "The crypt", "cave_00b": "Roy's hall", "Deadland": "The dead lands", "river": "The painted river",
+	"shore": "The far shore", "den": "Murr's den", "crater": "The mountain, long ago", "below": "Below the world", "saltmere": "Saltmere",
+}
+
+func place(scene: String) -> String:
+	return PLACES.get(scene.get_file().get_basename(), "Somewhere")
+
 func stage(id: String) -> int:
 	return int(player.flags.get("q_" + id, 0))
 
@@ -106,6 +115,7 @@ func advance(id: String, to: int) -> void:
 	if to <= before:
 		return
 	player.flags["q_" + id] = to
+	player.autosave_soon()
 	if before == 0 and to != DONE:
 		dialog.toast("New in your journal: %s" % LIST[id]["title"])
 	elif to == DONE:
@@ -125,6 +135,7 @@ func heard(part: int) -> bool:
 
 ## For testing: puts the story at the start of a chapter
 func jump(c: Dictionary) -> void:
+	player.keep_autosave = true
 	for id in LIST:
 		player.flags.erase("q_" + id)
 	for f in ["murr_dead", "song_0", "song_1", "song_2", "relic", "chest_river", "wall_picture", "clue_bell", "clue_shoe",
