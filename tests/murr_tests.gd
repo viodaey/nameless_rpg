@@ -166,11 +166,12 @@ const MAY_NAME := {
 	"Global/quests.gd": ["His name is Murr", "Roy shot Murr during the song", "bell in Murr's den, and from", "seen it before, in Murr's den",
 		"Murr knocked, and Tilly", "\"Murr's den\"", "return \"Murr\"", "== \"Murr\"", "!= \"Murr\""],
 	"Scenes/Story/den.gd": ["const NAME", "Murr. That's my name"],
-	"Scenes/Story/river.gd": ["Murr. He looks younger"],
-	"Scenes/Story/below.gd": ["I'll hold the crack"],
-	"Scenes/Battle/sleep_rule.gd": ["holds the crack"],
+	"Scenes/Story/river.gd": ["Murr. He looks younger", " and Murr"],
+	"Scenes/Story/undertown.gd": ["I wouldn't think less of you"],
+	"Scenes/Story/below.gd": ["I'll hold the crack", '_people["murr"]', "I didn't feel like it"],
+	"Scenes/Battle/choir_rule.gd": ["holds the crack", "SINGERS"],
 	"Scenes/Battle/memory_rule.gd": ["forgive Murr either"],
-	"Scenes/Overworld/overworld_main.gd": ["the bell in Murr's den the second", "Murr had the middle"],
+	"Scenes/Overworld/overworld_main.gd": ["the bell in Murr's den the second", "Murr had the middle", "It's a small fire"],
 }
 
 func test_rumours() -> void:

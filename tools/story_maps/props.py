@@ -1197,3 +1197,92 @@ def halls():
     for i, (n, swept, gone) in enumerate(((6, -1, (1,)), (7, -1, ()), (6, 5, ()), (7, -1, (4,)), (6, -1, (0, 3)), (7, -1, (6,)))):
         out["seats%d" % i] = seats(n, f, swept, i + 1, gone)
     return out
+
+
+# --- the way down: the fallen sky city, and the burned chimneys ---------------------------------------------
+
+MARBLE = ("3b4560", "5a6684", "7f8eab", "a5b3ca", "c9d4e2", "eef3f7")
+
+
+def tower(h=150, w=46, lean=0, roof=True, seed=1):
+    """A tower of the sky people: pale stone, a blue pointed roof, gold edges. Fallen ones lean, or have lost their top"""
+    rng = np.random.default_rng(seed)
+    im, d = new(w + 20, h + 4)
+    d = ImageDraw.Draw(im)
+    x0, x1, top = 10, 10 + w, 50 if roof else 14
+    for x in range(x0, x1):
+        k = (x - x0) / w
+        i = 1 if k < .1 else 2 if k < .24 else 4 if k < .42 else 5 if k < .54 else 4 if k < .66 else 3 if k < .82 else 2
+        y0 = top if roof else top + int(rng.integers(0, 3)) + int(12 * abs(np.sin(k * 7 + seed)))
+        d.line([(x, y0), (x, h)], fill=c(MARBLE[i]))
+    for y in range(top + 14, h, 14):
+        d.line([(x0, y), (x1 - 1, y)], fill=c(MARBLE[2]))
+        for x in range(x0 + (y // 14 % 2) * 8, x1, 16):
+            d.line([(x, y), (x, min(h, y + 13))], fill=c(MARBLE[2]))
+    for y in (top + 20, top + 62):
+        if y + 24 < h:
+            d.rectangle([x0 + w // 2 - 5, y + 5, x0 + w // 2 + 5, y + 22], fill=c("141a2c"))
+            d.ellipse([x0 + w // 2 - 5, y, x0 + w // 2 + 5, y + 10], fill=c("141a2c"))
+    if roof:
+        d.polygon([(x0 - 6, top), (x0 + w // 2, 2), (x1 + 5, top)], fill=c("2f5f9c"))
+        d.polygon([(x0 + w // 2, 2), (x1 + 5, top), (x0 + w * 2 // 3, top)], fill=c("214673"))
+        d.polygon([(x0 + 4, top), (x0 + w // 2, 4), (x0 + 14, top)], fill=c("5a94cf"))
+        d.rectangle([x0 - 6, top, x1 + 5, top + 4], fill=c("d9a945"))
+        d.line([(x0 - 6, top + 4), (x1 + 5, top + 4)], fill=c("8a5f22"))
+    im = outline(im)
+    if lean:
+        im = im.rotate(lean, Image.NEAREST, expand=True)
+        im = im.crop(im.getbbox())
+    return im
+
+
+def wind_bell(ringing=False):
+    """A bent golden post with a bell on it"""
+    im, d = new(40, 62)
+    d = ImageDraw.Draw(im)
+    d.rectangle([7, 10, 10, 60], fill=c("8a5f22"))
+    d.line([(8, 10), (8, 60)], fill=c("d9a945"))
+    d.arc([7, 2, 31, 26], 180, 300, fill=c("d9a945"), width=3)
+    d.rectangle([3, 57, 14, 61], fill=c(MARBLE[2]))
+    d.line([(3, 57), (14, 57)], fill=c(MARBLE[4]))
+    s = 2 if ringing else 0
+    d.line([(25, 4), (25 + s, 12)], fill=c("8a5f22"))
+    b = ["5a6684", "7f8eab", "c9d4e2"] if not ringing else ["b07a26", "ecc25a", "fff3bf"]
+    d.polygon([(21 + s, 13), (29 + s, 13), (32 + s, 28), (18 + s, 28)], fill=c(b[1]))
+    d.line([(22 + s, 14), (20 + s, 27)], fill=c(b[2]), width=2)
+    d.line([(29 + s, 14), (31 + s, 27)], fill=c(b[0]), width=2)
+    d.rectangle([17 + s, 28, 33 + s, 30], fill=c(b[0]))
+    d.rectangle([24 - s, 31, 26 - s, 34], fill=c("d9a945"))
+    return outline(im)
+
+
+def chimney(h=110, w=26, seed=1):
+    """All that a burned town leaves behind"""
+    rng = np.random.default_rng(seed)
+    wide = w + 26
+    im, d = new(wide + 4, h + 4)
+    d = ImageDraw.Draw(im)
+    m = wide // 2 + 2
+    for y in range(4, h, 6):
+        hw = w // 2 + (10 if y > h - 38 else 0)
+        off = (y // 6 % 2) * 5
+        for x in range(m - hw - off, m + hw, 10):
+            q0, q1 = max(x, m - hw), min(x + 8, m + hw)
+            if q1 > q0:
+                col = ["4a4348", "5b5255", "6b605f", "3a3439"][int(rng.integers(0, 4))]
+                d.rectangle([q0, y, q1, y + 4], fill=c(col))
+                d.line([(q0, y), (q1, y)], fill=c("7d706c"))
+    d.rectangle([m - w // 2 - 3, 2, m + w // 2 + 3, 7], fill=c("7d706c"))
+    d.rectangle([m - 13, h - 22, m + 13, h], fill=c("0e0b0f"))
+    d.pieslice([m - 13, h - 34, m + 13, h - 10], 180, 360, fill=c("0e0b0f"))
+    d.arc([m - 15, h - 36, m + 15, h - 8], 180, 360, fill=c("9a8d82"), width=2)
+    return outline(im)
+
+
+def descent():
+    out = dict(sky_bell=wind_bell(), sky_bell_on=wind_bell(True), sky_tower0=tower(170, 50, 0, True, 1), sky_tower1=tower(120, 46, 0, False, 5),
+               sky_tower2=tower(150, 44, 74, True, 3), sky_tower3=tower(150, 48, -13, True, 7), sky_tower4=tower(74, 50, 0, False, 9))
+    for i in range(3):
+        out["chimney%d" % i] = chimney(104 + i * 16, 26, i + 1)
+        out["rubble_sky%d" % i] = rubble(2 + i * 3, 7, 52, MARBLE)
+    return out

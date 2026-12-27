@@ -809,9 +809,10 @@ def crater():
 
 
 def below():
-    W, H = 960, 720
+    W, H = 960, 1180
     cv = Canvas(W, H, 21)
-    f = np.minimum(cv.ellipse(480, 340, 330, 210), cv.rect(440, 420, 520, 800))
+    f = np.minimum(cv.ellipse(480, 340, 330, 210), cv.rect(440, 420, 520, H + 60))
+    f = np.minimum(f, cv.ellipse(480, 900, 230, 110))                      # where everybody waits
     open_ = cv.rough(f, 11, 40)
     face = np.zeros_like(open_)
     for i in range(1, 79):
@@ -831,7 +832,7 @@ def below():
         cv.fill(m & (k < -2.5), "ffe9a0")
         cv.fill(nd.binary_dilation(m, iterations=2) & ~m & open_, "6e1f22")
     s = Scene("below", "Scenes/Story/below.gd", W, H, music='"river"')
-    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/EggChamber_painted.png")
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/SplitEarth_painted.png")
     s.background(cv)
     s.solid(~open_)
     s.node("Dark", "CanvasModulate", color="Color(0.74, 0.62, 0.64, 1)")
@@ -839,13 +840,129 @@ def below():
     s.sprite("Egg", "story/egg.png", 480, 318)
     s.body("EggBody", 480, 300, 130, 40)
     s.light("EggLight", 480, 280, 380, "ff8a4a", 1.1)
+    s.sprite("Lamp", "story/lantern_post.png", 480, 876)
+    s.body("LampBody", 480, 872, 12, 8)
+    s.light("LampLight", 480, 850, 230, "ffd9a0", 1.0)
+    s.marker("Rest", 480, 884)
     s.marker("Sing", 480, 356)
-    s.marker("AzuurSpot", 352, 372)
-    s.marker("MurrSpot", 610, 360)
-    s.marker("RoySpot", 402, 412)
-    s.marker("JorisSpot", 566, 412)
-    s.area("Exit", 440, 700, 520, 716)
-    s.player(480, 640)
+    for n, x, y in (("AzuurSpot", 352, 372), ("MurrSpot", 610, 360), ("RoySpot", 402, 412), ("JorisSpot", 566, 412),
+                    ("AzuurWait", 400, 880), ("MurrWait", 590, 860), ("RoyWait", 440, 930), ("JorisWait", 540, 930)):
+        s.marker(n, x, y)
+    for i, (x, y) in enumerate(((320, 896), (356, 944), (632, 912), (596, 958), (270, 916))):
+        s.marker("Friend%d" % i, x, y)
+    for i, (x, y) in enumerate(((286, 420), (330, 456), (668, 420), (628, 460), (240, 396))):
+        s.marker("Stand%d" % i, x, y)
+    s.area("Exit", 440, H - 20, 520, H - 4)
+    s.player(480, H - 80)
+    s.write()
+    return cv
+
+
+def descent_things():
+    for k, v in P.descent().items():
+        v.save(os.path.join(TEX, k + ".png"), optimize=True)
+
+
+SKY = dict(CAVE, floor=ramp("7a879f 8996ac 98a5b9 a8b4c6"), floor_line="4a5672", face=ramp("151a2b 232b42 36415e 4f5d7d 7384a3 9fb0c9"),
+           rim="c9d4e2", top=ramp("0b0e18 0e1220"))
+
+
+def skyfall():
+    """What is left of the cities that were dropped on the fire. Four floors with a gap below each: the call pulls you down."""
+    descent_things()
+    W, H = 960, 1220
+    pal = SKY
+    cv = Canvas(W, H, 61)
+    floors = [(56, 176, 904, 290), (56, 420, 904, 540), (56, 670, 904, 794), (56, 924, 904, 1070)]
+    f = np.minimum.reduce([cv.rect(*r) for r in floors])
+    f = np.minimum(f, cv.rect(440, 1050, 520, H + 60))
+    open_ = cv.rough(f, 9, 34)
+    spans = [(770, 850, 280, 430), (110, 190, 530, 680), (440, 520, 784, 934)]
+    bridge = np.zeros_like(open_)
+    for x0, x1, y0, y1 in spans:
+        bridge |= (cv.xx > x0 + (cv.noise(8) - .5) * 9) & (cv.xx < x1 + (cv.noise(8) - .5) * 9) & (cv.yy > y0) & (cv.yy < y1)
+    pit = np.zeros_like(open_)
+    for (x0, _, x1, y1), below_ in zip(floors, floors[1:]):
+        pit |= (cv.rough(cv.rect(x0 - 10, y1 - 30, x1 + 10, below_[1] + 24), 9, 34)) & ~open_
+    pit &= ~bridge
+    wall = (cv.yy < 176) & ~open_
+    rock = ~open_ & ~pit & ~bridge & ~wall
+    cv.masonry(wall, pal, 44, 20)
+    cv.slabs(open_ | bridge, pal, 52, 34, .7)
+    cv.tops(rock, pal)
+    cv.coping(rock, open_, pal)
+    cv.dim(open_ & (cv.yy < 188), .7)
+    cv.chasm(pit, pal, 46, False)
+    for x in (300, 470, 640):
+        cv.glow(x, 200, 70, 170, "d8e6ff", .22, 5, open_ | wall | bridge)
+    # towers that lie in the gaps
+    for k, x, y in ((2, 300, 338), (3, 560, 300), (2, 520, 590), (1, 300, 800), (3, 660, 770)):
+        im = P.descent()["sky_tower%d" % k]
+        a = np.array(im); a[..., :3] = (a[..., :3] * .5).astype(np.uint8)
+        x0, y0 = x, y
+        h, w = a.shape[:2]
+        sub = pit[y0:y0 + h, x0:x0 + w]
+        a[:sub.shape[0], :sub.shape[1], 3] = np.where(sub, a[:sub.shape[0], :sub.shape[1], 3], 0)
+        cv.paste(Image.fromarray(a[:sub.shape[0], :sub.shape[1]]), x0, y0)
+    s = Hall("skyfall", W, H, (.62, .66, .84), '"deadland"')
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/FallenCity_painted.png")
+    s.dress(cv, ~open_ & ~bridge)
+    Image.fromarray((pit * 255).astype(np.uint8)).resize((W // 4, H // 4), Image.NEAREST).save(os.path.join(TEX, "skyfall_pit.png"), optimize=True)
+    for i, (x, y) in enumerate(((210, 222), (720, 222), (480, 466), (190, 466), (800, 716), (480, 972))):
+        s.marker("Bell%d" % i, x, y)
+    for k, x, y in ((0, 330, 204), (1, 560, 206), (0, 860, 206), (1, 640, 446), (4, 330, 450), (0, 330, 700), (4, 620, 700), (0, 690, 962), (1, 300, 960), (4, 850, 960)):
+        s.thing("sky_tower%d" % k, x, y, 46)
+    for i, (x, y) in enumerate(((420, 262), (560, 510), (700, 752), (260, 1010), (380, 760))):
+        s.thing("rubble_sky%d" % (i % 3), x, y)
+    s.marker("Azuur", 268, 232)
+    s.marker("Flock", 560, 736)
+    s.marker("ChestA", 862, 756)
+    s.marker("Slab", 130, 1010)
+    for x, y in ((210, 200), (480, 440), (800, 690), (480, 950)):
+        s.light("L%d" % y, x, y, 170, "a8c4ff", .5)
+    s.light("DayLight", 120, 190, 140, "d8e6ff", .8)
+    s.area("Up", 60, 176, 84, 290)
+    s.area("Down", 440, H - 20, 520, H - 4)
+    s.player(130, 236)
+    s.write()
+    return cv
+
+
+def undertown():
+    """A burned town, straight down. Four ways out of the square, and a voice in every chimney."""
+    descent_things()
+    W, H = 960, 760
+    pal = dict(EMBER, floor=ramp("352e34 3c343a 443b40 4c4347"), floor_line="241e24")
+    cv = Canvas(W, H, 71)
+    f = np.minimum.reduce([cv.ellipse(480, 400, 300, 200), cv.line([(480, 400), (-60, 400)], 84), cv.line([(480, 400), (W + 60, 400)], 84),
+                           cv.line([(480, 400), (480, -60)], 84), cv.line([(480, 400), (480, H + 60)], 84)])
+    open_ = cv.rough(f, 10, 36)
+    face = rock_edge(cv, open_, pal, 60)
+    cv.ground(open_, pal["floor"], pal["floor_line"], True)
+    road = cv.rough(np.minimum(cv.line([(-60, 400), (W + 60, 400)], 40), cv.line([(480, -60), (480, H + 60)], 40)), 5, 18) & open_
+    cv.ground(road, ramp("4a4146 524a4d 5b5254"), "332b30")
+    cv.cliff(face, pal, (18, 15))
+    cv.tops(~open_ & ~face, pal)
+    for x, y in ((150, 330), (810, 330), (400, 120), (560, 660)):
+        cv.glow(x, y, 120, 80, "e8653a", .22, 5, open_ | face)
+    s = Hall("undertown", W, H, (.6, .52, .6), '""')
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/Deadland_painted.png")
+    s.dress(cv, ~open_)
+    # one chimney at every way out, and the rest of the town around the square
+    for n, k, x, y in (("Left", 0, 196, 352), ("Up", 1, 420, 226), ("Right", 2, 764, 352), ("Down", 0, 552, 640)):
+        s.thing("chimney%d" % k, x, y, 46, 12, "Chimney" + n)
+        s.light("Light" + n, x, y - 12, 120, "ff8a3a", .9)
+    for k, x, y in ((1, 300, 300), (2, 652, 296), (0, 316, 500), (1, 640, 520)):
+        s.thing("chimney%d" % k, x, y, 46, 12)
+    for i, (x, y) in enumerate(((380, 300), (590, 460), (280, 430), (700, 440))):
+        s.thing("rubble_den%d" % (i % 2), x, y)
+    s.embers("Embers", 480, 460, 800, 22)
+    s.marker("ChestA", 400, 540)
+    s.area("LeftArea", 4, 350, 20, 450)
+    s.area("RightArea", W - 20, 350, W - 4, 450)
+    s.area("UpArea", 430, 4, 530, 20)
+    s.area("DownArea", 430, H - 20, 530, H - 4)
+    s.player(480, 660)
     s.write()
     return cv
 

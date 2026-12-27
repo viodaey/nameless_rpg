@@ -41,6 +41,9 @@ const LIST := {
 	"cave_001": [{"lvl": [10, 13],
 		"who": {"skellywarrior_evo1": 3, "skellymage_evo1": 2, "Shadowwraith": 2, "golem": 2, "cantor": 2, "res_battle_spider": 2, "wolfice_evo1": 1}}],
 	"cave_00b": [{"lvl": [12, 14], "who": {}}],
+	# the way down to the Caller
+	"skyfall": [{"lvl": [15, 17], "who": {}}],
+	"undertown": [{"lvl": [15, 17], "who": {}}],
 	"Deadland": [{"lvl": [14, 18],
 		"who": {"wolfearth_evo2": 2, "wolffire_evo2": 2, "wolfice_evo2": 2, "wolfelec_evo2": 2, "wolfwind_evo2": 2, "wolfwater_evo2": 2, "warbear_evo2": 2,
 			"horseman_evo1": 2, "DeadEnt": 2, "skellywarrior_evo1": 1, "skellymage_evo1": 1, "Shadowwraith": 1}}],
@@ -50,7 +53,7 @@ const LIST := {
 const STORY := {
 	"orcs": [5, 3, 3], "pixies": 3, "hanne": 4, "bear": 6,
 	"storm": [7, 8], "warden": [9, 8, 8], "murr": 9, "drowned": 11, "bones": 14,
-	"chimney": 14, "soot": 12, "ent": 12, "graves": 14, "roy": 15, "orchard": 18, "caller": 17,
+	"chimney": 14, "soot": 12, "ent": 12, "graves": 14, "roy": 15, "orchard": 18, "flock": 15, "voices": 15, "caller": 17,
 }
 
 

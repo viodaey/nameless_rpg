@@ -4,6 +4,7 @@ extends "res://Global/static_npc.gd"
 const DESPAWN_DISTANCE := 950.0
 var _time := 0.0
 var _wandering := false
+var _stuck := 0.0
 
 
 func _ready() -> void:
@@ -34,6 +35,9 @@ func _idle(delta: float) -> void:
 	if position.distance_to(_player_body.position) > DESPAWN_DISTANCE:
 		queue_free()
 		return
+	if Tonight.marching(_map):
+		_march(delta)
+		return
 	_time -= delta
 	if _time <= 0:
 		_wandering = enemy.can_wander and not _wandering
@@ -46,3 +50,21 @@ func _idle(delta: float) -> void:
 			_animated_sprite.speed_scale = 0.6
 	if _wandering:
 		_move(delta)
+
+## On the last evening they all go the same way, and nothing else interests them
+func _march(delta: float) -> void:
+	var way := Tonight.target(_map) - position
+	velocity = way.normalized() * speed * 0.45
+	_animated_sprite.play("run")
+	_animated_sprite.flip_h = velocity.x > 0
+	_animated_sprite.speed_scale = 0.6
+	var before := position
+	var hit := move_and_collide(velocity * delta)
+	if hit:
+		move_and_collide(velocity.length() * delta * hit.get_normal().orthogonal() * signf(hit.get_normal().orthogonal().dot(velocity) + 0.01))
+	_stuck = _stuck + delta if position.distance_to(before) < speed * 0.1 * delta else maxf(0, _stuck - delta)
+	# gone between the trees, or there
+	if (_stuck > 2.5 or way.length() < 40) and not is_queued_for_deletion() and modulate.a == 1.0:
+		var t := create_tween()
+		t.tween_property(self, "modulate:a", 0.0, 0.8)
+		t.tween_callback(queue_free)

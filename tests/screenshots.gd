@@ -876,3 +876,54 @@ func shoot_halls() -> void:
 	await talk_out()
 	sceneManager.start_battle({"enemies": ["murr"], "lvl": Areas.STORY["murr"], "rule": map._rule()})
 	await battle_shot("halls_11fight")
+
+func shoot_finale() -> void:
+	for q in ["storm", "murr", "bones", "versions", "morning", "minutes", "hanne", "orchard"]:
+		player.flags["q_" + q] = quests.DONE
+	player.flags.merge({"q_song": 3, "ride": true, "intro": true, "tonight_seen": true, "sky_seen": true, "town_seen": true, "comes_pixie": true, "comes_quill": true, "comes_grakk": true}, true)
+	for s in ["overworld", "forest", "crypt"]:
+		player.scene_progression[s] = 4
+	party_of(["wolfwater_evo2", "warbear_evo2"], 17)
+	var map: MapScene = await go("res://Scenes/Overworld/overworld.tscn", Vector2(1330, 730))
+	for i in 4:
+		map.monster(["wolffire_evo1", "wolfwater_evo1", "orc_evo1", "wolfelec_evo1"][i], Vector2(1230 + i * 45, 700 + i % 2 * 40))
+	await sec(1.0)
+	await snap("finale_1evening")
+	map = await go(StoryMap.SKYFALL)
+	player.flags["sky_bells"] = 1
+	map = await go(StoryMap.SKYFALL, Vector2(300, 240))
+	map._time = 0.0
+	map._state = 1
+	await sec(0.6)
+	await snap("finale_2sky")
+	map._time = 99.0
+	map._state = 0
+	map.player_body.position = Vector2(560, 700)
+	map.camera.reset_smoothing()
+	await sec(0.5)
+	await snap("finale_3sky")
+	map = await go(StoryMap.UNDERTOWN, Vector2(480, 400))
+	await sec(4.0)
+	await snap("finale_4town")
+	player.flags["below_met"] = true
+	map = await go(StoryMap.BELOW, Vector2(480, 950))
+	await sec(0.6)
+	await snap("finale_5lamp")
+	player.flags["below_seen"] = true
+	map = await go(StoryMap.BELOW, Vector2(480, 440))
+	map.pan(map.get_node("Egg").position + Vector2(0, 30), 0.3)
+	map._grow()
+	await sec(3.4)
+	await snap("finale_6grown")
+	sceneManager.start_battle(map.setup_fight())
+	await battle_shot("finale_7battle")
+	leave()
+	sceneManager.battle_setup = {}
+	player.flags["q_song"] = quests.DONE
+	player.flags["feast"] = 1
+	map = await go("res://Scenes/Overworld/overworld.tscn", Vector2(1372, 738))
+	await sec(0.6)
+	await snap("finale_8feast")
+	map = await go("res://Scenes/Forest/Forest.tscn", Vector2(900, 270))
+	await sec(0.6)
+	await snap("finale_9autumn")

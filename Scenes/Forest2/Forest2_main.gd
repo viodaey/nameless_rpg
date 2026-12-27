@@ -20,7 +20,7 @@ func _setup() -> void:
 	add_chest($ChestDeep, inv.item_id[3], 3)
 	actor("kabout", $Gnome.position, false)
 	add_interactable($Gnome.position, "Talk", _gnome, 40)
-	mark($Gnome.position + Vector2(0, -10), func(): return quests.stage("bedtime") in [0, 2])
+	mark($Gnome.position + Vector2(0, -10), func(): return Tonight.can_ask("gnome") or quests.stage("bedtime") in [0, 2])
 	sleeper = actor("elder_ent", $Sleeper.position)
 	add_interactable($Sleeper.position + Vector2(0, 10), "Talk", _ent, 48)
 	if quests.stage("bedtime") >= 2:
@@ -118,6 +118,9 @@ func _ent() -> void:
 
 func _gnome() -> void:
 	freeze()
+	if await Tonight.ask("gnome", ["Everything with legs has left the forest! Only Grandfather is still here, and he's snoring.", "Singing somebody to sleep? That's my JOB. Where do I have to be?"]):
+		release()
+		return
 	if quests.stage("bedtime") == 2:
 		await narrate(["Listen! He's snoring!",
 			"And his leaves are orange! I've never seen that before. Nothing here ever changes colour."], GNOME)

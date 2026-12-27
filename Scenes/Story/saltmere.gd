@@ -237,6 +237,9 @@ func _maud() -> void:
 	if _maud_mark:
 		_maud_mark.queue_free()
 		_maud_mark = null
+	if await Tonight.ask("maud", ["The hearths stayed out. Even tonight. I sat next to them to make sure.", "Tilly's rhyme is four notes long, did you know? Somebody should sing it down there."]):
+		release()
+		return
 	if quests.done("hearths") and not player.flags.get("maud_tilly", false):
 		player.flags["maud_tilly"] = true
 		await narrate(["They're out. All three.", "There is a little shoe by that door. And a name.",

@@ -10,6 +10,7 @@ const STATUS_INFO := {
 	"stun": {"icon": preload("res://textures/icons/stunned.PNG"), "text": "is stunned"},
 	"freeze": {"icon": preload("res://textures/icons/frozen.PNG"), "text": "is frozen solid"},
 	"taunt": {"icon": preload("res://textures/icons/taunt.PNG"), "text": "is enraged"},
+	"listen": {"icon": preload("res://textures/icons/taunt.PNG"), "text": "listens to the Caller"},
 }
 ## Damage per turn, as a share of the attacker's damage
 const DAMAGE_OVER_TIME := {"burn": 0.45, "bleed": 0.35, "poison": 0.35}
@@ -169,7 +170,7 @@ func begin_turn() -> Array[Dictionary]:
 		if DAMAGE_OVER_TIME.has(s):
 			var dmg := maxi(1, roundi(statuses[s]["by"].damage * DAMAGE_OVER_TIME[s]))
 			events.append({"status": s, "damage": dmg})
-	for s in ["stun", "freeze"]:
+	for s in ["stun", "freeze", "listen"]:
 		if statuses.has(s):
 			events.append({"skip": s})
 			break

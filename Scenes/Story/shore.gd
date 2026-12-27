@@ -293,7 +293,7 @@ func _after() -> void:
 func _minutes() -> void:
 	actor("birdman_Evo2", QUILL)
 	add_interactable(QUILL + Vector2(0, 4), "Talk", _quill, 40)
-	mark(QUILL, func(): return quests.stage("minutes") in [0, 2])
+	mark(QUILL, func(): return Tonight.can_ask("quill") or quests.stage("minutes") in [0, 2])
 	if quests.stage("minutes") == 1:
 		_scatter()
 
@@ -334,6 +334,9 @@ func _catch(i: int) -> void:
 func _quill() -> void:
 	const WHO_Q := "Quill"
 	freeze()
+	if await Tonight.ask("quill", ["The whole flock can hear it. Three of them flew off, and nobody saw where to.", "The last time we knew, and stayed up here. Not this time. I'm coming."]):
+		release()
+		return
 	match quests.stage("minutes"):
 		0:
 			await narrate(["Have you seen any paper? Three sheets?",

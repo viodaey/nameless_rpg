@@ -66,8 +66,8 @@ func _setup() -> void:
 		player_body.position = $DenDoor.position + Vector2(4, 24)
 	elif sceneManager.last_scene == SHORE and arrive_at == Vector2.INF:
 		player_body.position = $Boat.position + Vector2(-54, -4)
-	elif sceneManager.last_scene in [BELOW, CRATER] and arrive_at == Vector2.INF:
-		player_body.position = $Shrine.position + Vector2(0, 40) if sceneManager.last_scene == BELOW else Vector2(_pictures[7].position.x, 300)
+	elif sceneManager.last_scene in [BELOW, SKYFALL, CRATER] and arrive_at == Vector2.INF:
+		player_body.position = $Shrine.position + Vector2(0, 40) if sceneManager.last_scene != CRATER else Vector2(_pictures[7].position.x, 300)
 	_toll()
 	_mark_quests()
 
@@ -264,8 +264,12 @@ func _shrine() -> void:
 		_:
 			freeze()
 			await narrate(["The stones have turned. There are stairs now."])
-			if await dialog.choose("", "Go down?", ["Go down", "Not yet"]) == 0:
-				sceneManager.goto_scene(BELOW)
+			# you only have to go all the way once
+			var been: bool = player.flags.get("below_met", false) or Tonight.over()
+			var ways := [["The fallen city", SKYFALL], ["Straight to the bottom", BELOW]] if been else [["Go down", SKYFALL]]
+			var i := await dialog.choose("", "Go down?", ways.map(func(w): return w[0]) + ["Not yet"])
+			if i < ways.size():
+				sceneManager.goto_scene(ways[i][1])
 			release()
 
 
@@ -416,7 +420,8 @@ func _song() -> void:
 		await narrate(["I know."], "Joris")
 	else:
 		await narrate(["I'm only a ferryman. ...But I'll try."], "Joris")
-	await narrate(["It has to be tonight. When that star stands still, it's too late.", "The shrine is open. Go down. I'll get the others."], "Joris")
+	await narrate(["It has to be tonight. When that star stands still, it's too late.", "The shrine is open. I'll get Azuur%s, and we'll wait for you at the bottom." % (" and Murr" if not player.flags.get("murr_dead", false) else "")], "Joris")
+	await narrate(["And if there's anybody out there who owes you a favour, ask them. The more voices, the better."], "Joris")
 	quests.advance("song", 3)
 	await walk(j, Vector2(_pictures[9].position.x + 260, 300))
 	j.queue_free()
@@ -452,7 +457,12 @@ func _blank() -> void:
 	await narrate([["Me, with the oar. And you in front. Yes, that's honest.", "A warning, then. Somebody should have painted one the first time.", "All of us. It will be crowded. Good."][i], _pixie_news(), "Look at this. A grey hair! I'm getting old!"], "Joris")
 	dialog.picture(null)
 	quests.finish("song")
+	player.flags["feast"] = 1
 	refresh_music()
+	await narrate(["They're all at your campfire. I promised to bring you."], "Joris")
+	if await dialog.choose("", "It is getting light outside.", ["Come along", "Later"]) == 0:
+		sceneManager.goto_scene(OVERWORLD, Vector2(1372, 738))
+		return
 	release()
 
 

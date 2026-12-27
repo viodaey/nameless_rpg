@@ -8,6 +8,9 @@ const SPOT := Vector2(806, 446)
 const REPORTS := {3: [[1, 3]], 6: [[5, 2], [0, 2]], 10: [[5, 3], [3, 2]], 15: [[4, 3], [5, 3]], 22: [[4, 5], [3, 5]]}
 
 
+var _burning: Sprite2D
+
+
 func _setup() -> void:
 	add_exit($H1Exitfront, OVERWORLD, Vector2(0, -30), "south")
 	add_exit($H1Exitback, OVERWORLD, Vector2(30, 0), "west")
@@ -25,6 +28,15 @@ func _setup() -> void:
 	who.flip_h = true
 	add_interactable(SPOT + Vector2(0, 6), "Talk", _hanne, 40)
 	add_interactable(Vector2(756, 416), "Look", _hearth, 34)
+	if Tonight.now():
+		_burning = prop("town_hearth_fire", Vector2(760, 378))
+		_burning.hframes = 4
+		_burning.offset.x = -_burning.texture.get_width() / 8.0
+		var glow := PointLight2D.new()
+		glow.texture = texture("light")
+		glow.texture_scale = 2.6
+		glow.color = Color("ff8a6a")
+		_burning.add_child(glow)
 	add_interactable(Vector2(950, 416), "Read", _books, 36)
 	add_interactable(Vector2(960, 510), "Look", _book, 36)
 	add_interactable(Vector2(1036, 424), "Rest", _rest, 38)
@@ -57,8 +69,19 @@ func _next_report() -> int:
 			return n
 	return 0
 
+func _process(_delta: float) -> void:
+	if _burning:
+		_burning.frame = Time.get_ticks_msec() / 140 % 4
+
 func _hanne() -> void:
 	freeze()
+	if Tonight.now() and quests.stage("hanne") > 2 and not player.flags.get("hanne_tonight", false):
+		player.flags["hanne_tonight"] = true
+		await narrate(["Don't look at the hearth. It lit itself. There isn't a stick of wood in it.", "It asked me if I was cold. I said I had a blanket."], HANNE)
+		await narrate(["I'm too old to climb down anywhere. But take these, and come back for supper."], HANNE)
+		await gift([[0, 5], [3, 3]])
+		release()
+		return
 	if quests.stage("hanne") == 2:
 		player.flags["hanne"] = true
 		player.flags["has_book"] = true
@@ -112,6 +135,9 @@ func _advice() -> String:
 	return tips.pick_random()
 
 func _hearth() -> void:
+	if Tonight.now():
+		await narrate(["There is no wood under the fire.", "\"There is room for one more,\" it says."])
+		return
 	if not player.flags.get("hanne_hearth", false) or not quests.done("hearths"):
 		player.flags["hanne_hearth"] = true
 		await narrate(["The hearth is cold and clean. There is a lot of wood next to it."])

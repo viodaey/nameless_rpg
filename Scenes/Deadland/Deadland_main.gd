@@ -154,7 +154,7 @@ func _orchards() -> void:
 	if not quests.done("orchard"):
 		_little = actor("orc_evo1", $Elder.position + Vector2(-92, -8), true)
 	add_interactable($Elder.position + Vector2(0, 8), "Talk", _elder, 42)
-	mark($Elder.position + Vector2(0, -8), func(): return quests.stage("orchard") in [0, 2])
+	mark($Elder.position + Vector2(0, -8), func(): return Tonight.can_ask("grakk") or quests.stage("orchard") in [0, 2])
 	for i in 3:
 		_gates.append(prop("sluice_shut", get_node("Gate%d" % i).position + Vector2(0, 6)))
 		_levers.append(prop("lever_down", get_node("Lever%d" % i).position))
@@ -244,6 +244,9 @@ func _rest() -> void:
 
 func _elder() -> void:
 	freeze()
+	if await Tonight.ask("grakk", ["The old tree is leaning towards the mountain. So was my father, the night he left.", "You are going to tell it no? Then I'm coming to watch. I can hold a tune."]):
+		release()
+		return
 	match quests.stage("orchard"):
 		0:
 			await narrate(["Put that sword away. You're scaring the little one.",

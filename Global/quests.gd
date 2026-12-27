@@ -25,7 +25,7 @@ const LIST := {
 	"song": {"title": "The Wrong Note", "steps": {
 		1: "Learn the three parts of the song: from Azuur on top of the cliff, from the bell in Murr's den, and from Roy at the painting of the two dead.",
 		2: "The painted song is different from what you learned. Look at the painting of the lute.",
-		3: "The shrine by the river is open. Go down when you are ready.",
+		3: "The shrine by the river is open. Go down when you are ready. Friends you have helped before may want to come: ask them first.",
 		4: "Joris is waiting where the paintings stop.",
 		99: "The song is finished. The wolves are quiet."}},
 	"hearths": {"title": "No Wood Needed", "steps": {
@@ -75,6 +75,7 @@ const CHAPTERS := [
 	{"title": "3  Whose Bones", "lvl": 15, "scene": "roy", "done": ["storm", "murr"]},
 	{"title": "4  Three Versions of the Same Fight", "lvl": 16, "scene": "river", "done": ["storm", "murr", "bones"]},
 	{"title": "5  The Wrong Note", "lvl": 17, "scene": "dock", "done": ["storm", "murr", "bones", "versions"]},
+	{"title": "    The last evening", "lvl": 17, "scene": "river", "tonight": true, "done": ["storm", "murr", "bones", "versions", "morning", "minutes"]},
 	{"title": "+  No Wood Needed (Saltmere)", "lvl": 12, "scene": "saltmere", "done": ["storm", "murr"]},
 	{"title": "+  Deep forest", "lvl": 11, "scene": "Forest2", "done": ["storm", "murr"]},
 	{"title": "+  Dead lands", "lvl": 16, "scene": "Deadland", "done": ["storm", "murr"]},
@@ -87,6 +88,8 @@ const SCENES := {
 	"bells": "res://Scenes/Story/bells.tscn",
 	"den": "res://Scenes/Story/den.tscn",
 	"crater": "res://Scenes/Story/crater.tscn",
+	"skyfall": "res://Scenes/Story/skyfall.tscn",
+	"undertown": "res://Scenes/Story/undertown.tscn",
 	"below": "res://Scenes/Story/below.tscn",
 	"Forest2": "res://Scenes/Forest2/Forest2.tscn",
 	"Deadland": "res://Scenes/Deadland/Deadland.tscn",
@@ -99,7 +102,7 @@ const SCENES := {
 const PLACES := {
 	"overworld": "The valley", "H1": "The house by the road", "Forest": "The pixies' forest", "Forest2": "The deep forest",
 	"cave_001": "The crypt", "cave_00b": "Roy's hall", "Deadland": "The dead lands", "river": "The painted river",
-	"shore": "The far shore", "den": "The end of the halls", "crater": "The mountain, long ago", "below": "Below the world", "saltmere": "Saltmere",
+	"shore": "The far shore", "den": "The end of the halls", "crater": "The mountain, long ago", "below": "Below the world", "skyfall": "The fallen city", "undertown": "The town below", "saltmere": "Saltmere",
 	"gate": "The hollow mountain", "muster": "The hall of spears", "bells": "The singing hall",
 }
 
@@ -142,7 +145,9 @@ func main_objective() -> String:
 	if p["crypt"] == 1:
 		return "The dead are walking in the crypt, in the north. Don't go down there alone."
 	if done("song"):
-		return "The song is finished. The world is yours to explore."
+		if int(player.flags.get("feast", 0)) == 1:
+			return "The song is finished. Everybody is waiting for you at the campfire."
+		return "The song is finished. Far up, above the clouds, there is a light that isn't a star."
 	if not player.flags.get("ride", false):
 		return "Roy the Terrible is beaten. He said that something was calling him. Talk to the hooded figure at the dock."
 	for id in ["storm", "murr", "bones", "versions", "song"]:
@@ -200,7 +205,7 @@ func jump(c: Dictionary) -> void:
 		player.flags.erase("q_" + id)
 	for f in ["murr_dead", "song_0", "song_1", "song_2", "relic", "chest_river", "wall_picture", "clue_bell", "clue_shoe",
 			"clue_tally", "met_murr", "murr_awake", "bowls_gate", "bowls_muster", "bowls_bells", "warden_down", "halls_open",
-			"chest_halls1", "chest_halls2", "muster.tscn/chest_halls1", "bells.tscn/chest_halls2", "bell_heard", "wim_bell", "wim_quiet", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen", "pixie_rows", "pixie_sang", "pixie_heard", "pixie_stone",
+			"chest_halls1", "chest_halls2", "muster.tscn/chest_halls1", "bells.tscn/chest_halls2", "bell_heard", "wim_bell", "wim_quiet", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "below_met", "sky_seen", "sky_bells", "sky_flock", "town_seen", "voices", "tonight_seen", "feast", "comes_pixie", "comes_quill", "comes_gnome", "comes_grakk", "comes_maud", "hanne_tonight", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen", "pixie_rows", "pixie_sang", "pixie_heard", "pixie_stone",
 			"hearth_0", "hearth_1", "hearth_2", "hearth_lesson", "saltmere_seen", "roy_home", "murr_shoe",
 			"maud", "maud_tilly", "chimneys", "chimney_down",
 			"ring", "levers", "bear_chest", "morning_0", "morning_1", "morning_2", "shard_0", "shard_1", "shard_2", "drowned_down",
@@ -219,6 +224,10 @@ func jump(c: Dictionary) -> void:
 		player.flags["q_" + id] = DONE
 	if "versions" in c.get("done", []):
 		player.flags["q_song"] = 1
+	if c.get("tonight", false):
+		player.flags["q_song"] = 3
+		for i in 3:
+			player.flags["song_%d" % i] = true
 	if "murr" in c.get("done", []):
 		player.learn("keepWarm_1")
 		player.flags["q_hearths"] = 1

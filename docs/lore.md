@@ -136,6 +136,31 @@ Joris painted them. He knows more than he says while he rows past.
 | 4 | Three Versions of the Same Fight | Roy the hero; Wenna, who stood still; and an empty boat with three coins in it. One arrow broke the only thing that worked, and your guide rowed it there |
 | 5 | The Wrong Note | Each of the three has one part. Together they show that the wall is wrong in the exact spot where the arrow hit. Joris always knew. To correct the note he would have had to say why |
 
+### The last evening
+
+Once the note is right, the star starts to move. It gets dark, fires light themselves, and everything with legs walks to
+the mountain. It walks past you: it isn't angry, it is being called. Joris fetches Azuur and Murr. The people you have
+helped in the smaller quests can be asked to come along, and each of them gives the song a better start. Hanne is too
+old to climb down anywhere. She was asked by her own hearth if she was cold, and said she had a blanket.
+
+The way down goes past everything the Caller took. Murr's halls were about fire, this is about **sound**.
+
+1. **The fallen city.** The sky people's cities fell into the gap. The call comes in waves and pulls you to the edge.
+   The wind bells drown it out. Azuur gave the order to drop them, and hangs back to listen to each one.
+2. **The town below.** The chimneys of the burned towns, all in one place. They speak with the voices of people you know.
+   The Caller only knows one word, so whoever tells you to come in isn't who they say they are.
+3. **The egg.** It is small and sweet, and says it lit a fire for you once when you were cold. It is only small until you
+   say no.
+
+You can't beat it, and hitting it makes it grow. Azuur holds the part of the sky, Murr that of the mountain and Roy that
+of the towns, Wenna's part, which he once shot to pieces. The Caller tries to pull them away one by one, and your
+monsters too. You win by helping whoever falters. If Murr is dead, nobody really knows the middle part, and it is much
+harder. The four notes that went wrong come last.
+
+In the morning everybody sits around the campfire where the story began. Joris says he put you down there, but that he
+didn't light the fire. High up there is a light that isn't a star. Azuur gave his order to every city, and one of them
+never answered.
+
 Afterwards there is a sixth, **No Wood Needed**, in Saltmere, a burned town across the water. Three hearths are still
 burning there, and they call. The three people around each fire speak as one: that is what the Caller did, before Murr
 came to burn the place down. At the last house Murr knocked instead, and said "Run". Tilly ran, and lost a shoe, which
@@ -185,9 +210,17 @@ a boat, and takes it back at once. Nobody has explained that yet.
 - Who "them" is, on the stone circle: "laid to rest below the mountain, and may no one wake them". The stone is older
   than the war.
 - What comes after the Bear.
-- How the hero came to be asleep by a campfire. Joris rowed somebody across that week, and changes the subject.
+- How the hero came to be asleep by a campfire. Joris rowed somebody across that week and put them down there. He didn't
+  light the fire. The Caller says it did. It also says it is cold.
+- Who is in the last city, and why there is a lamp in the window.
 
 ## Ideas for later
+
+**The last city.** One sky city never answered the order and is still up there. How do you get to it, and who has been
+lighting the lamp? This is where the story goes next.
+
+**A real town.** So far everybody lives alone, or lived in a place that burned. Somewhere there are people with
+neighbours.
 
 **The hearth.** One house in a town that was never burned still has a fire that needs no wood. The family is very happy
 with it.

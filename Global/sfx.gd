@@ -18,7 +18,7 @@ const PLACES := {
 	"river": ["amb_cave", "stone"], "den": ["amb_cave", "stone"], "below": ["amb_cave", "stone"],
 	"gate": ["amb_wind", "stone"], "muster": ["amb_cave", "stone"], "bells": ["amb_cave", "stone"],
 	"Deadland": ["amb_wind", "grass"], "saltmere": ["amb_wind", "grass"], "crater": ["amb_wind", "stone"],
-	"H1": ["amb_fire", "stone"],
+	"H1": ["amb_fire", "stone"], "skyfall": ["amb_wind", "stone"], "undertown": ["amb_fire", "stone"],
 }
 ## These sound a little different every time
 const VARIED: Array[String] = ["hit_blade", "hit_claw", "step_grass", "step_stone", "ui_move", "card_wobble", "oar", "stomp"]

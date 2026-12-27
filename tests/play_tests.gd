@@ -19,7 +19,7 @@ const ROUTE := [
 	["story", "drowned"], ["do", "toll"], ["walk", "Forest2", 0, 6], ["story", "ent"], ["do", "ent"],
 	["walk", "saltmere", 0, 6], ["story", "chimney"], ["do", "saltmere"],
 	["walk", "cave_001", 0, 7], ["story", "graves"], ["do", "order"], ["story", "roy"], ["do", "roy"],
-	["story", "bones"], ["do", "bones"], ["walk", "Deadland", 0, 7], ["story", "orchard"], ["do", "orchard"], ["story", "caller"],
+	["story", "bones"], ["do", "bones"], ["walk", "Deadland", 0, 7], ["story", "orchard"], ["do", "orchard"], ["story", "flock"], ["story", "voices"], ["story", "caller"],
 ]
 
 var _potions := 0
@@ -44,6 +44,8 @@ func story(name: String) -> Dictionary:
 		"chimney": return {"enemies": ["hearth_golem"], "lvl": s["chimney"], "rule": HearthRule.new()}
 		"graves": return {"enemies": ["cantor", "skellywarrior_evo1"], "lvl": s["graves"]}
 		"roy": return {"enemies": ["roy_the_terrible"], "lvl": s["roy"], "rule": BossRule.new("", {0.75: [], 0.5: [], 0.2: []}, 1.07)}
+		"flock": return {"enemies": ["birdman_Evo2", "birdman_evo3", "birdman_Evo2"], "lvl": s["flock"]}
+		"voices": return {"enemies": ["cinderwraith", "cinderwraith", "cinderwraith"], "lvl": s["voices"]}
 		"bones": return {"enemies": ["skellywarrior_evo1", "skellywarrior_evo1"], "lvl": s["bones"]}
 		"orchard": return {"enemies": ["old_orchard"], "lvl": s["orchard"], "rule": BossRule.new("", {0.7: [], 0.4: []}, 0.85, true)}
 		"caller": return _below.setup_fight()
@@ -115,13 +117,8 @@ func decent(c: Combatant, b) -> Dictionary:
 		return _drink(c, careful(c, b))
 	if b.rule is HearthRule and b.rule.left == 1:
 		return {"type": "rule", "value": {"wait": true}}
-	if b.rule is SleepRule:
-		if c.is_hero and c.hp > c.max_hp * 0.35:
-			return {"type": "rule", "value": {"play": true, "score": 0.8}}
-		var todo := smart(c, b)
-		if todo.has("targets") and todo["targets"][0] == b.rule.sleeper():
-			return {"type": "rule", "value": {"hum": true}}
-		return _drink(c, todo)
+	if b.rule is ChoirRule:
+		return _drink(c, choir(c, b, [0.75, 0.75, 1.0].pick_random()))
 	var foes: Array = b.living(b.foes)
 	if foes.size() == 1 and player.can_capture() and b.rule == null and inv.itemInventory.monsterlist.size() < 4 and foes[0].species.catch_rate > 0:
 		for card in [inv.item_id[5], inv.item_id[1]]:

@@ -165,7 +165,7 @@ func _place() -> void:
 			party[i].unit.faint()
 	if party.size() > 4:
 		rows.add_theme_constant_override("separation", -3)
-	var spots: Array = FOE_SPOTS[foes.size()]
+	var spots: Array = sceneManager.battle_setup.get("foe_spots", FOE_SPOTS[foes.size()])
 	for i in foes.size():
 		_add_unit(foes[i], spots[i])
 	for c in everyone():

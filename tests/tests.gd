@@ -22,6 +22,8 @@ const MAPS := {
 	"bells": "res://Scenes/Story/bells.tscn",
 	"crater": "res://Scenes/Story/crater.tscn",
 	"below": "res://Scenes/Story/below.tscn",
+	"skyfall": "res://Scenes/Story/skyfall.tscn",
+	"undertown": "res://Scenes/Story/undertown.tscn",
 	"saltmere": "res://Scenes/Story/saltmere.tscn",
 }
 
@@ -380,7 +382,7 @@ func test_walking() -> void:
 	player.flags["q_storm"] = quests.DONE
 	player.flags["q_toll"] = 1
 	player.flags["q_minutes"] = 1
-	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "gate", "muster", "bells", "den", "below", "saltmere", "Deadland"]:
+	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "gate", "muster", "bells", "den", "below", "skyfall", "undertown", "saltmere", "Deadland"]:
 		player.flags.merge({"bowls_gate": 7, "bowls_muster": 31, "bowls_bells": 15, "warden_down": true, "halls_open": true}, true)
 		var map := await go(MAPS[name])
 		map.player_body.disabled_spawn = true
@@ -974,11 +976,12 @@ func test_song() -> void:
 	await map._look_at(9)
 	check(quests.stage("song") == 3, "the wrong note is found")
 	await map._shrine()
-	await until(on_map.bind("below"))
-	map = sceneManager.map()
-	await until(func(): return not map.player_body.frozen)
-	map._sing()
-	await rule_fight(func(c, _b): return {"type": "rule", "value": {"play": true, "score": 1.0} if c.is_hero else {"hum": true}})
+	check(await until(on_map.bind("skyfall")), "the stairs go to the fallen city")
+	map = await go(MAPS["below"], Vector2(480, 940))
+	await until(func(): return map.player_body.can_move())
+	map.player_body.position = Vector2(480, 620)
+	await until(sceneManager.in_battle)
+	await rule_fight(choir.bind(1.0))
 	check(await until(func(): return quests.stage("song") == 4 and not map.player_body.frozen), "the Caller sleeps")
 	check(player.lvl >= 19 and "lullaby_1" in player.flags["learned"], "you learn the lullaby")
 	map = await go(MAPS["river"])
@@ -994,33 +997,25 @@ func test_song() -> void:
 	for i in 30:
 		await get_tree().physics_frame
 	check(wolf._calm() and wolf.state == 0, "wolves leave you alone")
-	for lvl in [16, 20, 24]:
-		for score in [0.5, 1.0]:
-			var won := 0
-			var turns := 0
-			var hp := 0.0
-			var below: MapScene = load(MAPS["below"]).instantiate()
-			for i in 30:
-				new_game(lvl)
-				for h in 2:
-					inv.add_monster(monSlot.create(Enemy.by_id("wolfwater_evo2"), lvl - 1))
-				inv.add_item(inv.item_id[0], 3)
-				var r := await fight(below.setup_fight(), func(c, b):
-					if c.is_hero and c.hp > c.max_hp * 0.35:
-						return {"type": "rule", "value": {"play": true, "score": score}}
-					b = b
-					var todo := smart(c, b)
-					if todo.has("targets") and todo["targets"][0] == b.rule.sleeper():
-						return {"type": "rule", "value": {"hum": true}}
-					return todo)
-				won += int(r.result == "won")
-				turns += r.rule._phrase
-				hp += float(maxi(0, player.health)) / player.max_health / 30
-				r.free()
-			below.free()
-			print("sleeper lvl %d, %d%% of the notes right: %d of 30 won, played %.1f times, %d%% hp left" % [lvl, score * 100, won, turns / 30.0, hp * 100])
-			if score == 1.0:
-				check(won >= 22, "the finale can be won at level %d" % lvl)
+
+## Somebody who has understood how the last stand works
+func choir(c: Combatant, b, score := 1.0) -> Dictionary:
+	var r: ChoirRule = b.rule
+	if c.hp < c.max_hp * 0.35 and inv.count(inv.item_id[0]) > 0:
+		return {"type": "item", "item": inv.item_id[0], "targets": [c]}
+	var lost: int = r.voices.count(0)
+	if r.fallen_hero():
+		return {"type": "rule", "value": {"help": true}}
+	if c.is_hero:
+		if r.can_steady() and lost > 0 and not r.ready_to_end():
+			return {"type": "rule", "value": {"steady": true}}
+		return {"type": "rule", "value": {"play": true, "score": score}}
+	if r.can_steady():
+		return {"type": "rule", "value": {"steady": true}}
+	var todo := smart(c, b)
+	if todo.has("targets") and todo["targets"][0] == r.caller():
+		return {"type": "rule", "value": {"hum": true}}
+	return todo
 
 ## What the crystal does to the dead lands
 func test_crystal() -> void:

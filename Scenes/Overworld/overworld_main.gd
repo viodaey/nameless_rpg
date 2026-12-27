@@ -1,4 +1,4 @@
-extends MapScene
+extends StoryMap
 ## Story here, in scene_progression["overworld"]:
 ## 0 start, 1 fighting beside the hooded figure, 2 rescued, 3 knows your name,
 ## 4 agreed to help
@@ -59,6 +59,13 @@ func _setup() -> void:
 		add_child(door)
 		add_interactable(Vector2(200, 100), "Behind the waterfall", func(): sceneManager.goto_scene(StoryMap.RIVER), 32)
 		add_interactable(Vector2(208, 306), "Boat", _boat, 30)
+	if int(player.flags.get("feast", 0)) == 1:
+		_figure.hide()
+		_remove_interactable(_figure.position)
+		_feast()
+	elif Tonight.now():
+		# nobody put any wood on it
+		$Campfire.scale = Vector2(1.7, 1.7)
 	if quests.stage("bones") == 1:
 		add_interactable(GRAVE, "Dig", _dig, 34)
 
@@ -180,6 +187,8 @@ func _thanks() -> void:
 # --- people and things -------------------------------------------------------
 
 func _rest() -> void:
+	if Tonight.now():
+		await dialog.say("", "The fire burns much too high. Nobody has put wood on it. You sit down with your back to it.")
 	player.rest()
 	await player.choose_moves()
 	await dialog.say("", "You rest by the fire. Everyone is fully healed, and the game is saved.", "green")
@@ -249,9 +258,9 @@ func _hooded_figure() -> void:
 ## What he has to say depends on what you have been up to
 func _what_now() -> Array:
 	if quests.done("song"):
-		return ["The wolves sounded different last night. I cried a little."]
+		return ["The wolves sounded different last night. I cried a little.", "That light is still up there. Don't look at me, I only have a boat."]
 	if quests.stage("song") == 3:
-		return ["Tonight, then. At the shrine by the river. I'll be there."]
+		return ["Tonight, then. At the bottom, below the shrine. Ask whoever you like to come along."]
 	if quests.done("versions"):
 		return ["You're still talking to me. I didn't expect that.", "Azuur has the first part of the song, the bell in Murr's den the second, and Roy the last. When you have all three, look at the painting of the lute."]
 	if quests.stage("versions") > 0:
@@ -388,3 +397,65 @@ func _knight() -> void:
 		elif player.lvl < 9:
 			words = "You may pass. But I wouldn't go down there yet, if I were you."
 		await dialog.say("Knight", words)
+
+
+# --- after the song ----------------------------------------------------------
+
+## Everybody sits around the fire where you woke up on the first morning
+var _guests: Array[Node2D] = []
+
+func _feast() -> void:
+	var at: Vector2 = $Campfire.position
+	var seats := [Vector2(-70, -34), Vector2(52, -14), Vector2(-104, 6), Vector2(44, 32), Vector2(84, 10), Vector2(-40, -62), Vector2(-76, 48), Vector2(10, 52), Vector2(-128, -36)]
+	var here := [["azuur", "Azuur", ["The young ones want to know if I can teach them that song. All three parts. I said I'd ask."]],
+		["hooded_figure", "Joris", ["Sit. You've walked enough."]]]
+	if not player.flags.get("murr_dead", false):
+		here.append(["murr", "Murr", ["It's a small fire. It doesn't want anything. I like it."]])
+	here.append(["town_old", "Hanne", ["I brought supper. And my pencils. Nobody move."]])
+	var says := {
+		"pixie": ["I'm not even tired! I'm not even... *yawns*"],
+		"quill": ["\"Item one: it is over. In favour: everybody.\""],
+		"gnome": ["Everybody is awake, and I was the one who had to put it to bed. Typical."],
+		"grakk": ["The wind smells different this morning. Like rain."],
+		"maud": ["Hanne knows the same rhyme, with two words different. We have been arguing about it since the sun came up."],
+	}
+	for f in Tonight.coming():
+		here.append([Tonight.FRIENDS[f][1] if f != "maud" else "town_maud", Tonight.FRIENDS[f][2], says[f]])
+	for i in mini(here.size(), seats.size()):
+		var spot: Vector2 = at + seats[i]
+		var g: Node2D = prop(here[i][0], spot) if here[i][0].begins_with("town_") else actor(here[i][0], spot, seats[i].x < 0, false)
+		_guests.append(g)
+		var lines: Array = here[i][2]
+		var called: String = here[i][1]
+		add_interactable(spot + Vector2(0, 6), "Talk", func(): await narrate(lines, called), 22)
+	_guests.append(prop("skull", at + Vector2(24, 4)))
+	for i in interactables:
+		if i["pos"] == at:
+			i["prompt"] = "Sit down"
+			i["action"] = _sit_down
+	mark(at + Vector2(0, -10), func(): return int(player.flags.get("feast", 0)) == 1)
+	player_body.disabled_spawn = true
+
+func _sit_down() -> void:
+	freeze()
+	player.full_heal()
+	await narrate(["You sit down. Somebody hands you a bowl of soup."])
+	await narrate(["This is where I'd put the last painting, if there was a wall here."], "Joris")
+	await narrate(["I brought you across that week. I put you down here, in the grass. But I didn't light the fire. I thought you did."], "Joris")
+	await narrate(["Nobody says anything for a while. The fire is just a fire."])
+	await narrate(["What's that?"], "Hanne")
+	await pan(player_body.position + Vector2(0, -120), 1.6)
+	await narrate(["High above the clouds, where the star came to rest, there is a second light. It goes off, and on again. Off, and on."])
+	await narrate(["That isn't a star. That's a lamp in a window.", "I gave the order to every city. Drop everything. I counted them as they fell. One of them never answered."], "Azuur")
+	await narrate(["How would you get up there?"], "Roy's skull")
+	await narrate(["I have no idea.", "Eat your soup."], "Azuur")
+	await pan(Vector2.INF, 1.0)
+	await sceneManager.fade(1.0, 1.2)
+	player.flags["feast"] = 2
+	for g in _guests:
+		g.queue_free()
+	_guests.clear()
+	player.save_game()
+	await sceneManager.fade(0.0, 1.6)
+	release()
+	reload_here()

@@ -29,6 +29,8 @@ func _setup() -> void:
 	add_exit($Forest2Entrance, "res://Scenes/Forest2/Forest2.tscn", Vector2(40, 0), "", _path_is_free)
 	_cam_start = scene_cam.position
 	_dress_up()
+	if quests.done("song"):
+		Tonight.autumn(self, [$TileMapLayer_2])
 	var b := bounds()
 	scene_cam.limit_left = int(b.position.x)
 	scene_cam.limit_top = int(b.position.y)
@@ -212,7 +214,7 @@ func _settle() -> void:
 		add_interactable(BEAR + Vector2(8, 6), "Look", _bear, 44)
 	actor("PixieWater", LITTLE, true)
 	add_interactable(LITTLE + Vector2(0, 6), "Talk", _little, 40)
-	mark(LITTLE, func(): return quests.stage("morning") == 0 or (quests.stage("morning") == 1
+	mark(LITTLE, func(): return Tonight.can_ask("pixie") or quests.stage("morning") == 0 or (quests.stage("morning") == 1
 			and range(3).all(func(k): return player.flags.get("morning_%d" % k, false))))
 	for i in FLOWERS.size():
 		var f := prop("singing_flower", FLOWERS[i])
@@ -311,6 +313,9 @@ func _flower(i: int) -> void:
 func _little() -> void:
 	const WHO := "Little Pixie"
 	freeze()
+	if await Tonight.ask("pixie", ["The crystal is shaking. The big ones are all sitting around it and holding hands.", "You're going to sing? I know how to sing! I'm coming!"], "cyan"):
+		release()
+		return
 	if quests.done("morning"):
 		await narrate(["Mi, mi, miii... I still know it! Do you want to hear it?"], WHO, "cyan")
 		player.full_heal()

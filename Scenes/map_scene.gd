@@ -20,6 +20,7 @@ func _ready() -> void:
 		battle_bg = load("res://Scenes/Cave/cave_bg_1.png")
 	_add_borders()
 	_setup()
+	Tonight.dress(self)
 	if arrive_at != Vector2.INF:
 		player_body.position = arrive_at
 	player_body.get_node("Camera2D").reset_smoothing()

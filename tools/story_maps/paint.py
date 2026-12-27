@@ -207,7 +207,7 @@ class Canvas:
         _, e, _, _ = self.stones(26, 20)
         self.fill(mask & (e < .05) & (self.noise(26) > broken + .08), pal["floor_line"])
 
-    def chasm(self, mask, pal, depth=44):
+    def chasm(self, mask, pal, depth=44, burning=True):
         """A deep split: the far wall goes down into the dark, with a river of fire at the bottom."""
         d = np.zeros((self.h, self.w), np.float32)
         run = np.zeros(self.w, np.float32)
@@ -216,12 +216,15 @@ class Canvas:
             d[y] = run
         wall = mask & (d <= depth)
         fire = mask & (d > depth)
+        if not burning:
+            depth *= 2
+            wall, fire = mask, mask & False
         val, e, rx, ry = self.stones(13, 17)
         t = d / depth
         v = .72 - t * .55 + (val - .5) * .2 - rx * .22 - (e < .1) * .2
         self.shade(wall, pal["face"], np.clip(v, .02, .98))
         # the wall is lit from below, just above the fire
-        red = np.clip((t - .55) * 1.6, 0, 1) * wall
+        red = np.clip((t - .55) * 1.6, 0, 1) * wall * burning
         k = (np.ceil(red * 4) / 4 * .62)[..., None]
         a = self.img[..., :3].astype(float)
         self.img[..., :3] = (a * (1 - k) + np.array([201, 72, 31]) * k).astype(np.uint8)

@@ -77,7 +77,7 @@ func _exclaim() -> void:
 
 ## Once the song is right again, wolves leave you alone unless you walk into them
 func _calm() -> bool:
-	return quests.stage("song") >= 4 and enemy.id().begins_with("wolf")
+	return Tonight.marching(_map) or quests.stage("song") >= 4 and enemy.id().begins_with("wolf")
 
 func _wake() -> void:
 	if state == State.WAKING or state == State.IDLE:
