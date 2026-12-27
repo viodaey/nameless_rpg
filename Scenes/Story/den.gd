@@ -40,18 +40,18 @@ func _bell() -> void:
 	if quests.stage("song") == 1 and not quests.heard(1):
 		await _bell_song()
 		return
-	await narrate(["A bronze bell in a wooden frame, with a crack from top to bottom. \"EMBERWICK\", it says. \"Ring in case of fire.\"",
-		"The rope is still there. Its end is worn smooth by one hand. It wasn't pulled on the last night: the knot is still tied."])
+	await narrate(["A bronze bell in a wooden frame, with a crack from top to bottom. \"EMBERWICK\", it says.",
+		"There are claw marks in the bronze, but only shallow ones. Somebody very strong has carried this for a very long way, and was careful with it."])
 	_clue("bell")
 
 func _shoe() -> void:
 	await narrate(["A child's shoe, scorched at the heel. It stands on a clean piece of cloth.",
-		"Around it are big clawed footprints. They go towards the village, and come back, and go again."])
+		"There is a name in it, and the name of a town, but not of Emberwick. Whoever lost this was running AWAY from the fire. And somebody let them."])
 	_clue("shoe")
 
 func _tally() -> void:
-	await narrate(["Marks on the wall, in neat groups of five. Fifty-seven. Two of them have a circle around them.",
-		"Underneath there are more, much fainter, the same fifty-seven. And under those, again."])
+	await narrate(["Marks on the wall, in neat groups of five. Fifty-seven. Next to every mark is a name: Oldford. Saltmere. Three Chimneys. They are towns.",
+		"The last two have a circle around them. There is room for a fifty-eighth mark. It has been left empty."])
 	_clue("tally")
 
 func _empty_bed() -> void:
@@ -64,9 +64,9 @@ func _murr() -> void:
 		await _after()
 		release()
 		return
-	await narrate(["Oh. A person. With a weapon.", "It has been a while. You can put your things there, if you like. Or do we start right away?"], WHO)
+	await narrate(["Oh. A person. With a weapon.", "It has been a while. You have seen the painting, I suppose. It's true. Do we start right away?"], WHO)
 	if await dialog.choose("", "There are things in this cave that you could look at first.", ["Look around first", "Step forward"]) == 0 and not dialog.auto:
-		await narrate(["Take your time. I'll be here. I'm always here."], WHO)
+		await narrate(["Take your time. Nobody has ever wanted to look first."], WHO)
 		release()
 		return
 	release()
@@ -99,40 +99,40 @@ func _dead() -> void:
 			interactables.erase(i)
 	add_interactable($Murr.position + Vector2(0, 20), "Look", _empty_bed, 44)
 	await sceneManager.fade(0.0, 0.8)
-	await narrate(["It is quiet now.", "On the wall there are fifty-seven marks. Nobody will count them tonight."])
+	await narrate(["The demon who burned fifty-seven towns is dead. It is quiet now.", "Next to the marks there is still that one empty spot. You never found out why."])
 	inv.add_item(inv.item_id[5], 1)
 	await dialog.say("", "Got %s x1." % inv.item_id[5]._name, "green")
 
 func _peace() -> void:
-	await narrate(["I kept the fire. That was all I did. Something is asleep down there, and it has to stay warm, but not too warm.",
-		"That winter they came and asked for embers. I said no. I should have said why. I just said no.",
-		"Then a boy came with a bow. I thought: if I stay, he shoots again. If I leave, nobody watches the fire. I thought about it for too long, and then I left."], WHO)
-	if await dialog.choose(WHO, "Fifty-seven people. You have seen the wall. What do you say?", ["It wasn't your fault.", "It wasn't only your fault."]) == 0:
-		await narrate(["That is kind. It isn't true, but it is kind. I'll put it next to the shoe."], WHO)
+	await narrate(["There is something below that calls. You don't hear a voice, you only notice that you are already walking. It said come, and I came. It said burn, and I burned. Fifty-seven times.",
+		"Then I stood above Emberwick with the fire ready, and a girl rang a bell. It wasn't an order. It wasn't FOR anybody. I had never heard anything that didn't want something from me.",
+		"So I went to its enemies, and told them how to stop it. You can't fight it, it likes that. You have to sing, with three peoples. It can't do that. It can only do one voice."], WHO)
+	await narrate(["We met on the mountain. White cloth, no weapons. I was in the middle of my part when somebody shot me. The song didn't close, and it screamed, and you have seen the rest on that wall."], WHO)
+	if await dialog.choose(WHO, "So. I changed sides. Does that count for anything?", ["Not for the fifty-seven.", "It counts for the fifty-eighth."]) == 0:
+		await narrate(["No. Good. The last one who told me it was all right, I didn't believe either."], WHO)
 	else:
-		await narrate(["...", "Only. Not ONLY. No. You are right. There were a lot of us.",
-			"I have been carrying it as if it was all of it. Thank you. That is a lot less heavy."], WHO)
-	await narrate(["Here. I can teach you the thing I do. It isn't much. It is only keeping something warm."], WHO)
+		await narrate(["...", "The empty spot. You saw the empty spot.", "Nobody has ever counted that one."], WHO)
+	await narrate(["Here. I can teach you something. It is the only thing I ever did with fire that didn't hurt someone."], WHO)
 	player.learn("keepWarm_1")
 	await dialog.say("", "You learned Keep Warm! It heals everyone on your side.", "green")
 
 func _after() -> void:
 	if quests.done("song"):
-		await narrate(["I went to the village, what is left of it. I stood there for a while. Someone waved."], WHO)
+		await narrate(["I went to Saltmere, what is left of it. I'm putting the wall back up. Someone came to look. She didn't say anything, but she left a bucket."], WHO)
 	elif quests.stage("song") == 1 and not quests.heard(1):
-		await narrate(["The song? She used to ring it. Every evening, all the way up the mountain. Try the bell. Softly, on the good side."], WHO)
+		await narrate(["The song. My part was the middle. I don't want to sing it for you, I got it wrong when it mattered. Ask the bell. She rehearsed it with me, all summer. Softly, on the good side."], WHO)
 	else:
-		await narrate(["You came back. People don't usually come back.", "Come and sit. It's warm here."], WHO)
+		await narrate(["You came back. I still hear it, you know. When it's quiet. It says come. Then I look at the bell.", "Sit down. It's warm here."], WHO)
 		player.full_heal()
 		await dialog.say("", "You are fully healed.", "green")
 
 func _bell_song() -> void:
 	freeze()
-	await narrate(["You knock on the good side of the bell. It remembers exactly one tune."])
-	if await Lute.learn("The middle of the song, as the bell rings it", quests.SONG.slice(4, 8)):
+	await narrate(["You knock on the good side of the bell. It remembers one tune, and it plays it without a mistake."])
+	if await Lute.learn("The middle of the song, the part of the mountain", quests.SONG.slice(4, 8)):
 		player.flags["song_1"] = true
 		if quests.heard(0) and quests.heard(2):
 			quests.advance("song", 2)
 		if murr:
-			await narrate(["That's the one. ...The old man hums it differently. It has bothered me for years."], WHO)
+			await narrate(["Yes. Like that. That is how I sang it all summer.", "That night there was one note... I had just been shot. I thought nobody had noticed."], WHO)
 	release()

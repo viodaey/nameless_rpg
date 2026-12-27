@@ -82,6 +82,8 @@ func after_battle(result: String) -> void:
 	await get_tree().create_timer(0.8).timeout
 	await dialog.say("Water Pixie", "You did it! They ran so fast, the little one lost its club!", "cyan")
 	await dialog.say("Fire Pixie", "They wanted the forest crystal. Without it every tree here would wither.", "red")
+	await dialog.say("Water Pixie", "We sing to it every morning, and then everything grows. It never runs out! I once asked where it gets it all from.", "cyan")
+	await dialog.say("Fire Pixie", "It's HOLY. You don't ask that.", "red")
 	var pick := await dialog.choose("Fire Pixie", "One of us will travel with you, as thanks. Who shall it be?", ["Fire Pixie", "Water Pixie"], "red")
 	var friend: String = ["PixieFire", "PixieWater"][pick]
 	var m := monSlot.create(Enemy.by_id(friend), maxi(4, player.lvl - 1))

@@ -215,9 +215,9 @@ func _hooded_figure() -> void:
 func _offer_ride() -> void:
 	if player.flags.get("ride", false) or player.scene_progression["overworld"] < 4:
 		return
-	await dialog.say(WHO, "There is one more thing. If you are going to stick your neck out for this place, you should know what happened to it.")
+	await dialog.say(WHO, "There is one more thing. Mad wolves, orcs, the dead getting up: it is all the same thing, and it is old. There was a war. You should know what you are walking around in.")
 	if await dialog.choose(WHO, "It is painted on a wall, behind the waterfall. I can row you there. It won't take long.", ["Get in the boat", "Another time"]) == 1:
-		await dialog.say(WHO, "It has been there for a while. It can wait.")
+		await dialog.say(WHO, "It has been there for three hundred years. It can wait. Not very long, but it can wait.")
 		return
 	_ride()
 
@@ -271,27 +271,27 @@ func _dug() -> void:
 	_remove_interactable(GRAVE)
 	quests.advance("bones", 2)
 	await dialog.say("", "Under the stone you find a heap of bones, a boot and a shawl. Far too many bones for one person.", "blue")
-	await dialog.say("Roy's skull", "Wenna's in there too. Same grave. Nobody asked us. Take it all to the wall, to the picture of the two of us, then I can see what I'm doing.")
+	await dialog.say("Roy's skull", "Wenna's in there too. Same grave. They built me a statue, and her they put in with me. Take it all to the wall, to the picture of the two of us, then I can see what I'm doing.")
 	player_body.frozen = false
 
 func _confession() -> void:
 	player_body.frozen = true
-	await dialog.say(WHO, "You have that look. The look of someone who has counted to three.")
+	await dialog.say(WHO, "You have that look. The look of someone who has done some counting.")
 	await dialog.choose(WHO, "Go on, then.", ["You rowed him there.", "Three coins. One man, one bow."])
 	await dialog.say(WHO, "...Yes.")
-	await dialog.say(WHO, "I saw the bow. I said \"nice bow\". He paid triple, and I thought: that's triple.")
-	await dialog.say(WHO, "I waited in the boat. I heard all of it. And then I rowed him back, and we didn't talk, and then the mountain went.")
-	await dialog.say(WHO, "I painted it all down so that nobody would forget. And I left out one boat.")
-	await dialog.say(WHO, "I opened that crypt, too. I wanted to tell him I was sorry. He woke up before I got to that part.")
-	match await dialog.choose(WHO, "Well. Say something.", ["You didn't shoot the bow.", "You should have asked him what it was for.", "What is your name?"]):
-		0: await dialog.say(WHO, "No. I only brought it. I've been saying that to myself for a long time, and it doesn't get any better.")
-		1: await dialog.say(WHO, "Yes. That's the whole thing, isn't it. One question.")
-		2: await dialog.say(WHO, "Nobody has asked me that since. That one is on me, too.")
+	await dialog.say(WHO, "I saw the bow. I was standing right next to the sign. I said \"nice bow\". He paid triple, and I thought: that's triple.")
+	await dialog.say(WHO, "That's what I always say, anyway. The truth is that I knew what it was for. The demon had burned my town as well. I wanted Roy to do it.")
+	await dialog.say(WHO, "One arrow, one wrong note, and the world is in two pieces. I painted it all down so that nobody would forget. And I left out one boat.")
+	await dialog.say(WHO, "I opened that crypt, too. I wanted to tell Roy that he wasn't the only one. He woke up before I got to that part.")
+	match await dialog.choose(WHO, "Well. Say something.", ["You didn't shoot the bow.", "You could have said something.", "What is your name?"]):
+		0: await dialog.say(WHO, "No. I only brought it. I've been saying that to myself for three hundred years, and it doesn't get any better.")
+		1: await dialog.say(WHO, "Yes. To anyone. At any time. That's the whole thing, isn't it.")
+		2: await dialog.say(WHO, "Nobody has asked me that since. I was very careful about that.")
 	quests.finish("versions")
 	await dialog.say("Joris", "Joris. My name is Joris. Pleased to meet you, %s. Properly, this time." % player._name)
-	await dialog.say("Joris", "There's one more lie on that wall, and it's the worst one. It is in the song. Learn it from the ones who really know it, and you'll hear it for yourself.")
+	await dialog.say("Joris", "There's one more thing on that wall, and it's the worst one. It is in the song. That song is a lock, and it has never closed. Learn it from the ones who sang it, and you'll hear why.")
 	quests.advance("song", 1)
-	await dialog.say("Joris", "Azuur has the beginning. The middle is in a bell, in Murr's den. And Roy has the end, I'm afraid.")
+	await dialog.say("Joris", "Everyone knows only their own part. We thought that was safe. Azuur has the beginning. The middle was Murr's, and the bell in his den remembers it. And Roy has the end, I'm afraid.")
 	player_body.frozen = false
 
 func _introduce() -> void:

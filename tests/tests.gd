@@ -1,7 +1,7 @@
 extends Node
 ## Run with:  godot --headless --path . res://tests/tests.tscn
 ## or only some parts, which can run side by side:  ... tests.tscn -- maps save
-## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song lute chapters,
+## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song lute chapters crystal,
 ##  balance, or one row of it such as balance:Forest)
 ## Exit code is the number of failed checks.
 
@@ -44,7 +44,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if p.begins_with("balance"):
@@ -826,7 +826,7 @@ func test_song() -> void:
 	await until(func(): return not map.player_body.frozen)
 	map._sing()
 	await rule_fight(func(c, _b): return {"type": "rule", "value": {"play": true, "score": 1.0} if c.is_hero else {"hum": true}})
-	check(await until(func(): return quests.stage("song") == 4 and not map.player_body.frozen), "the Sleeper sleeps")
+	check(await until(func(): return quests.stage("song") == 4 and not map.player_body.frozen), "the Caller sleeps")
 	check(player.lvl >= 19 and "lullaby_1" in player.flags["learned"], "you learn the lullaby")
 	map = await go(MAPS["river"])
 	await map._blank()
@@ -868,6 +868,23 @@ func test_song() -> void:
 			print("sleeper lvl %d, %d%% of the notes right: %d of 30 won, played %.1f times, %d%% hp left" % [lvl, score * 100, won, turns / 30.0, hp * 100])
 			if score == 1.0:
 				check(won >= 22, "the finale can be won at level %d" % lvl)
+
+## What the crystal does to the dead lands
+func test_crystal() -> void:
+	for friend in ["PixieFire", "PixieWater", "wolffire_evo1"]:
+		new_game(17)
+		inv.add_monster(monSlot.create(Enemy.by_id(friend), 16))
+		var map := await go(MAPS["Deadland"])
+		check(await until(func(): return not map.player_body.frozen), "you can walk on")
+		var knows: bool = player.flags.get("crystal_truth", false)
+		check(knows == friend.begins_with("Pixie"), "a pixie finds out where the life comes from (%s)" % friend)
+		await map._stone()
+		map = await go(MAPS["river"])
+		await map._look_at(8)
+	check(not sceneManager.map()._pixie_news().is_empty(), "Joris has something to say about it")
+	player.flags["q_song"] = quests.DONE
+	var after := await go(MAPS["Deadland"])
+	check(after.interactables.size() == 2, "something grows after the finale")
 
 ## The lute with real key presses
 func test_lute() -> void:

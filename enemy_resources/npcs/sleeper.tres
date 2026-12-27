@@ -8,7 +8,7 @@
 
 [resource]
 script = ExtResource("1")
-_name = "The Sleeper"
+_name = "The Caller"
 element = "none"
 animatedSprite = ExtResource("4")
 battle_frames = ExtResource("3")

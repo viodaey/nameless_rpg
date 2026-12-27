@@ -1,7 +1,7 @@
 extends "res://tests/tests.gd"
 ## Saves pictures of the maps, menus and battles, to look at after a change.
 ## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
-## (parts: maps menus battles species forest overworld rescue walkable ride shore quests)
+## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text)
 
 var dir := ""
 
@@ -456,3 +456,49 @@ func shoot_quests() -> void:
 	MainMenu._open(MainMenu.show_journal)
 	await sec(0.3)
 	await snap("quests_26journal")
+
+## The dead lands with a pixie, and the painted stone
+func shoot_dead() -> void:
+	dialog.auto = false
+	new_game(17)
+	party_of(["PixieWater"], 16)
+	var map := await go(MAPS["Deadland"])
+	await sec(2.5)
+	await snap("dead_0pixie")
+	dialog.auto = true
+	await until(func(): return player.flags.get("crystal_truth", false) and not map.player_body.frozen)
+	player.flags["q_song"] = quests.DONE
+	map = await go(MAPS["Deadland"], Vector2(210, 640))
+	await sec(0.5)
+	await snap("dead_1stone")
+	dialog.auto = false
+	map._stone()
+	await sec(1.5)
+	await snap("dead_2close")
+	dialog.auto = true
+
+## The longest lines and the widest choices
+func shoot_text() -> void:
+	new_game(17)
+	var map := await go(MAPS["river"])
+	dialog.auto = false
+	dialog.picture(map._pictures[8].texture)
+	var cases := [
+		["Azuur", "And here are the charts. Look. The whole sky turns around one star that stands still. It used to be this one, in the Dragon. In the year of the war it let go, and that is when the thing under the mountain woke up.", []],
+		["Joris", "So the lock never closed. Three hundred years, because of one note and one old coward.", ["You should have told somebody.", "You can still help to close it."]],
+		["Water Pixie", "I was so happy when you chased them away.", ["They were about to smash it, and you.", "What do you want to do now?"]],
+		["Joris", "What do I paint?", ["Who rowed me here", "What is asleep below", "Everyone who sang"]],
+	]
+	for i in cases.size():
+		if cases[i][2].is_empty():
+			dialog.say(cases[i][0], cases[i][1])
+		else:
+			dialog.choose(cases[i][0], cases[i][1], cases[i][2])
+		dialog._typing.custom_step(999)
+		await sec(0.4)
+		await snap("text_%d" % i)
+		if cases[i][2].is_empty():
+			dialog.hurry()
+		else:
+			dialog._picked.emit(0)
+		await sec(0.3)

@@ -74,7 +74,7 @@ func _skull() -> void:
 		await dialog.say(WHO, "The graveyard. Outside. The stone with two hollows. I would come along, but you see how it is.")
 		return
 	await dialog.say(WHO, "Hey. HEY. Down here.")
-	await dialog.say(WHO, "Well fought and all that. I was Terrible, you were slightly more terrible, no hard feelings. But something is bothering me.")
+	await dialog.say(WHO, "Well fought and all that. You do know who I am? Roy! The archer! I ended the great war! I was only Terrible because something woke me up. No hard feelings. But something is bothering me.")
 	await dialog.say(WHO, "That wasn't my elbow. The whole fight I had somebody else's elbow. I've been put together wrong, and nobody said a word.")
 	if await dialog.choose(WHO, "The rest of me is in the graveyard by the entrance, under a stone with two hollows. Will you get it?", ["I'll dig you up", "I'm not touching that"]) == 0:
 		quests.advance("bones", 1)

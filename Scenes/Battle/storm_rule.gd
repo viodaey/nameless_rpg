@@ -51,7 +51,7 @@ func _strike(c: Combatant) -> void:
 		var t := b.create_tween()
 		t.tween_property(b, "modulate:a", 0.0, 0.45).set_delay(0.12)
 		t.tween_callback(b.queue_free)
-	# the one who has been carrying this storm for years is a little used to it
+	# the captain of the storm is a little used to it
 	var share := 0.12 if c.is_guest else 0.25
 	battle._hurt(c, maxi(1, roundi(c.max_hp * share * calc.element_mult("elec", c.element))), Color("ffe95c"), true)
 	await battle.wait(0.7)

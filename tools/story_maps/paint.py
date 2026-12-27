@@ -272,6 +272,9 @@ def murals():
         m.person(92, 50, 1.25, arms=((-11, -2), (12, -9)))
         m.stroke([(107, 54), (109, 26)], "ochre", 1, .1)
         m.stroke([(106, 31), (109, 26), (112, 31)], "red", 1, 0)
+        # the white cloth of a truce, on the ground
+        m.blob([(62, 78), (72, 72), (84, 76), (80, 82), (68, 83)], "white")
+        m.stroke([(56, 84), (90, 70)], "ochre", 1, .1)
         if third:
             m.person(12, 70, 0.75, "grey", mouth="grin")
             m.stroke([(0, 80), (6, 85), (20, 85), (27, 79)], "ochre", 2, .2)
@@ -292,25 +295,33 @@ def murals():
         m.dot(x, 31, "white", 2)
     m.stroke([(55, 45), (60, 41), (67, 41), (72, 45)], "white", 2, .2)
     out["02_demon"] = m.done(.08)
-    # 3 the volcano
+    # 3 every mountain, in one night
     m = Mural(seed=13)
+    for bx, by in ((20, 40), (110, 42)):
+        m.stroke([(bx - 15, by + 16), (bx - 4, by), (bx + 4, by), (bx + 15, by + 16)], "ochre", 2)
+        for x1 in (-4, 0, 4):
+            m.stroke([(bx, by - 2), (bx + x1, by - 13)], "red", 1)
     m.stroke([(14, 80), (34, 66), (46, 40), (52, 34), (70, 34), (78, 44), (88, 66), (108, 80)], "ochre", 3)
     for x0, x1 in ((54, 48), (61, 61), (68, 76)):
         m.stroke([(x0, 32), (x1, 12)], "red", 2)
     m.stroke([(62, 34), (68, 46), (63, 54), (72, 64), (70, 78)], "red", 3)
-    for x, y, s in ((86, 20, .55), (102, 13, .6), (118, 8, .5)):
+    for x, y, s in ((86, 18, .5), (103, 10, .55), (36, 14, .5)):
         m.cloud(x, y, s)
     out["03_volcano"] = m.done()
-    # 4 Emberwick
+    # 4 one of a hundred towns: the fire comes out of the chimneys
     m = Mural(seed=14)
-    for x, y in ((18, 74), (36, 58), (52, 76)):
-        m.flame(x, y - 15, .9)
+    for x, y in ((18, 74), (38, 60), (56, 77)):
+        m.stroke([(x + 3, y - 14), (x + 3, y - 21), (x + 8, y - 21), (x + 8, y - 10)], "black", 1, .1)
+        m.flame(x + 5, y - 26, 1.1)
         m.stroke([(x - 9, y - 9), (x, y - 18), (x + 9, y - 9), (x + 8, y + 5), (x - 8, y + 5), (x - 9, y - 9)])
-    m.flame(80, 60, 1.3)
-    m.stroke([(68, 60), (96, 60), (96, 82), (68, 82), (68, 60)])
+        m.dot(x, y - 3, "red", 2)
     m.stroke([(96, 82), (96, 32), (110, 32), (110, 82), (96, 82)])
     m.stroke([(92, 33), (103, 14), (114, 33)])
-    m.stroke([(100, 44), (106, 44), (107, 50), (99, 50), (100, 44)], "yellow", 1, 0)
+    m.d.ellipse([99, 40, 107, 49], fill=m.ink("ochre"))
+    m.dot(103, 51, "ochre", 1)
+    for r in (9, 14):
+        for side in (-1, 1):
+            m.stroke([(103 + side * (r + np.cos(t) * 2), 45 + np.sin(t) * r * .6) for t in np.linspace(-1, 1, 5)], "ochre", 1, .1)
     out["04_village"] = m.done()
     # 5 two dead, tumbled over each other
     for name, c1, c2 in (("05_two", "black", "black"),):
@@ -331,35 +342,64 @@ def murals():
             m.stroke([(x - 1, y - 2), (x + 2, y + 1)], "black", 1, 0)
             m.stroke([(x + 2, y - 2), (x - 1, y + 1)], "black", 1, 0)
         out[name] = m.done()
-    # 6 Azuur
+    # 6 the sky people drop their cities, and Azuur gives the order
     m = Mural(seed=16)
-    for x in (44, 56, 68, 80):
-        m.stroke([(x + 8, 24), (x, 36), (x + 4, 37), (x - 5, 52)], "yellow", 2, .2)
-    m.cloud(64, 14, 1.5)
-    m.d.ellipse([54, 36, 74, 54], fill=m.ink("blue"))
-    m.blob([(55, 44), (42, 48), (55, 51)], "yellow")
-    m.dot(59, 42, "black", 1)
-    m.stroke([(64, 53), (64, 70)], "blue", 4, .2)
-    m.stroke([(64, 58), (52, 64)], "blue", 3, .2)
-    m.stroke([(64, 58), (76, 63)], "blue", 3, .2)
-    m.stroke([(64, 70), (56, 84), (51, 84)], "blue", 3, .2)
-    m.stroke([(64, 70), (74, 80), (71, 85)], "blue", 3, .2)
-    out["06_storm"] = m.done(.08)
+    for x, h in ((44, 9), (52, 15), (61, 11), (70, 17), (79, 8)):
+        m.stroke([(x, 22), (x, 22 - h), (x + 5, 22 - h), (x + 5, 22)], "blue", 2, .1)
+        m.stroke([(x - 1, 22 - h), (x + 2, 17 - h), (x + 6, 22 - h)], "white", 1, .1)
+    m.cloud(64, 26, 1.4)
+    for bx, by in ((18, 44), (108, 38)):
+        m.stroke([(bx, by), (bx + 7, by - 11), (bx + 12, by - 8), (bx + 5, by + 3), (bx, by)], "blue", 2, .1)
+        m.cloud(bx + 2, by + 6, .5)
+        for k in (0, 6, 12):
+            m.stroke([(bx + k, by - 22), (bx + k - 1, by - 14)], "white", 1, .1)
+    for x in (44, 84):
+        m.stroke([(x + 4, 36), (x - 1, 46), (x + 3, 47), (x - 4, 60)], "yellow", 2, .2)
+    m.d.ellipse([55, 42, 73, 58], fill=m.ink("blue"))
+    m.blob([(56, 49), (45, 52), (56, 55)], "yellow")
+    m.dot(60, 47, "black", 1)
+    m.stroke([(64, 57), (64, 72)], "blue", 4, .2)
+    m.stroke([(64, 61), (52, 70)], "blue", 3, .2)
+    m.stroke([(64, 61), (78, 48)], "blue", 3, .2)
+    m.stroke([(64, 72), (57, 84), (52, 84)], "blue", 3, .2)
+    m.stroke([(64, 72), (73, 83), (69, 85)], "blue", 3, .2)
+    out["06_storm"] = m.done(.06)
     # 7 three friends
     m = Mural(seed=17)
     m.person(26, 54, 1.25, arms=((-13, -14), (13, -14)), mouth="smile")
     m.person(64, 54, 1.25, arms=((-5, 7), (5, 7)), mouth="sad")
     m.person(102, 54, 1.25, arms=((-12, -3), (11, -10)), mouth="grin")
     out["07_friends"] = m.done()
-    # 8 the crystal, with someone upside down
+    # 8 the crystal has two ends: it gives to one, and takes from the other
     m = Mural(seed=18)
+    for y0 in (36, 46, 56):
+        m.stroke([(112, 88 - y0), (92, 46 + (46 - y0) * .5), (64, 46), (38, y0), (18, y0 + 2)], "green", 1, .4)
     a = [(-90 + i * 36) * np.pi / 180 for i in range(11)]
-    star = [(64 + np.cos(t) * (27 if i % 2 == 0 else 12), 46 + np.sin(t) * (27 if i % 2 == 0 else 12)) for i, t in enumerate(a)]
+    star = [(64 + np.cos(t) * (25 if i % 2 == 0 else 11), 46 + np.sin(t) * (25 if i % 2 == 0 else 11)) for i, t in enumerate(a)]
     m.blob([(x * .6 + 64 * .4, y * .6 + 46 * .4) for x, y in star], "green")
     m.stroke(star, "green", 2, .3)
-    m.person(26, 40, 1.05, "green", arms=((-8, 2), (9, -7)), mouth="smile")
-    m.person(102, 50, 1.05, "green", arms=((-9, -7), (8, 2)), mouth="smile", flip=True)
-    out["08_crystal"] = m.done(.1)
+    m.person(30, 46, 1.0, "green", arms=((-8, -6), (9, -7)), mouth="smile")
+    m.stroke([(10, 80), (10, 50)], "ochre", 2, .2)
+    m.d.ellipse([1, 28, 20, 52], fill=m.ink("green"))
+    m.person(96, 46, 1.0, "ochre", arms=((-8, 5), (8, 5)), mouth="sad", flip=True)
+    for x in (92, 100):
+        m.stroke([(x, 58), (x, 63)], "white", 2, 0)
+    m.stroke([(117, 10), (117, 44)], "dark", 2, .2)
+    for y0, dx in ((24, -7), (30, 7), (36, -6), (40, 6)):
+        m.stroke([(117, y0), (117 + dx, y0 + 9)], "dark", 1, .2)
+    out["08_crystal"] = m.done(.06)
+    # on a stone in the dead lands: what they looked like
+    m = Mural(seed=28)
+    for x, y in ((16, 40), (42, 34), (70, 36), (98, 33), (118, 42)):
+        m.stroke([(x, y), (x, y + 18)], "ochre", 3, .2)
+        m.d.ellipse([x - 12, y - 24, x + 12, y + 3], fill=m.ink("green"))
+        for dx, dy in ((-5, -12), (4, -16), (2, -5)):
+            m.dot(x + dx, y + dy, "red", 1)
+    m.stroke([(2, 80), (40, 77), (84, 80), (126, 77)], "green", 2, .4)
+    for x, big in ((28, 1.0), (62, .7), (92, 1.0)):
+        m.person(x, 64, big, "dark", arms=((-9, 3), (9, -9)), mouth="smile")
+        m.stroke([(x - 13, 72), (x - 12, 77), (x - 6, 77), (x - 5, 72)], "ochre", 2, .1)
+    out["13_orchard"] = m.done(.12)
     # 9 the song
     m = Mural(seed=19)
     m.stroke([(20, 78), (25, 80), (27, 74), (22, 16), (27, 8), (30, 16), (17, 42), (17, 56), (28, 58), (31, 48), (23, 44), (20, 50)], "black", 2, .3)
@@ -388,7 +428,9 @@ def murals():
         m.stroke(half + half[:1], "white", 1, .4)
     m.d.ellipse([54, 35, 74, 55], fill=m.ink("red"))
     m.d.ellipse([58, 38, 65, 45], fill=m.ink("yellow"))
-    out["10_world"] = m.done(.1)
+    # it looks back
+    m.stroke([(67, 40), (67, 50)], "black", 2, 0)
+    out["10_world"] = m.done(.08)
     # 11 Draco and the Little Bear
     m = Mural(seed=21)
     m.d.rectangle([4, 4, 123, 83], fill=m.ink("black"))
@@ -400,6 +442,12 @@ def murals():
         m.dot(x - 1, y - 1, "white", 2)
     for x, y in bear:
         m.dot(x - 1, y - 1, "yellow", 1)
+    # the star that stands still: it was in the Dragon, and is on its way to the Bear
+    for (x, y), col in (((44, 28), "red"), ((70, 14), "yellow")):
+        m.ring(x, y, 5, col, 1)
+        m.dot(x - 1, y - 1, "white", 2)
+    for t in np.linspace(.2, .8, 5):
+        m.dot(44 + 26 * t, 28 - 14 * t - 5 * np.sin(t * np.pi), "yellow", 0)
     for _ in range(50):
         m.dot(m.rng.integers(7, 121), m.rng.integers(7, 80), "grey", 0)
     out["11_stars"] = m.done(.05)

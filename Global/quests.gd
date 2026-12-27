@@ -5,32 +5,32 @@ extends Node
 const DONE := 99
 const LIST := {
 	"storm": {"title": "Weather Permitting", "steps": {
-		1: "Walk with Azuur to the top of the cliff on the far shore. Keep out of the circles: that is where the lightning hits.",
+		1: "Walk with Azuur to his old guard post, on top of the cliff. The storm strikes whenever he comes near. Keep out of the circles.",
 		2: "Azuur waits in the meadow, halfway up the cliff. Go on to the top with him.",
-		99: "The curse over Azuur's head was a lost wolf pup. It is less lost now."}},
+		99: "It wasn't a punishment. His storm hound was still waiting for him. The sky people knew when the war would come, and told nobody."}},
 	"murr": {"title": "Nobody Asked Him", "steps": {
 		1: "There are tufts of dark red hair under the painting of the demon. They lead to the crack at the start of the wall.",
 		2: "Look around in the demon's den before you talk to him. Then find the right words.",
-		99: "His name is Murr."}},
+		99: "His name is Murr. He burned fifty-seven towns, stopped before the next one, and was shot in the middle of a song."}},
 	"bones": {"title": "Whose Bones", "steps": {
 		1: "Roy's skull wants the rest of him back. He is buried in the graveyard near the crypt, under a stone with two hollows.",
 		2: "Someone else's bones are mixed in with Roy's. Sort them out at the painting of the two dead.",
-		99: "Roy and Wenna share a grave again, and this time it was decided on."}},
+		99: "Roy, the hero of the war, had a badge from a choir. He doesn't want to talk about it."}},
 	"versions": {"title": "Three Versions of the Same Fight", "steps": {
 		1: "Look at the painting of the three friends, with Roy's skull. He remembers it well. He says.",
 		2: "Look again. Wenna's arrow remembers it differently.",
 		3: "One friend is left. Look at the painting for the last time.",
 		4: "Somebody rowed Roy across the water. Talk to the hooded figure at the dock.",
-		99: "Joris rowed him over, for three coins. He has said it out loud now."}},
+		99: "Three peoples had a song that could end the war. Roy broke it with one arrow, and Joris rowed him there."}},
 	"song": {"title": "The Wrong Note", "steps": {
-		1: "Learn the three parts of the lullaby: from Azuur on top of the cliff, from the bell in Murr's den, and from Roy, at the painting of the two dead.",
+		1: "Learn the three parts of the song: the sky's from Azuur on top of the cliff, the mountain's from the bell in Murr's den, and the towns' from Roy, at the painting of the two dead.",
 		2: "One note in the painted song is wrong. Find it, at the painting of the lute.",
 		3: "The shrine by the river is open. Go down, and play.",
 		4: "Joris is waiting where the paintings stop.",
-		99: "The world sleeps soundly, and so do the wolves."}},
+		99: "The song is finished. What lies below the world is quiet, and so are the wolves."}},
 }
 
-## The lullaby. Every number is a key: 0 up, 1 left, 2 down, 3 right
+## The song. Every number is a key: 0 up, 1 left, 2 down, 3 right
 const SONG: Array[int] = [1, 3, 0, 3,  2, 1, 2, 3,  0, 3, 2, 1]
 ## Where the painting is wrong, and what it says there
 const WRONG_AT := 6
@@ -94,7 +94,7 @@ func jump(c: Dictionary) -> void:
 	for id in LIST:
 		player.flags.erase("q_" + id)
 	for f in ["murr_dead", "song_0", "song_1", "song_2", "relic", "chest_river", "wall_picture", "clue_bell", "clue_shoe",
-			"clue_tally", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "pup_stays", "digging", "arriving"]:
+			"clue_tally", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen"]:
 		player.flags.erase(f)
 	while player.lvl < c["lvl"]:
 		player.gain_xp(calc.xp_needed(player.lvl))

@@ -29,13 +29,13 @@ func begin() -> void:
 		var murr := Combatant.from_species(Enemy.by_id("murr"), 8)
 		murr.is_foe = false
 		battle._add_unit(murr, Vector2(330, 500))
-		battle.say("It is cold. Behind you, somebody big is breathing slowly. In front of you Roy has another arrow on his bow.")
+		battle.say("It is cold. Behind you Murr is bleeding, and singing on. In front of you Roy has another arrow on his bow. The song isn't finished.")
 
 func options(_c: Combatant, main: Array) -> Array:
 	if version == "roy":
 		return [main[0]]
 	return [
-		{"text": "Stand", "value": {"stand": true}, "hint": "Stay where you are, in front of Murr. Do nothing else."},
+		{"text": "Stand", "value": {"stand": true}, "hint": "Stay where you are, between the bow and the song. Do nothing else."},
 		main[0],
 	]
 
@@ -52,7 +52,7 @@ func perform(c: Combatant, value: Dictionary) -> void:
 		await battle.wait(0.9)
 		return
 	_stood += 1
-	battle.say("%s stands still. %s" % [c.name, ["\"You'll have to shoot through me.\"", "\"He was keeping something warm, Roy. Look at him.\"", "She doesn't say anything any more."][mini(_stood, 3) - 1]])
+	battle.say("%s stands still. %s" % [c.name, ["\"You promised to leave that thing in the boat.\"", "\"I don't forgive him either, Roy. We need his voice.\"", "She doesn't say anything any more. She starts to sing his four notes."][mini(_stood, 3) - 1]])
 	show_sign("The way Wenna remembers it  %s" % ("●".repeat(mini(_stood, STANDS)) + "○".repeat(maxi(0, STANDS - _stood))))
 	await battle.wait(1.6)
 	if _stood >= STANDS:

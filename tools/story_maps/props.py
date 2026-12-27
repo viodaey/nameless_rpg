@@ -238,6 +238,19 @@ def tuft():
     return im
 
 
+def shoot():
+    """One green shoot with a small fence around it"""
+    im, d = new(30, 22)
+    for x in (2, 9, 20, 27):
+        d.line([(x, 20), (x, 12)], fill=c("8a6a48"), width=2)
+        d.rectangle([x - 1, 9, x + 1, 12], fill=c("6b4f36"))
+    d.line([(2, 16), (27, 16)], fill=c("6b4f36"))
+    d.line([(15, 19), (15, 10)], fill=c("4f9a4a"))
+    d.ellipse([10, 6, 14, 10], fill=c("7fd069"))
+    d.ellipse([16, 4, 21, 9], fill=c("7fd069"))
+    return im
+
+
 def egg(open_eye=False):
     im, d = new(96, 108)
     for i in range(12):

@@ -5,13 +5,13 @@ class_name SpeakRule
 
 ## clue: [button, what you say, what he does]
 const TRUE := {
-	"bell": ["About the bell", "\"The bell never rang. That wasn't your job.\"", "Murr stops. \"...It had a crack in it. I heard them say so. All winter.\""],
-	"shoe": ["About the shoe", "\"You went back for them, with an arrow in you.\"", "Murr looks at the little shoe. \"I was too slow,\" he says."],
-	"tally": ["About the marks", "\"Fifty-seven people lived there. You still count them.\"", "\"Fifty-seven,\" says Murr. \"Fifty-five got out. I check it every night, and it's always fifty-five.\""],
+	"bell": ["About the bell", "\"A bell rang above Emberwick, and you stopped.\"", "Murr lowers his claws. \"It wasn't for me,\" he says. \"It wasn't for anybody. That was what was so good about it.\""],
+	"shoe": ["About the shoe", "\"You let one get away. So you could have let them all go.\"", "Murr looks at the little shoe for a long time. \"Yes,\" he says. \"That's why I kept it.\""],
+	"tally": ["About the marks", "\"Fifty-seven towns. You burned them. All of them.\"", "\"Yes,\" says Murr. \"Most people start with an excuse for me. Fifty-seven. Say it again, please.\""],
 }
 const WRONG := [
-	["\"I'm here to fight\"", "\"Yes,\" says Murr. \"That's usually why people come.\""],
-	["\"You're to blame\"", "\"I KNOW THAT,\" roars Murr, and the cave shakes."],
+	["\"Die, demon!\"", "\"Yes,\" says Murr. \"That's usually why people come.\""],
+	["\"You had no choice\"", "\"I HAD A CHOICE!\" roars Murr, and the cave shakes. \"I HAD IT FIFTY-SEVEN TIMES!\""],
 ]
 const NEEDED := 3
 
@@ -79,7 +79,7 @@ func takes_hit(by: Combatant, _target: Combatant, _damage: int) -> bool:
 		_hits += 1
 		_angrier(1.08)
 		if _hits in [1, 4, 8]:
-			battle.say("\"%s\"" % {1: "Of course", 4: "Go on, then", 8: "I would have moved, if you had asked"}[_hits])
+			battle.say("\"%s\"" % {1: "Of course", 4: "Go on, then", 8: "It likes this, you know. The thing below. It likes it when we fight"}[_hits])
 	return false
 
 ## The more he listens, the less he fights

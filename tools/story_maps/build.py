@@ -4,7 +4,7 @@ WARNING: this overwrites Scenes/Story/*.tscn and textures/story/*.png. Once a ma
 don't run it for that map again."""
 import sys, os
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 sys.path.insert(0, os.path.dirname(__file__))
 from paint import *
@@ -469,12 +469,18 @@ def small_things():
     pal = hexs(CAVE["face"])
     sp = dict(boat=P.boat_with_oar(None), oar=P.oar(), lantern=P.lantern(), post=P.post(), post_cut=P.post(18, True), stal_a=P.stalagmite(44, 20, pal[1:]),
               stal_b=P.stalagmite(28, 18, pal[1:]), crystal=P.crystal(), mushrooms=P.mushrooms(), bell=P.bell(), shoe=P.shoe(), tally=P.tally(),
-              bed=P.bed(), skull=P.skull(), cloud=P.cloud(), bolt=P.bolt(), cave_door=P.door(hexs(GRASS["face"])), crack=P.crack(), tuft=P.tuft(),
+              bed=P.bed(), skull=P.skull(), cloud=P.cloud(), bolt=P.bolt(), cave_door=P.door(hexs(GRASS["face"])), crack=P.crack(), tuft=P.tuft(), shoot=P.shoot(),
               egg=P.egg(), egg_awake=P.egg(True), bridge=P.bridge(), pup=P.pup(), nest=P.nest_ring())
     for k in ("finger", "palm", "boot", "ankle", "rib", "shawl", "hands"):
         sp["relic_" + k] = P.grave_goods(k)
     for k, v in murals().items():
         sp["mural_" + k] = v
+    slab = Image.new("RGBA", (144, 108), (0, 0, 0, 0))
+    d = ImageDraw.Draw(slab)
+    d.polygon([(8, 107), (0, 60), (6, 14), (30, 1), (110, 0), (138, 12), (143, 66), (136, 107)], fill=(43, 39, 52, 255))
+    d.polygon([(11, 104), (4, 60), (9, 16), (31, 4), (109, 3), (135, 14), (140, 66), (133, 104)], fill=(139, 128, 120, 255))
+    slab.alpha_composite(sp.pop("mural_13_orchard"), (8, 11))
+    sp["orchard_stone"] = slab
     y, x = np.mgrid[0:128, 0:128]
     d = np.clip(1 - np.hypot(x - 63.5, y - 63.5) / 64, 0, 1)
     k = np.ceil(d ** 1.3 * 7) / 7 * 0.35 + d ** 1.5 * 0.65

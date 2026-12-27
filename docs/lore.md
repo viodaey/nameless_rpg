@@ -1,90 +1,153 @@
-# Lore: the painted river
+# Lore: the war with the Caller
 
-From the concept video "In medias res 1". Three agents each interpreted all sixteen pictures on their own; this is
-what survived. **Canon** is what the game says. **Ideas** are winners that are not built yet.
+The wall behind the waterfall shows bits and pieces of a great war. It is not the whole story, and whoever painted it
+left things out. This page is the whole story, as far as anyone needs it to write quests. **What nobody knows** stays
+unexplained on purpose.
 
-## Canon
+## The story
 
-The world grew on the egg of a star-dragon. A shaggy horned keeper called **Murr** sat below the mountain and kept the
-egg at an even warmth.
+Something lies under the mountains that has only one voice and only one thing to say: *come*. Fire comes when it calls,
+and so do stone, wolves and people. It was given a name afterwards, **the Caller**.
 
-One bad winter the village of **Emberwick** begged him for embers. He refused, and explained it badly. A young archer
-called **Roy** offered to make him move. A ferryman called **Joris** rowed Roy across for three coins and asked no
-questions. Roy shot Murr. **Wenna**, who rang the bell in Emberwick, pulled the arrow out and stood in front of him so
-that there would be no second one.
+In a winter that would not end, the towns found out that its fire needed no wood, so they let it into their hearths.
+Therefore every hearth became one of its mouths. For a few years everyone was warm. **But** then it began to burn towns
+through their own chimneys, the obedient ones too, because it liked to hear all the voices in a place turn into one.
 
-Murr left to heal. Nobody watched the fire, the mountain boiled over, and Emberwick burned without a warning, because
-the bell-ringer was on the mountain. Wenna went back in for Roy, and they died together. **Azuur**, a bird-man, dragged
-a thunderstorm to the fire on foot and put it out. The waterfall and the river are what is left of that storm, and the
-cloud never let go of him.
+**Therefore** the towns went to war, and lost for six years, because an army is a lot of people doing what one voice
+says, and that is the only kind of music the Caller understands. The **sky people** saw it all from their cities on the
+clouds. Their star charts had told them when it would wake up. They had voted on warning the ground, and decided against
+it, because the ash blew the other way. **But** then the wind turned.
 
-Wenna's bell tune became a lullaby. It keeps the egg asleep, and it was taught to the wolves, who howled it every night.
+The Caller's general was **Murr**, a horned beast who burned fifty-seven towns. Above the fifty-eighth, Emberwick, he
+heard a bell. **Wenna** rang it every evening, for nobody in particular. It was the first sound he had ever heard that
+did not want anything from him, **therefore** he found out that he could disobey, and changed sides. He told his enemies
+the one thing that mattered: it can't be beaten, because it grows on fighting. But it can't sing along either. Several
+voices that listen to each other are the one thing it can neither copy nor command.
 
-Joris painted all of this on the wall, and left himself out of the first picture. He is the **Hooded Figure**. His dark
-red oar is Murr's shed horn. For years he has hummed the lullaby with one note wrong, on purpose: if the egg stirred,
-somebody would finally ask him why. That is why the wolves are feral.
+**So** three peoples made one song, in three parts: the sky, the mountain and the towns. No one was taught more than
+their own part, so that nobody could ever use it or undo it alone. They met on the mountain at night, under a white
+cloth, without weapons. **Azuur** sang for the sky, Murr for the mountain, and **Roy** for the towns, with Wenna beside him.
 
-Where the older story fits in: the stone circle says "laid to rest below the mountain, and may no one wake them". "Them"
-is two people, Roy and Wenna. Joris opened the crypt to say sorry. Roy woke up angry, and Terrible.
+**But** Roy came from one of the fifty-seven towns, and he had brought a bow. The ferryman, **Joris**, saw it, right next
+to the sign that said "No weapons". Roy paid triple. In the middle of Murr's part, Roy shot him.
 
-| Picture on the wall | What it shows |
-| --- | --- |
-| 1 Two figures, a bow | Roy, and Wenna with the arrow she pulled out. A third person is missing |
-| 2 Sad red demon | Murr, doing sums: stay and be shot, or leave and let the fire go |
-| 3 Volcano | The pot nobody watched |
-| 4 Burning houses and tower | Emberwick, and the bell nobody rang |
-| 5 Two dead | Roy and Wenna |
-| 6 Bird-man in the storm | Azuur, walking, because wind can't fly from lightning |
-| 7 Three people | Roy cheering, Wenna worried, Joris with the crooked grin. The order is wrong: this came first |
-| 8 Green crystal | Eggshell, planted. Pixies live on both sides of it |
-| 9 Notes and a lute | The lullaby, with a mistake in it |
-| 10 Split world | A picture of the inside. The red ball is the egg |
-| 11 Stars | Draco, the mother, circling her nest. The Little Bear beside her is the babysitter |
-| The blank after the light | He stopped painting when the next honest picture was himself |
+Murr finished his part with an arrow in him, and one note came out wrong. Wenna pulled the arrow out, stood in front of
+him, and sang the rest in Roy's place. **Because** of that one note the song did not close. The Caller had just enough
+time to scream, and every mountain in the world answered. A hundred towns burned in one night, Emberwick first.
+**Therefore** Azuur gave the last order of the sky people: drop everything. They rained their own cities on the fire.
+The mountain broke, the world split down to the middle, and the Caller fell into the gap without its voice.
+
+Roy had broken his ankle. Wenna came back into the fire for him, and neither of them came out.
+
+## What came of it, and what you see of it today
+
+- **The gap is closed, but badly.** The wolves were taught to howl the song every night to keep it shut. They learned it
+  from the ferryman, with the mistake in it, **therefore** it has been working loose ever since. That is why the wolves
+  are feral, why the dead get up in the crypt, and why Roy is Terrible.
+- **Whoever was there that night does not get older.** The song never ended for them: Azuur, his storm hound, Murr, Joris.
+- **There is a deadline.** The sky turns around one star that stands still. It used to be one in the tail of the Dragon.
+  It let go in the year the Caller woke. The next one, in the Little Bear, has almost arrived. What is tied down when it
+  stops moving stays tied, and what is loose stays loose.
+- **Nobody could notice the mistake.** Everyone who knows a part knows only their own. It takes one person who bothers to
+  visit all three. That is all the hero is: somebody who asks.
+
+## The sides
+
+| | Wanted | Did | Lost |
+| --- | --- | --- | --- |
+| The Caller | Every voice to be its own | Warmed the towns, then burned them, and enjoyed it | Its voice. Not its appetite |
+| The towns | Warmth, then survival, then revenge | Let it in, and broke the one song that worked | Most of the towns. They leave out that they let it in |
+| The sky people | A clear sky and to stay out of it | Knew the date and told nobody. Came late, with everything | Their cities. The flock on the cliff was hatched on the ground |
+| Murr | To never hear it again | Burned fifty-seven towns, stopped before the fifty-eighth | Any right to complain, he says |
+| The orcs | To go home | Were its foot soldiers, because it called them | Home: a green country that is now the dead lands |
+| The pixies | One place to stay green | Took no side, and were given the crystal to guard | Nothing yet. That is the problem |
+
+The Caller is not misunderstood. What lies in the egg below looks small and sweet, and it speaks with the voice of
+whoever you miss. It looked harmless the first time as well.
+
+## The crystal
+
+**The crystal is the Caller's voice**, cut out of it by the song. It still knows only one word: *come*. When the pixies
+sing to it in the morning, life comes to their forest. It has to come from somewhere, and it comes from the dead lands.
+
+So the pixies guard it for a good reason: smashed, or in the wrong hands, it would find its way back to its owner. And
+by using it, they starve a country that they have never seen. Only the oldest suspect it, and they call the crystal holy
+so that nobody asks. The orcs do know, and explain it with clubs. "You give us crystal, NOW!" is also a request.
+
+The hero was right to step in, and the orcs were right to be angry. The pixie who comes along knows nothing. In the dead
+lands she sings her morning song to a dead tree, feels which way it goes, and is the first to say it out loud. At the end
+the pixies sing every other day. The forest gets its first autumn, and in the dead lands there is one green shoot.
+Whether both can live is still open.
+
+## Music
+
+Calling is one voice that everybody obeys. Singing is several voices that listen to each other. Magic, orders and armies
+are the first kind. A song is the only thing in this world that works by not giving orders, and it only works together.
+
+## The paintings
+
+Joris painted them. He knows more than he says while he rows past.
+
+| | What it shows | What you think at first |
+| --- | --- | --- |
+| 1 | The night on the mountain. Wenna has just pulled the arrow out; a white cloth lies on the ground | Two hunters. Somebody has been scraped off |
+| 2 | Murr, after he changed sides | The great evil itself |
+| 3 | All the mountains, in one night | A natural disaster |
+| 4 | One of a hundred towns. The fire comes out of the chimneys | An army did this |
+| 5 | Roy and Wenna | They fell in battle, or fought each other |
+| 6 | The sky people drop their cities. Azuur gave the order | A storm god attacks |
+| 7 | Roy, Wenna and Joris on the morning of that day | Friends, after the victory |
+| 8 | The crystal. A pixie at one end; at the other, upside down, an orc and a dead tree | Something holy, and its reflection |
+| 9 | The song, exactly as it was sung, mistake included | Decoration |
+| 10 | The world after the song, with the Caller in the gap | The end of the world |
+| 11 | The star that stands still moves from the Dragon to the Bear | A map. It is a calendar |
+| On a stone in the dead lands | A green country with orchards, and orcs picking fruit | The pixies' forest |
 
 ## The five quests
 
-Chosen by adding up the scores of the three agents, then checking that they tell one story together.
+| | Quest | What it is really about |
+| --- | --- | --- |
+| 1 | Weather Permitting | Azuur can't get back to his old guard post: a storm strikes whenever he comes near. Everyone takes it for his punishment. It is his storm hound, who was told to wait there, and is glad to smell him. The charts on top show the date, and that he voted for silence |
+| 2 | Nobody Asked Him | You go in to kill the demon who burned the towns, and he did burn them. Excuses make him furious. Saying plainly what he did, and where he stopped, makes him talk |
+| 3 | Whose Bones | The archer from the stories has a badge: "Three Peoples' Choir, second voice". He was supposed to sing |
+| 4 | Three Versions of the Same Fight | Roy the hero; Wenna, who stood still; and an empty boat with three coins in it. One arrow broke the only thing that worked, and your guide rowed it there |
+| 5 | The Wrong Note | Each of the three has one part. Together they show that the wall is wrong in the exact spot where the arrow hit. Joris always knew. To correct the note he would have had to say why |
 
-| | Quest | Picture | What is special about it |
-| --- | --- | --- | --- |
-| 1 | Weather Permitting | 6 | In battle, lightning hits whoever acts when the storm is full |
-| 2 | Nobody Asked Him | 2 | An enemy you should not defeat. Look around first, then speak |
-| 3 | Whose Bones | 5 | Two skeletons to sort out, with Roy's skull as a bad witness |
-| 4 | Three Versions of the Same Fight | 7 and 1 | One fight, told by three people. One of them lies |
-| 5 | The Wrong Note | 9 and 10 | Learn the song, find the mistake, and play it to something that must not wake |
+The chest by the water opens for whoever knows how many people were in the first picture.
 
-The chest by the water is a small extra: it only opens for whoever knows how many people were in the first picture.
+## What nobody knows
+
+- What the Caller was before it had one voice, and if there are more of them.
+- Who "them" is, on the stone circle: "laid to rest below the mountain, and may no one wake them". The stone is older
+  than the war.
+- What comes after the Bear.
+- How the hero came to be asleep by a campfire. Joris rowed somebody across that week, and changes the subject.
 
 ## Ideas for later
 
-**The marks in the river.** The drowned jetty where Roy boarded. Three posts: "Ferry", "One coin", "No weapons". A
-kabout who fishes there hooks a toll slate: "One man, one bow. Paid triple." Another version: they are chimneys, the dot
-is a hat, and a kabout is standing under it, refusing rescue. Three water levels on one map.
+**The vote.** A quest with the flock. Someone has kept the minutes of the meeting in which the sky people decided to say
+nothing, and wants to know if they should be read out to the young ones.
 
-**The shrine.** A ring of six stones that must be put in the order in which the elements beat each other. Then a golem
-that changes element every round.
+**The hearth.** One house still has a fire that never needed wood. The family is very happy with it.
 
-**The archer.** A duel of tells against a skeleton archer who comes back every night, until you hand him the arrow.
+**Autumn.** The pixies are divided. One half wants to go back to singing every day. An orc and a pixie have to share out
+one spring between two countries, and the player carries the bucket.
 
-**The volcano.** An escape in which the lava only moves when you do. A baby orc is stuck five steps off the safe path.
+**The fifty-seven.** Ruins of the burned towns, each with one thing that Murr remembers about it. He asks you to put
+something back.
 
-**Emberwick burning.** The empty house on the overworld is the only one that stood upwind. A ghost asks you to relive
-the night with four fires and three buckets. Whom you choose changes which ghosts live in the village now.
+**The two he warned.** Two of the marks have a circle around them. Somebody's great-grandmother lived because a demon
+knocked on the door and said "run".
 
-**The crystal.** Every crystal is a piece of eggshell and pulls two ways. The upside-down pixie is not falling, she
-lives there. One key press moves you and your reflection. The green pixies used to tend the forest; the fire and water
-pixies took over without training. The orcs wanted the crystal because their own trees died.
+**The marks in the river.** Three posts of the old landing. A kabout fishing there hooks the last toll slate.
 
-**The stars.** A warbear stargazer insists that the wall is wrong: the painted pole star is in the dragon's tail,
-today's is in the Bear's. Skies turn slowly, so whoever painted it is very old. Trace Draco in one line over the
-overworld and you find that you have been walking on it.
+**The shrine.** A ring of six stones in the order in which the elements beat each other, and a golem that changes
+element every round.
 
-**The split world.** A golem has been holding a crack shut with both hands and wants to know how long it has been.
+**The archer.** A skeleton archer who comes back every night, until you hand him the arrow.
 
-**Beyond the light.** The other half of the world. Many people came through asleep in Joris's boat, and the hero was one
-of them. He lit the campfire and was too embarrassed to wake you.
+**The volcano.** An escape in which the lava only moves when you do. It is the Caller, listening for footsteps.
 
-**The other winners about Joris.** The wall was painted backwards, starting at the light. The paint of the first picture
-is still wet. The bolts over the bird-man are Dark Bolts, painted over in yellow. These don't fit the canon above, but
-they would make a good second lie to discover.
+**The stars.** A warbear stargazer who has worked out the date independently, and is told by everyone not to make a fuss.
+
+**The other half of the world.** Beyond the light there is more than one shore.
