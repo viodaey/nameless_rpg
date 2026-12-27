@@ -48,7 +48,7 @@ func _enter() -> void:
 func setup_fight() -> Dictionary:
 	var rule := SleepRule.new()
 	rule.murr_helps = not player.flags.get("murr_dead", false)
-	return {"enemies": ["wolfelec_evo2", "sleeper", "wolffire_evo2"], "lvl": Areas.STORY["caller"], "can_escape": false, "music": "sleeper",
+	return {"enemies": ["wolfelec_evo2", "sleeper", "wolffire_evo2"], "lvl": Areas.STORY["caller"], "can_escape": false, "as_is": true, "music": "sleeper",
 			"guests": [Enemy.by_id("azuur"), Enemy.by_id("roy_young")], "rule": rule}
 
 func _sing() -> void:

@@ -25,22 +25,22 @@ const LIST := {
 	],
 	"shore": [
 		# above the first cliff
-		{"rect": Rect2(0, 0, 1120, 560), "lvl": [5, 7],
+		{"rect": Rect2(0, 0, 1120, 560), "lvl": [6, 8],
 			"who": {"birdman_evo1": 3, "wolfelec_evo1": 3, "wolfwind_evo1": 2, "birdman_Evo2": 1, "wolfice_evo1": 1}},
-		{"lvl": [4, 6],
+		{"lvl": [5, 7],
 			"who": {"birdman_evo1": 3, "wolfwater_evo1": 3, "wolfwind_evo1": 2, "wolfelec_evo1": 2, "warbear_evo1": 1}},
 	],
-	"river": [{"lvl": [6, 8], "who": {}}],
+	"river": [{"lvl": [7, 9], "who": {}}],
 	# the halls behind the painted wall
-	"gate": [{"lvl": [6, 7], "who": {}}],
-	"muster": [{"lvl": [6, 7], "who": {"cinderwraith": 3, "skellywarrior_evo1": 3, "wolffire_evo1": 2, "Shadowwraith": 1, "golem": 1}}],
-	"bells": [{"lvl": [7, 8], "who": {"cinderwraith": 3, "Shadowwraith": 3, "golem": 2, "wolffire_evo1": 1, "skellywarrior_evo1": 1}}],
-	"Forest2": [{"lvl": [7, 10],
+	"gate": [{"lvl": [7, 8], "who": {}}],
+	"muster": [{"lvl": [7, 8], "who": {"cinderwraith": 3, "skellywarrior_evo1": 3, "wolffire_evo1": 2, "Shadowwraith": 1, "golem": 1}}],
+	"bells": [{"lvl": [8, 9], "who": {"cinderwraith": 3, "Shadowwraith": 3, "golem": 2, "wolffire_evo1": 1, "skellywarrior_evo1": 1}}],
+	"Forest2": [{"lvl": [8, 11],
 		"who": {"Ent": 3, "kabout": 2, "wolfnature_evo2": 2, "orc_evo2": 2, "res_battle_spider": 2, "warbear_evo1": 2, "wolfearth_evo1": 1, "horseman_evo1": 1}}],
-	"saltmere": [{"lvl": [8, 11], "who": {"cinderwraith": 4, "wolffire_evo1": 2, "wolffire_evo2": 2, "drowned": 1, "golem": 1}}],
-	"cave_001": [{"lvl": [9, 12],
+	"saltmere": [{"lvl": [9, 12], "who": {"cinderwraith": 4, "wolffire_evo1": 2, "wolffire_evo2": 2, "drowned": 1, "golem": 1}}],
+	"cave_001": [{"lvl": [10, 13],
 		"who": {"skellywarrior_evo1": 3, "skellymage_evo1": 2, "Shadowwraith": 2, "golem": 2, "cantor": 2, "res_battle_spider": 2, "wolfice_evo1": 1}}],
-	"cave_00b": [{"lvl": [11, 13], "who": {}}],
+	"cave_00b": [{"lvl": [12, 14], "who": {}}],
 	"Deadland": [{"lvl": [14, 18],
 		"who": {"wolfearth_evo2": 2, "wolffire_evo2": 2, "wolfice_evo2": 2, "wolfelec_evo2": 2, "wolfwind_evo2": 2, "wolfwater_evo2": 2, "warbear_evo2": 2,
 			"horseman_evo1": 2, "DeadEnt": 2, "skellywarrior_evo1": 1, "skellymage_evo1": 1, "Shadowwraith": 1}}],
@@ -48,9 +48,9 @@ const LIST := {
 
 ## The levels of fights that belong to the story
 const STORY := {
-	"orcs": [5, 3, 3], "pixies": 3, "hanne": 4, "bear": 5,
-	"storm": [5, 6], "warden": [9, 7, 7], "murr": 8, "drowned": 8, "bones": 11,
-	"chimney": 11, "soot": 9, "ent": 10, "graves": 10, "roy": 14, "orchard": 17, "caller": 17,
+	"orcs": [5, 3, 3], "pixies": 3, "hanne": 4, "bear": 6,
+	"storm": [7, 8], "warden": [9, 8, 8], "murr": 9, "drowned": 11, "bones": 14,
+	"chimney": 14, "soot": 12, "ent": 12, "graves": 14, "roy": 15, "orchard": 18, "caller": 17,
 }
 
 

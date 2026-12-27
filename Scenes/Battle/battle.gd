@@ -15,6 +15,10 @@ const FOE_SPOTS := {
 }
 const FILL_TIME := 1.6
 const PACK_DAMAGE := 1.0
+## Story fights against a full party of four: more HP and harder hits, or it is over in a turn or two.
+## With a boss it is only for the boss, not for the helpers
+const FULL_PARTY_HP := 1.5
+const FULL_PARTY_DAMAGE := 1.1
 const HEAVY_CHANCE := 0.35
 const HEAVY := 2.0
 ## Guarding costs less time than doing something
@@ -104,7 +108,7 @@ func _create_party(setup: Dictionary) -> void:
 		return
 	party.append(Combatant.from_hero())
 	for g in setup.get("guests", []):
-		party.append(Combatant.from_guest(g, setup.get("guest_lvl", player.lvl), 1.0))
+		party.append(Combatant.from_guest(g, setup.get("guest_lvl", player.lvl), setup.get("guest_hp", 1.0)))
 	if setup.has("guest"):
 		party.append(Combatant.from_guest(setup["guest"], setup.get("guest_lvl", player.lvl), setup.get("guest_hp", 1.0)))
 	for m in inv.party().slice(0, PARTY_SPOTS.size() - party.size()):
@@ -118,20 +122,25 @@ func _create_foes(setup: Dictionary, map: MapScene) -> void:
 		var friends := sp.friends.filter(func(f): return map == null or f in map.zone().get("who", {}))
 		# don't let a lone beginner meet three wolves at once, but give a full party something to do
 		var many := living(party).size()
-		var fair := many + (1 if player.lvl >= 3 else 0)
+		var fair := many + (1 if player.lvl >= 5 else 0)
 		var amount := randi_range(sp.min_group_size, clampi(sp.max_group_size, sp.min_group_size, maxi(sp.min_group_size, mini(4, fair))))
 		if many >= 3:
 			amount = [2, 3].pick_random() if many == 3 else [2, 3, 3, 4].pick_random()
-			xp_share = 0.85 if many == 3 else 0.8
+			xp_share = 0.7 if many == 3 else 0.6
 		while ids.size() < amount:
 			ids.append(friends.pick_random() if not friends.is_empty() and randf() < 0.5 else ids[0])
 	var lvls: Array = setup.get("lvls", [])
+	var boss := ids.any(func(i): return Enemy.by_id(i).catch_rate <= 0)
 	for i in ids.size():
 		var id: String = ids[i]
 		var level: int = lvls[i] if i < lvls.size() else setup.get("lvl", map.random_encounter_level() if map else player.lvl)
 		var f := Combatant.from_species(Enemy.by_id(id), level)
 		if xp_share < 1.0:
 			f.damage = roundi(f.damage * PACK_DAMAGE)
+		elif party.size() >= 4 and not setup.get("group", false) and not setup.get("as_is", false) and (f.species.catch_rate <= 0 or not boss):
+			f.max_hp = roundi(f.max_hp * FULL_PARTY_HP)
+			f.hp = f.max_hp
+			f.damage = roundi(f.damage * FULL_PARTY_DAMAGE)
 		f.hp = maxi(1, roundi(f.hp * setup.get("foe_hp", 1.0)))
 		foes.append(f)
 		player.meet(id)

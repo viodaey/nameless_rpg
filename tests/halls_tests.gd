@@ -312,7 +312,7 @@ func with_coals(c: Combatant, b) -> Dictionary:
 	return a
 
 func test_warden() -> void:
-	for row in [[8, 2, 68, 97], [7, 2, 40, 100], [9, 2, 80, 100], [8, 1, 0, 100], [8, 3, 80, 100]]:
+	for row in [[8, 2, 50, 90], [7, 2, 25, 80], [9, 2, 75, 100], [8, 1, 0, 100], [8, 3, 40, 100], [10, 3, 85, 100]]:
 		var res := []
 		for choose in [with_coals, smart]:
 			var won := 0

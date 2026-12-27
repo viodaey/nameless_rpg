@@ -125,6 +125,9 @@ func _on_subscene1_trigger_2_body_entered(body: Node2D) -> void:
 			# they have had enough of it
 			"guests": [Enemy.by_id("PixieFire"), Enemy.by_id("PixieWater")],
 			"guest_lvl": Areas.STORY["pixies"],
+			# and they have been at it for a while
+			"guest_hp": 0.7,
+			"rule": BossRule.new("Orc", {0.5: ["SMASH! SMASH!!"]}, 1.1),
 		})
 
 func after_battle(result: String) -> void:

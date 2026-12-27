@@ -281,7 +281,7 @@ func test_areas() -> void:
 ## Win rates: hero alone, and with one, two and three monsters. Uses the enemies of each map
 func test_balance(only := "") -> void:
 	# at least this many % won: alone, and with 1, 2 or 3 monsters
-	var bands := [70, 88, 88, 88]
+	var bands := [60, 85, 88, 88]
 	for map_name in ["overworld", "Forest", "Forest2", "cave_001", "Deadland"]:
 		if only != "" and only != map_name:
 			continue

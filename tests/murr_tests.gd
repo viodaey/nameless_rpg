@@ -442,7 +442,7 @@ func test_murrfights() -> void:
 			line += "   %s %d%% (%d%% left, %.0f turns)" % [how[0], r[0], r[1], r[2]]
 			rates.append(r[0])
 		print(line)
-		if lvl in [8, 9]:
+		if lvl in [9, 10]:
 			# most people are somewhere between these two
 			var between: int = (rates[1] + rates[2]) / 2
 			check(between >= 45 and between <= 88, "at level %d you need to know what you are doing (%d%%)" % [lvl, between])

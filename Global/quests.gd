@@ -70,13 +70,13 @@ const WRONG_NOTE := 0
 
 const CHAPTERS := [
 	{"title": "The boat ride", "lvl": 3, "ride": false},
-	{"title": "1  Weather Permitting", "lvl": 5, "scene": "shore"},
-	{"title": "2  Nobody Asked Him", "lvl": 7, "scene": "river", "done": ["storm"]},
-	{"title": "3  Whose Bones", "lvl": 14, "scene": "roy", "done": ["storm", "murr"]},
-	{"title": "4  Three Versions of the Same Fight", "lvl": 15, "scene": "river", "done": ["storm", "murr", "bones"]},
-	{"title": "5  The Wrong Note", "lvl": 16, "scene": "dock", "done": ["storm", "murr", "bones", "versions"]},
-	{"title": "+  No Wood Needed (Saltmere)", "lvl": 10, "scene": "saltmere", "done": ["storm", "murr"]},
-	{"title": "+  Deep forest", "lvl": 9, "scene": "Forest2", "done": ["storm", "murr"]},
+	{"title": "1  Weather Permitting", "lvl": 7, "scene": "shore"},
+	{"title": "2  Nobody Asked Him", "lvl": 9, "scene": "river", "done": ["storm"]},
+	{"title": "3  Whose Bones", "lvl": 15, "scene": "roy", "done": ["storm", "murr"]},
+	{"title": "4  Three Versions of the Same Fight", "lvl": 16, "scene": "river", "done": ["storm", "murr", "bones"]},
+	{"title": "5  The Wrong Note", "lvl": 17, "scene": "dock", "done": ["storm", "murr", "bones", "versions"]},
+	{"title": "+  No Wood Needed (Saltmere)", "lvl": 12, "scene": "saltmere", "done": ["storm", "murr"]},
+	{"title": "+  Deep forest", "lvl": 11, "scene": "Forest2", "done": ["storm", "murr"]},
 	{"title": "+  Dead lands", "lvl": 16, "scene": "Deadland", "done": ["storm", "murr"]},
 ]
 const SCENES := {

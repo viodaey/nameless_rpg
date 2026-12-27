@@ -99,7 +99,7 @@ func gain_xp(amount: int) -> int:
 		xp -= calc.xp_needed(lvl)
 		lvl += 1
 		gained += 1
-		var h := roundi(max_health * 0.10)
+		var h := roundi(max_health * 0.08)
 		var d := maxi(1, roundi(damage * 0.08))
 		max_health += h
 		damage += d
