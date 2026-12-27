@@ -75,7 +75,8 @@ by using it, they starve a country that they have never seen. Only the oldest su
 so that nobody asks. The orcs do know, and explain it with clubs. "You give us crystal, NOW!" is also a request.
 
 The hero was right to step in, and the orcs were right to be angry. The pixie who comes along knows nothing. In the dead
-lands she sings her morning song to a dead tree, feels which way it goes, and is the first to say it out loud. At the end
+lands she sings her morning song to a dead tree, hears from the elder that it got worse every morning, and only then,
+after a walk, says it out loud. At the end
 the pixies sing every other day. The forest gets its first autumn, and in the dead lands there is one green shoot.
 Whether both can live is still open.
 

@@ -1024,6 +1024,26 @@ func test_crystal() -> void:
 		inv.add_monster(monSlot.create(Enemy.by_id(friend), 16))
 		var map := await go(MAPS["Deadland"])
 		check(await until(func(): return not map.player_body.frozen), "you can walk on")
+		var body: CharacterBody2D = map.player_body
+		body.disabled_spawn = true
+		var settle := func() -> void:
+			await get_tree().create_timer(1.5).timeout
+			await until(func(): return not body.frozen)
+		var pixie_here: bool = friend.begins_with("Pixie")
+		await settle.call()
+		body.position = Vector2(700, 620)
+		await settle.call()
+		check(player.flags.get("pixie_rows", false) == pixie_here and not player.flags.get("pixie_sang", false), "first only the rows")
+		body.position = Vector2(960, 700)
+		await settle.call()
+		check(player.flags.get("pixie_sang", false) == pixie_here and not player.flags.get("crystal_truth", false), "then she sings, and doesn't understand it")
+		body.position = Vector2(480, 860)
+		await settle.call()
+		check(not player.flags.get("crystal_truth", false), "she needs to hear the elder first")
+		await map._elder()
+		check(player.flags.get("pixie_heard", false) == pixie_here and not player.flags.get("crystal_truth", false), "and then a walk")
+		body.position = Vector2(300, 640)
+		await settle.call()
 		var knows: bool = player.flags.get("crystal_truth", false)
 		check(knows == friend.begins_with("Pixie"), "a pixie finds out where the life comes from (%s)" % friend)
 		await map._stone()

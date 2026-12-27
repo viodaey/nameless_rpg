@@ -34,9 +34,10 @@ func _setup() -> void:
 		add_interactable(shoot.position, "Look", _shoot, 34)
 
 func _enter() -> void:
+	_from = player_body.position
 	if pixie() and not player.flags.get("deadland_seen", false):
 		player.flags["deadland_seen"] = true
-		_orchard()
+		await _scene(["It's so quiet here."])
 
 ## The pixie who travels with you, or null
 func pixie() -> monSlot:
@@ -50,34 +51,84 @@ func _stone() -> void:
 	await dialog.say("", "A painting of a green country, full of fruit trees. The people picking the fruit have tusks.")
 	await dialog.say("", "Underneath, very small: \"This one I didn't dare to put with the others.\"")
 	dialog.picture(null)
+	if pixie() and not player.flags.get("pixie_stone", false) and not player.flags.get("crystal_truth", false):
+		player.flags["pixie_stone"] = true
+		await narrate(["Those are orcs. They look happy."], pixie().species._name)
 
 func _shoot() -> void:
 	await dialog.say("", "A small green shoot. Someone has put a fence around it, made of clubs.")
 
-## What the crystal does, seen from the other side
-func _orchard() -> void:
-	player_body.frozen = true
-	player_body.disabled_spawn = true
-	while sceneManager.busy:
-		await get_tree().process_frame
+# --- What the crystal does, seen from the other side ---------------------------
+# The pixie works it out bit by bit, and only says it once she has sung here and heard the elder.
+
+## Where the last bit was found out. She needs a walk to think about it
+var _from := Vector2.ZERO
+
+func _physics_process(_delta: float) -> void:
+	if player_body.frozen or sceneManager.busy or dialog.is_open or player.flags.get("crystal_truth", false) or not pixie():
+		return
+	var at := player_body.position
+	if not player.flags.get("pixie_rows", false):
+		if at.x > 640:
+			player.flags["pixie_rows"] = true
+			_from = at
+			_scene(["These trees stand in rows. Somebody planted them."])
+	elif not player.flags.get("pixie_sang", false):
+		if at.x > 640 and at.distance_to(_from) > 200:
+			_sing()
+	elif player.flags.get("pixie_heard", false) and at.distance_to(_from) > 200:
+		_truth()
+
+func _scene(lines: Array) -> void:
+	freeze()
+	await arrived()
+	await pause(0.4)
+	await narrate(lines, pixie().species._name)
+	release()
+
+func _sing() -> void:
+	player.flags["pixie_sang"] = true
+	freeze()
 	var who: String = pixie().species._name
-	await get_tree().create_timer(0.6).timeout
-	await dialog.say(who, "It's so quiet here.")
-	await dialog.say(who, "These trees stand in rows. Somebody planted them. This was an orchard.")
-	await dialog.say(who, "Maybe I can help. At home we sing to the crystal, and then everything grows.")
-	await dialog.say("", "She sings. The nearest tree turns grey. The wind suddenly smells of fresh leaves.", "blue")
-	await dialog.say(who, "...It went the wrong way. I felt it. It went from here to our forest.")
-	await dialog.say(who, "Every morning. We do this every morning.")
-	await dialog.say(who, "\"You give us crystal.\" I thought they were thieves.")
-	if await dialog.choose(who, "And I was so happy when you chased them away.", ["They were about to smash it, and you.", "What do you want to do now?"]) == 0:
-		await dialog.say(who, "I know. But they weren't wrong either.")
-	else:
-		await dialog.say(who, "I have to tell the others. They won't believe me.")
-	await dialog.say(who, "I'm not singing that song again. Let's go.")
+	await narrate(["Wait. I want to try something.", "At home this always works."], who)
+	await _grey()
+	await narrate(["She sings. The nearest tree turns grey, and the wind smells of fresh leaves."])
+	await narrate(["...That's not right."], who)
+	_from = player_body.position
+	release()
+
+## The nearest dead tree loses the last of its colour
+func _grey() -> void:
+	var trees := ($Dead if $Dead.visible else $Alive).get_children()
+	if trees.is_empty():
+		return
+	trees.sort_custom(func(a, b): return a.position.distance_to(player_body.position) < b.position.distance_to(player_body.position))
+	Sfx.play("call")
+	var t := create_tween()
+	t.tween_property(trees[0], "modulate", Color(1.5, 1.6, 1.75), 1.5)
+	await t.finished
+
+## The elder says when it happened
+func _mornings() -> void:
+	if not pixie() or player.flags.get("pixie_heard", false) or player.flags.get("crystal_truth", false):
+		return
+	player.flags["pixie_heard"] = true
+	if quests.stage("orchard") > 0:
+		await narrate(["It turned grey a little more every morning, you know."], ELDER)
+	await narrate(["Every morning?"], pixie().species._name)
+	_from = player_body.position
+
+func _truth() -> void:
 	player.flags["crystal_truth"] = true
-	player_body.disabled_spawn = false
-	player_body.frozen = false
-	player_body.grace(3.0)
+	freeze()
+	var who: String = pixie().species._name
+	await narrate(["Can we stop for a moment?", "When I sang, it all went away from here. I could feel where it went.", "It went home."], who)
+	if await dialog.choose(who, "We sing every morning.", ["You didn't know.", "What do you want to do now?"]) == 0:
+		await narrate(["No. And nobody ever asked."], who)
+	else:
+		await narrate(["I have to tell the others. They won't believe me."], who)
+	await narrate(["I'm not singing that song again."], who)
+	release()
 
 
 # --- The Last Orchard --------------------------------------------------------
@@ -197,7 +248,9 @@ func _elder() -> void:
 		0:
 			await narrate(["Put that sword away. You're scaring the little one.",
 				"Surprised? My grandson only knows a few words of your language. He learned them from soldiers."], ELDER)
-			await narrate(["This was our orchard. Then it turned grey, a little more every morning. We think it's that crystal. We sent the young ones to get it, and a human chased them away. Was that you?"], ELDER)
+			await narrate(["This was our orchard. Then it turned grey, a little more every morning."], ELDER)
+			await _mornings()
+			await narrate(["The young ones went to get the crystal, and a human chased them away. Was that you?"], ELDER)
 			if await dialog.choose(ELDER, "Well?", ["I didn't know.", "They were waving clubs."]) == 0:
 				await narrate(["No. How could you?"], ELDER)
 			else:
@@ -223,4 +276,5 @@ func _elder() -> void:
 				_little.queue_free()
 		_:
 			await narrate(["I water the first row myself now. Is the little one eating well?"], ELDER)
+	await _mornings()
 	release()

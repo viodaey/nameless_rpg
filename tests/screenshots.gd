@@ -519,8 +519,20 @@ func shoot_dead() -> void:
 	var map := await go(MAPS["Deadland"])
 	await sec(2.5)
 	await snap("dead_0pixie")
-	dialog.auto = true
-	await until(func(): return player.flags.get("crystal_truth", false) and not map.player_body.frozen)
+	await talk_out()
+	player.flags["pixie_rows"] = true
+	map._from = Vector2.ZERO
+	map.player_body.disabled_spawn = true
+	map.player_body.position = Vector2(960, 620)
+	await sec(1)
+	for i in 4:
+		if dialog.is_open:
+			await press("interact")
+			await sec(0.3)
+	await sec(3)
+	await snap("dead_0sing")
+	await talk_out()
+	player.flags["crystal_truth"] = true
 	player.flags["q_song"] = quests.DONE
 	map = await go(MAPS["Deadland"], Vector2(210, 640))
 	await sec(0.5)
