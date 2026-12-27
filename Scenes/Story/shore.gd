@@ -292,8 +292,7 @@ func _after() -> void:
 func _minutes() -> void:
 	actor("birdman_Evo2", QUILL)
 	add_interactable(QUILL + Vector2(0, 4), "Talk", _quill, 40)
-	if quests.stage("minutes") in [0, 2]:
-		mark(QUILL)
+	mark(QUILL, func(): return quests.stage("minutes") in [0, 2])
 	if quests.stage("minutes") == 1:
 		_scatter()
 

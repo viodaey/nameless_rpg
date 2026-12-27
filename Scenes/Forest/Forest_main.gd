@@ -8,6 +8,9 @@ const LITTLE := Vector2(928, 236)
 const FLOWERS: Array[Vector2] = [Vector2(112, 300), Vector2(560, 524), Vector2(432, 172)]
 const TUNE: Array[int] = [0, 3, 1, 0, 2, 3]
 const BEAR := Vector2(868, 46)
+## From tools/story_maps/forest_path.py. The pixies light them
+const LANTERNS: Array[Vector2] = [Vector2(1088, 384), Vector2(1088, 232), Vector2(1040, 88), Vector2(888, 72), Vector2(740, 40), Vector2(588, 24),
+	Vector2(452, 88), Vector2(276, 40), Vector2(124, 68), Vector2(96, 216), Vector2(112, 368), Vector2(128, 520)]
 
 @onready var scene1: Node2D = $Forest_subscene1
 @onready var scene_cam: Camera2D = $Forest_subscene1/dialogue/diaCamera2D
@@ -20,6 +23,7 @@ func _setup() -> void:
 	add_exit($ForestExit, "res://Scenes/Overworld/overworld.tscn", Vector2(-34, 0))
 	add_exit($Forest2Entrance, "res://Scenes/Forest2/Forest2.tscn", Vector2(40, 0), "", _path_is_free)
 	_cam_start = scene_cam.position
+	_dress_up()
 	var b := bounds()
 	scene_cam.limit_left = int(b.position.x)
 	scene_cam.limit_top = int(b.position.y)
@@ -32,6 +36,45 @@ func _setup() -> void:
 	if player.scene_progression["forest"] >= 3:
 		_remove_orcs()
 		_settle()
+
+## A worn path, lanterns along it, and pollen in the air
+func _dress_up() -> void:
+	var path := Sprite2D.new()
+	path.texture = texture("forest_path")
+	path.centered = false
+	path.texture_filter = TEXTURE_FILTER_NEAREST
+	path.z_index = -2
+	add_child(path)
+	var air := CanvasModulate.new()
+	air.color = Color(0.86, 0.89, 0.86)
+	add_child(air)
+	for at in LANTERNS:
+		var l := PointLight2D.new()
+		l.texture = texture("light")
+		l.texture_scale = 0.9
+		l.energy = 0.55
+		l.color = Color("ffcf7a")
+		l.position = Vector2(0, -10)
+		prop("lantern_post", at).add_child(l)
+	var pollen := CPUParticles2D.new()
+	pollen.amount = 40
+	pollen.lifetime = 7.0
+	pollen.preprocess = 7.0
+	pollen.local_coords = false
+	pollen.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	pollen.emission_rect_extents = Vector2(300, 170)
+	pollen.direction = Vector2(1, -0.3)
+	pollen.gravity = Vector2.ZERO
+	pollen.initial_velocity_min = 4.0
+	pollen.initial_velocity_max = 12.0
+	pollen.scale_amount_min = 1.0
+	pollen.scale_amount_max = 2.0
+	var fade := Gradient.new()
+	fade.colors = [Color(1, 0.95, 0.6, 0), Color(1, 0.95, 0.6, 0.75), Color(1, 0.95, 0.6, 0)]
+	fade.offsets = [0.0, 0.5, 1.0]
+	pollen.color_ramp = fade
+	pollen.z_index = 40
+	player_body.add_child(pollen)
 
 func _path_is_free() -> bool:
 	if player.scene_progression["forest"] >= 3:
@@ -146,8 +189,8 @@ func _settle() -> void:
 		add_interactable(BEAR + Vector2(8, 6), "Look", _bear, 44)
 	actor("PixieWater", LITTLE, true)
 	add_interactable(LITTLE + Vector2(0, 6), "Talk", _little, 40)
-	if quests.stage("morning") == 0:
-		mark(LITTLE)
+	mark(LITTLE, func(): return quests.stage("morning") == 0 or (quests.stage("morning") == 1
+			and range(3).all(func(k): return player.flags.get("morning_%d" % k, false))))
 	for i in FLOWERS.size():
 		var f := prop("singing_flower", FLOWERS[i])
 		var l := PointLight2D.new()
@@ -196,6 +239,8 @@ func _little() -> void:
 			else:
 				await narrate(["That was it! Every day, for ever! Where does it all come from, do you think?"], WHO, "cyan")
 			quests.finish("morning")
+			player.learn("morningSong_1")
+			await dialog.say("", "You learned Morning Song! Your whole side gets going faster.", "green")
 			await gift([[3, 2], [2, 3]])
 	else:
 		await narrate(["Three flowers: one in the west, one in the south, and one not far from where the orcs were. Listen carefully!"], WHO, "cyan")

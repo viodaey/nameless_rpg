@@ -227,6 +227,20 @@ func shoot_walkable() -> void:
 		await sec(0.3)
 		await snap("walk_" + m)
 
+## Writes down where you can walk in the forest, for tools/story_maps/forest_path.py
+func shoot_reach() -> void:
+	new_game(10)
+	player.scene_progression["forest"] = 3
+	var map := await go(MAPS["Forest"])
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var cells := []
+	for c in reachable(map):
+		cells.append([c.x * GRID, c.y * GRID])
+	var f := FileAccess.open(dir + "/reach.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"grid": GRID, "feet": [FEET.x, FEET.y], "cells": cells,
+			"triggers": [map.get_node("Forest_subscene1/trigger1").global_position, map.get_node("Forest_subscene1/trigger2").global_position].map(func(p): return [p.x, p.y])}))
+
 ## The overworld: the whole map, and the main places as you see them while playing
 func shoot_overworld() -> void:
 	new_game(10)
@@ -656,3 +670,36 @@ func shoot_title() -> void:
 	sceneManager.current_scene.show_settings()
 	await sec(0.3)
 	await snap("title_settings")
+
+## A heavy blow on its way, guarding, the hint about damage, and Roy talking
+func shoot_blows() -> void:
+	new_game(16)
+	player.scene_progression["overworld"] = 4
+	party_of(["wolffire_evo1", "PixieWater"], 15)
+	inv.itemInventory.monsterlist[0].nickname = "Smokey"
+	player.meet("golem")["hit"] = true
+	for l in [3, 6, 10, 14]:
+		player.learn(player.CHOICES[l][0])
+	await go(MAPS["Forest2"])
+	sceneManager.start_battle({"enemies": ["golem", "kabout"], "lvl": 14})
+	while not sceneManager.current_scene is Control or sceneManager.busy:
+		await get_tree().process_frame
+	var b = sceneManager.current_scene
+	for i in 900:
+		if b.menu.visible:
+			break
+		await get_tree().process_frame
+	b.party[1].guarding = true
+	b._refresh(b.party[1])
+	b._wind_up(b.foes[0], b.party[0])
+	await sec(0.4)
+	await snap("blow_1sign")
+	await sec(1.0)
+	b._pick("Abilities", b.party[0].known.map(b._ability_option.bind(b.party[0])))
+	await sec(0.3)
+	await snap("blow_2abilities")
+	b.menu.hide()
+	b._shake_screen()
+	b.announce("MY ELBOW! THAT ISN'T EVEN MY ELBOW!")
+	await sec(0.3)
+	await snap("blow_3words")

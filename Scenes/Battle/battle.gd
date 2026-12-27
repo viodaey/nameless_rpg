@@ -659,6 +659,8 @@ func _pick(title: String, options: Array, can_go_back := true) -> Variant:
 		options = options + [{"text": "Back", "value": null, "hint": ""}]
 	# five or more orders fit next to each other, moves and items need the room
 	var wide: bool = not can_go_back and options.size() > 4 and options.all(func(o): return o["text"].length() < 11)
+	# a long list gets smaller buttons, so that more of it is in sight
+	var many: bool = not wide and options.size() > 5
 	menu_grid.columns = 3 if wide else 2
 	for o in options:
 		var b := Button.new()
@@ -666,11 +668,11 @@ func _pick(title: String, options: Array, can_go_back := true) -> Variant:
 		b.icon = o.get("icon")
 		b.add_theme_constant_override("icon_max_width", 26)
 		b.clip_text = true
-		b.custom_minimum_size = Vector2(143 if wide else 218, 46)
+		b.custom_minimum_size = Vector2(143 if wide else 218, 36 if many else 46)
 		if o.has("color"):
 			b.add_theme_color_override("font_color", o["color"])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 16 if many else 18)
 		b.modulate.a = 0.5 if o.get("disabled", false) else 1.0
 		b.pressed.connect(func():
 			if not o.get("disabled", false):
@@ -840,6 +842,8 @@ func _throw_card(card: item, target: Combatant, success: bool) -> void:
 		u.body.modulate = Color.WHITE
 
 func _shake_screen() -> void:
+	if not settings.values["Screen shake"]:
+		return
 	var t := create_tween()
 	for i in 5:
 		t.tween_property(field, "position", Vector2(randf_range(-9, 9), randf_range(-6, 6)), 0.04)

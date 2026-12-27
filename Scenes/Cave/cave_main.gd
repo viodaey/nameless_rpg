@@ -116,8 +116,7 @@ func _graves() -> void:
 	chest("ChestEast", Vector2(1100, 130), inv.item_id[0], 3)
 	actor("skellywarrior_evo1", Vector2(486, 590), true)
 	add_interactable(Vector2(486, 594), "Talk", _digger, 40)
-	if quests.stage("order") == 0:
-		mark(Vector2(486, 590))
+	mark(Vector2(486, 590), func(): return quests.stage("order") in [0, 2])
 	for g in GRAVES:
 		var c := prop("candle_off", g[1])
 		var l := PointLight2D.new()

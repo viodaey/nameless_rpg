@@ -11,6 +11,7 @@ const STONE := Vector2(220, 588)
 
 var _gates: Array[Sprite2D] = []
 var _levers: Array[Sprite2D] = []
+var _little: AnimatedSprite2D
 var _old_tree: AnimatedSprite2D
 
 
@@ -99,10 +100,10 @@ func _orchards() -> void:
 	fire.play("default", 1.4)
 	add_interactable($Fire.position, "Rest", _rest, 36)
 	actor("orc_evo3", $Elder.position)
-	actor("orc_evo1", $Elder.position + Vector2(-92, -8), true)
+	if not quests.done("orchard"):
+		_little = actor("orc_evo1", $Elder.position + Vector2(-92, -8), true)
 	add_interactable($Elder.position + Vector2(0, 8), "Talk", _elder, 42)
-	if quests.stage("orchard") in [0, 2]:
-		mark($Elder.position + Vector2(0, -8))
+	mark($Elder.position + Vector2(0, -8), func(): return quests.stage("orchard") in [0, 2])
 	for i in 3:
 		_gates.append(prop("sluice_shut", get_node("Gate%d" % i).position + Vector2(0, 6)))
 		_levers.append(prop("lever_down", get_node("Lever%d" % i).position))
@@ -187,6 +188,7 @@ func _tree() -> void:
 
 func _rest() -> void:
 	player.rest()
+	await player.choose_moves()
 	await dialog.say("", "The orcs make room for you. Everyone is fully healed, and the game is saved.", "green")
 
 func _elder() -> void:
@@ -207,7 +209,18 @@ func _elder() -> void:
 		2:
 			await narrate(["I saw it from here. I'm not crying, that's the smoke.", "Water. Three hundred years of sending armies, and it was WATER. We could have done it ourselves if we had stayed at home."], ELDER)
 			quests.finish("orchard")
-			await gift([[2, 10], [5, 2], [4, 1]])
+			await gift([[2, 10], [5, 2]])
+			await narrate(["GRUB COME WITH HUMAN. GRUB CARRY APPLES."], "The little one", "green")
+			await narrate(["He has been practising that all morning. Take him along, will you? He is a good boy, and he should see something that isn't grey."], ELDER)
+			var m := monSlot.create(Enemy.by_id("orc_evo1"), maxi(12, player.lvl - 1))
+			m.nickname = "Grub"
+			m.met = "Deadland"
+			m.met_lvl = m.lvl
+			inv.add_monster(m)
+			player.meet("orc_evo1")["caught"] = true
+			await dialog.say("", "Grub, the elder's grandson, joined you!", "green")
+			if _little:
+				_little.queue_free()
 		_:
-			await narrate(["The little one waters the front row every morning. He sings while he does it. Dreadfully. It's not magic, he just likes it."], ELDER)
+			await narrate(["I water the front row myself now, every morning. My back complains, and I let it. Is the little one eating well? Does he still sing? Dreadfully, isn't it?"], ELDER)
 	release()

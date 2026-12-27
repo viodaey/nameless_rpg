@@ -25,8 +25,7 @@ func _setup() -> void:
 		$Shoe.hide()
 	else:
 		add_interactable($Shoe.position + Vector2(0, 8), "Look", _shoe, 36)
-		if quests.stage("hearths") == 2:
-			mark($Shoe.position)
+		mark($Shoe.position, func(): return quests.stage("hearths") == 2)
 	add_interactable($TallySpot.position + Vector2(0, 12), "Look", _tally, 40)
 	if player.flags.get("murr_dead", false) or quests.stage("song") in [3, 4]:
 		$MurrBody.queue_free()
@@ -72,7 +71,7 @@ func _tally() -> void:
 	_clue("tally")
 
 func _empty_bed() -> void:
-	await narrate(["The nest is empty. It is a little colder in here than it was."])
+	await narrate(["The nest is empty, and it is colder in here than it was. The cloth that the shoe stood on is still perfectly clean."] if not quests.done("hearths") else ["The nest is empty. He would have wanted to know about the shoe."])
 
 func _murr() -> void:
 	freeze()
@@ -143,7 +142,7 @@ func _dead() -> void:
 	await dialog.say("", "Got %s x1." % inv.item_id[5]._name, "green")
 
 func _peace() -> void:
-	await narrate(["There is something below that calls. You don't hear a voice, you only notice that you are already walking. It said come, and I came. It said burn, and I burned. Fifty-seven times.",
+	await narrate(["There is something below that calls. The Caller, your ferryman says. You don't hear a voice, you only notice that you are already walking. It said come, and I came. It said burn, and I burned. Fifty-seven times.",
 		"Then I stood above Emberwick with the fire ready, and a girl rang a bell. It wasn't an order. It wasn't FOR anybody. I had never heard anything that didn't want something from me.",
 		"So I went to its enemies, and told them how to stop it. You can't fight it, it likes that. You have to sing, with three peoples. It can't do that. It can only do one voice."], WHO)
 	await narrate(["We met on the mountain. White cloth, no weapons. I was in the middle of my part when somebody shot me. The song didn't close, and it screamed, and you have seen the rest on that wall."], WHO)

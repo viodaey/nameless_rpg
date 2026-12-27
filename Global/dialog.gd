@@ -25,6 +25,8 @@ var _typing: Tween
 var _picture: Control
 var _toasts: Array[String] = []
 var _toasting := false
+var _tween: Tween
+var _place := ""
 
 signal _advance
 signal _picked(index: int)
@@ -135,6 +137,15 @@ func ask(who: String, text: String, suggestion: String, color := "black") -> Str
 	_close()
 	return answer if answer != "" else suggestion
 
+## The name of the place you walk into. Doesn't wait behind the name of the last one
+func where(text: String) -> void:
+	_toasts = _toasts.filter(func(t): return t != _place)
+	if _toasting and toast_label.text == _place:
+		_tween.kill()
+		_tween.finished.emit()
+	_place = text
+	toast(text)
+
 func toast(text: String) -> void:
 	if text in _toasts:
 		return
@@ -148,11 +159,13 @@ func toast(text: String) -> void:
 		toast_label.position.x = (1600 - toast_label.size.x) * 0.5
 		# the menu pauses the game, but not this
 		var t := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_tween = t
 		t.tween_property(toast_label, "modulate:a", 1.0, 0.15)
 		t.tween_interval(1.6)
 		t.tween_property(toast_label, "modulate:a", 0.0, 0.25)
+		var shown := _toasts[0]
 		await t.finished
-		_toasts.pop_front()
+		_toasts.erase(shown)
 	_toasting = false
 
 func _show(who: String, text: String, color: String) -> void:

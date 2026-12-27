@@ -149,7 +149,10 @@ func advance(id: String, to: int) -> void:
 		dialog.toast("New in your journal: %s" % LIST[id]["title"])
 	elif to == DONE:
 		Sfx.play("jingle_done")
-		dialog.toast("Done: %s" % LIST[id]["title"])
+		var xp := roundi(calc.xp_needed(player.lvl) * 0.4)
+		dialog.toast("Done: %s  (+%d xp)" % [LIST[id]["title"], xp])
+		if player.gain_xp(xp) > 0:
+			dialog.toast("You reached level %d" % player.lvl)
 	else:
 		dialog.toast("Journal updated")
 
@@ -173,7 +176,7 @@ func jump(c: Dictionary) -> void:
 			"hearth_0", "hearth_1", "hearth_2", "hearth_lesson", "saltmere_seen", "roy_home", "murr_shoe",
 			"maud", "maud_tilly", "chimneys", "chimney_down",
 			"ring", "levers", "bear_chest", "morning_0", "morning_1", "morning_2", "shard_0", "shard_1", "shard_2", "drowned_down",
-			"page_0", "page_1", "page_2", "minutes_read"]:
+			"page_0", "page_1", "page_2", "minutes_read", "forest_told"]:
 		player.flags.erase(f)
 	while player.lvl < c["lvl"]:
 		player.gain_xp(calc.xp_needed(player.lvl))

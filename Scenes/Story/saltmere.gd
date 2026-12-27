@@ -54,8 +54,8 @@ func _setup() -> void:
 			_light_hearth(i)
 	if quests.done("hearths"):
 		_put_shoe()
-	elif quests.stage("hearths") == 3:
-		mark($Doorpost.position)
+	else:
+		mark($Doorpost.position, func(): return quests.stage("hearths") == 3)
 	if quests.done("song") and not player.flags.get("murr_dead", false):
 		_wall()
 	world_enemies.assign(["cinderwraith", "cinderwraith", "wolffire_evo1", "wolffire_evo2"].map(Enemy.by_id))

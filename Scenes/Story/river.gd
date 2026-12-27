@@ -20,7 +20,7 @@ const RIDE := [
 	[1480, "Three friends, on the morning of that day. This one hangs in the wrong place."],
 	[1640, "The pixies' crystal. It gives and it gives. Hardly anybody asks who pays."],
 	[1800, "*hums a tune, and winces* The song that ended it. The wolves howl it every night, to keep it ended."],
-	[1965, "And that is what ending it cost."],
+	[1965, "And that is what ending it cost. The red thing in the crack? We called it the Caller. It only knows one word."],
 	[2130, "Stars. That isn't decoration, it's a calendar. And we are nearly at the end of it."],
 	[2290, "Here the paint stops. I never... they never got any further than this."],
 ]
@@ -78,19 +78,15 @@ func _enter() -> void:
 		_ride()
 
 func _mark_quests() -> void:
-	var at: Array[int] = []
-	if quests.stage("murr") == 0:
-		at.append(2)
-	if quests.stage("bones") == 2 or (quests.stage("song") == 1 and not quests.heard(2)):
-		at.append(5)
-	if _versions_open():
-		at.append(7)
-	if quests.stage("song") == 2:
-		at.append(9)
-	for i in at:
-		mark(Vector2(_pictures[i].position.x, 210))
-	if quests.stage("song") == 3:
-		mark($Shrine.position)
+	var open := {
+		2: func(): return quests.stage("murr") == 0,
+		5: func(): return quests.stage("bones") == 2 or (quests.stage("song") == 1 and not quests.heard(2)),
+		7: _versions_open,
+		9: func(): return quests.stage("song") == 2,
+	}
+	for i in open:
+		mark(Vector2(_pictures[i].position.x, 210), open[i])
+	mark($Shrine.position, func(): return quests.stage("song") == 3)
 
 
 # --- the ride ----------------------------------------------------------------
@@ -197,6 +193,9 @@ func _look_at(i: int) -> void:
 		release()
 
 func _demon() -> void:
+	if player.flags.get("murr_dead", false):
+		await narrate(["The demon. \"Nobody ever asked him.\" Somebody could have. It would have been you."])
+		return
 	if quests.done("murr"):
 		await narrate(["Murr. He says that it is a good likeness, and that he would have left out the hair."])
 		return
@@ -409,7 +408,6 @@ func _song() -> void:
 	quests.advance("song", 3)
 	await walk(j, Vector2(_pictures[9].position.x + 260, 300))
 	j.queue_free()
-	mark($Shrine.position)
 
 
 # --- the blank wall ----------------------------------------------------------
@@ -454,8 +452,7 @@ func _toll() -> void:
 	chest("ChestLedge", Vector2(656, 636), inv.item_id[5], 1)
 	actor("kabout", FISHER)
 	add_interactable(FISHER + Vector2(0, 4), "Talk", _fisher, 38)
-	if quests.stage("toll") == 0:
-		mark(FISHER)
+	mark(FISHER, func(): return quests.stage("toll") in [0, 2])
 	if quests.stage("toll") != 1:
 		return
 	for i in SHARDS.size():

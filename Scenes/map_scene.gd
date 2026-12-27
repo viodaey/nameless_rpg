@@ -27,6 +27,8 @@ func _ready() -> void:
 		player_body.position = arrive_at
 	player_body.get_node("Camera2D").reset_smoothing()
 	_enter()
+	if not player.flags.has("arriving") and not player.flags.has("ride_now") and not player_body.frozen and not get("_riding"):
+		_say_where()
 	player.autosave_soon()
 	await get_tree().physics_frame
 	_unstick()
@@ -126,6 +128,31 @@ func add_chest(node: Node2D, contents: item, amount: int = 1) -> void:
 		inv.add_item(contents, amount)
 		Sfx.play("chest")
 		await dialog.say("", "Got %s x%d!" % [contents._name, amount], "green"))
+
+## A "!" above whoever has something for you. With "when" it comes and goes by itself
+func mark(pos: Vector2, when := Callable()) -> Label:
+	var l := Label.new()
+	l.text = "!"
+	l.scale = Vector2(0.5, 0.5)
+	l.add_theme_font_size_override("font_size", 40)
+	l.add_theme_color_override("font_color", Color("ffd76b"))
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08))
+	l.add_theme_constant_override("outline_size", 10)
+	l.position = pos + Vector2(-4, -58)
+	l.z_index = 60
+	add_child(l)
+	var t := l.create_tween().set_loops()
+	t.tween_property(l, "position:y", l.position.y - 4, 0.5).set_trans(Tween.TRANS_SINE)
+	t.tween_property(l, "position:y", l.position.y, 0.5).set_trans(Tween.TRANS_SINE)
+	if when.is_valid():
+		l.visible = when.call()
+		t.tween_callback(func(): l.visible = when.call())
+	return l
+
+## Where you are, and a warning if you are early
+func _say_where() -> void:
+	var early: bool = player.lvl < min_lvl - 1 and not world_enemies.is_empty() and not player_body.disabled_spawn
+	dialog.where(quests.place(scene_file_path) + (". Monsters here are level %d and up. You are level %d." % [min_lvl, player.lvl] if early else ""))
 
 func _remove_interactable(pos: Vector2) -> void:
 	for i in interactables:

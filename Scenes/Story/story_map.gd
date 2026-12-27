@@ -160,23 +160,6 @@ func narrate(lines: Array, who := "", color := "black") -> void:
 	for l in lines:
 		await dialog.say(who, l, color)
 
-## A "!" above whoever has something for you
-func mark(pos: Vector2) -> Label:
-	var l := Label.new()
-	l.text = "!"
-	l.scale = Vector2(0.5, 0.5)
-	l.add_theme_font_size_override("font_size", 40)
-	l.add_theme_color_override("font_color", Color("ffd76b"))
-	l.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08))
-	l.add_theme_constant_override("outline_size", 10)
-	l.position = pos + Vector2(-4, -58)
-	l.z_index = 60
-	add_child(l)
-	var t := l.create_tween().set_loops()
-	t.tween_property(l, "position:y", l.position.y - 4, 0.5).set_trans(Tween.TRANS_SINE)
-	t.tween_property(l, "position:y", l.position.y, 0.5).set_trans(Tween.TRANS_SINE)
-	return l
-
 ## The level of story enemies: they grow with you, within limits
 func fair_lvl(low: int, high: int, off := 0) -> int:
 	return clampi(player.lvl + off, low, high)

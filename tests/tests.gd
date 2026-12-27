@@ -517,9 +517,15 @@ func test_story() -> void:
 			break
 	check(inv.itemInventory.monsterlist.size() == 3 and inv.itemInventory.monsterlist[2].species.id() == "PixieFire", "a pixie joins")
 	check(not map.player_body.frozen, "player can move again")
+	map = await go(MAPS["overworld"], Vector2(170, 300))
+	await map._hooded_figure()
+	check(player.scene_progression["crypt"] == 0 and await until(on_map.bind("river"), 9000), "first he shows you the wall")
+	sceneManager.map()._skip = true
+	check(await until(on_map.bind("shore"), 3000), "the ride ends")
+	await until(func(): return not sceneManager.map().player_body.frozen)
 	map = await go(MAPS["overworld"])
 	await map._hooded_figure()
-	check(player.scene_progression["crypt"] == 1, "the crypt opens")
+	check(player.scene_progression["crypt"] == 1, "then the crypt opens")
 	new_game(30)
 	player.scene_progression["overworld"] = 4
 	player.scene_progression["crypt"] = 1
@@ -665,6 +671,16 @@ func test_companions() -> void:
 	var again: monSlot = inv.itemInventory.monsterlist[-1]
 	check(again.nickname == "Smokey" and again.met == "Forest" and again.met_lvl == 5, "the name is in the save")
 	check(player._abilities.size() == before + 3 and player.pending_moves().is_empty(), "and so are your moves")
+	var house := await go(MAPS["H1"])
+	for id in MonsterBook.LINES.keys().slice(0, 7):
+		player.meet(id)["caught"] = true
+	check(house._next_report() == 3, "Hanne wants to hear about them")
+	await house._hanne()
+	await house._hanne()
+	check(house._next_report() == 0 and player.flags.has("report_6"), "and gives you something for it, once")
+	for what in [house._hanne, house._hearth, house._books, house._book, house._rest]:
+		await what.call()
+	check(player.camp()[0] == MAPS["H1"], "you can sleep there")
 	MainMenu.open()
 	for page in [MainMenu.show_monsters, MainMenu.show_book, MainMenu.show_journal]:
 		MainMenu._open(page)
@@ -1358,6 +1374,7 @@ func test_title() -> void:
 	check(player.health > 0, "the hero gets up again after running away")
 	b.free()
 	# messages wait for each other, also while the menu is open
+	await until(func(): return not dialog._toasting)
 	get_tree().paused = true
 	dialog.toast("one")
 	dialog.toast("two")

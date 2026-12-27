@@ -47,6 +47,7 @@ func _setup() -> void:
 	_show_rescue(player.scene_progression["overworld"] < 2)
 	if player.scene_progression["overworld"] >= 2:
 		add_interactable(_figure.position, "Talk", _hooded_figure, 40)
+	mark(_figure.position, func(): return _figure.visible and _has_news())
 
 	# behind the waterfall, once you have been there
 	if player.flags.get("ride", false):
@@ -71,7 +72,12 @@ func _enter() -> void:
 		return
 	player.flags["intro"] = true
 	await get_tree().create_timer(0.8).timeout
+	await dialog.say("", "You wake up beside a fire that you didn't light. Your boots are wet. There is no river here.")
 	await dialog.say("", "Move with WASD or the arrow keys, press E to interact and Esc for the menu. Rest at the campfire whenever you are hurt.", "blue")
+
+func _has_news() -> bool:
+	var p := player.scene_progression
+	return p["overworld"] in [2, 3] or (p["forest"] >= 3 and p["crypt"] == 0) or quests.stage("versions") == 4
 
 func _tile(x: int, y: int) -> Vector2:
 	return Vector2(x * 16 + 8, y * 16)
@@ -197,12 +203,16 @@ func _hooded_figure() -> void:
 		else:
 			await dialog.say(WHO, "You should check the forest, southwest of here. The pixies will not last without help.")
 			await _offer_healing()
-		await _offer_ride()
 		return
 	player.scene_progression["overworld"] = 4
 	if player.scene_progression["crypt"] == 0:
-		await dialog.say(WHO, "So the forest still stands. You have my thanks, %s." % player._name)
-		await dialog.say(WHO, "What once was a resting place for the fallen has been disturbed. Something evil is spreading in the crypt.")
+		if not player.flags.get("forest_told", false):
+			player.flags["forest_told"] = true
+			await dialog.say(WHO, "So the forest still stands. You have my thanks, %s." % player._name)
+			await dialog.say(WHO, "The orcs wanted the crystal, didn't they? They aren't the first. Before I send you anywhere else, there is something you should see.")
+		if await _offer_ride():
+			return
+		await dialog.say(WHO, "Now then. What once was a resting place for the fallen has been disturbed. Something evil is spreading in the crypt.")
 		await dialog.say(WHO, "You stayed alive in that forest. Are you brave enough to stop whatever is down there?")
 		await dialog.say(WHO, "Tell the knight that I sent you.")
 		player.scene_progression["crypt"] = 1
@@ -211,20 +221,41 @@ func _hooded_figure() -> void:
 		await dialog.say(WHO, "The crypt awaits. Do not go in there alone.")
 		await _offer_healing()
 	else:
-		await dialog.say(WHO, "Roy is gone, yet the dead lands beyond him still stir. This is not over.")
+		for l in _what_now():
+			await dialog.say(WHO, l)
 		await _offer_healing()
 	await _offer_ride()
 
 # --- the boat ----------------------------------------------------------------
 
-func _offer_ride() -> void:
+## What he has to say depends on what you have been up to
+func _what_now() -> Array:
+	if quests.done("song"):
+		return ["The wolves were in tune last night. I cried a bit. Don't tell the wolves."]
+	if quests.stage("song") == 3:
+		return ["Tonight, then. Under the shrine by the river. I'll be there. I'm only the ferryman, but I'll be there."]
+	if quests.done("versions"):
+		return ["You're still talking to me. I hadn't planned for that.", "The song. Three parts, three people. Azuur, the bell in the den, and Roy. When you have them all, look at the painting of the lute."]
+	if quests.stage("versions") > 0:
+		return ["You keep looking at that one painting. The three friends. ...It's only paint, you know."]
+	if player.flags.get("murr_dead", false):
+		return ["So the demon is dead. I thought that would feel better. I've waited three hundred years for it, and it doesn't feel like anything."]
+	if quests.done("murr"):
+		return ["You TALKED to the demon? And? ...No. Don't tell me. Tell me later."]
+	if quests.done("bones"):
+		return ["You dug them up, Roy and the girl? Good. It was a small grave for two people. I always thought so."]
+	return ["Roy has been put to rest, and still something calls. So it was never him. This is not over."]
+
+## Returns true if you get in
+func _offer_ride() -> bool:
 	if player.flags.get("ride", false) or player.scene_progression["overworld"] < 4:
-		return
+		return false
 	await dialog.say(WHO, "There is one more thing. Mad wolves, orcs, the dead getting up: it is all the same thing, and it is old. There was a war. You should know what you are walking around in.")
 	if await dialog.choose(WHO, "It is painted on a wall, behind the waterfall. I can row you there. It won't take long.", ["Get in the boat", "Another time"]) == 1:
 		await dialog.say(WHO, "It has been there for three hundred years. It can wait. Not very long, but it can wait.")
-		return
+		return false
 	_ride()
+	return true
 
 ## Into the waterfall. The rest of the trip is in river.gd
 func _ride() -> void:
@@ -301,11 +332,13 @@ func _introduce() -> void:
 	await dialog.say(WHO, "Ah, there you are. Glad you could make it.")
 	await dialog.say(WHO, "Thank you for helping me out back there. If it wasn't for you, I would have been dog food.")
 	player._name = await dialog.ask(WHO, "Come to think of it, I never asked your name.", player._name)
-	await dialog.say(WHO, "%s? Interesting... Nice to meet you." % player._name)
+	await dialog.say(WHO, "%s. Hm. You didn't say, in the boat." % player._name)
+	await dialog.choose(WHO, "...", ["What boat?"])
+	await dialog.say(WHO, "Did I say boat? Nice to meet you, %s." % player._name)
 	player.scene_progression["overworld"] = 3
 
 func _ask_for_help() -> void:
-	await dialog.say(WHO, "There is something strange going on. First the wolves, and now the forest: it went quiet... and then loud. Orcs, I think.")
+	await dialog.say(WHO, "There is something strange going on. Every night something calls, from a long way down. You don't hear it, but the wolves do, and it is driving them mad. And now the forest: it went quiet... and then loud. Orcs, I think.")
 	if await dialog.choose(WHO, "I could use your help. Will you assist me?", ["Most certainly!", "Not right now"]) == 1:
 		await dialog.say(WHO, "Fine. Come back when you're ready.")
 		return
@@ -331,4 +364,9 @@ func _knight() -> void:
 	if player.scene_progression["crypt"] == 0:
 		await dialog.say("Knight", "Halt! Nobody enters the crypt. The hooded one at the dock decides who may pass.")
 	else:
-		await dialog.say("Knight", "You may pass. May the light go with you.")
+		var words := "You may pass. May the light go with you."
+		if player.scene_progression["crypt"] >= 2:
+			words = "You came back out. Nobody comes back out. I had already written something nice about you."
+		elif player.lvl < 7:
+			words = "You may pass. But you look a bit new for it, if you don't mind me saying so. The dead down there are level 8 and up."
+		await dialog.say("Knight", words)

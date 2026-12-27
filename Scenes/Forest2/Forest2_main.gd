@@ -18,8 +18,7 @@ func _setup() -> void:
 	add_chest($ChestDeep, inv.item_id[3], 3)
 	actor("kabout", $Gnome.position, false)
 	add_interactable($Gnome.position, "Talk", _gnome, 40)
-	if quests.stage("bedtime") in [0, 2]:
-		mark($Gnome.position + Vector2(0, -10))
+	mark($Gnome.position + Vector2(0, -10), func(): return quests.stage("bedtime") in [0, 2])
 	sleeper = actor("elder_ent", $Sleeper.position)
 	add_interactable($Sleeper.position + Vector2(0, 10), "Talk", _ent, 48)
 	if quests.stage("bedtime") >= 2:
@@ -98,7 +97,10 @@ func _gnome() -> void:
 	if quests.stage("bedtime") == 2:
 		await narrate(["Listen! Snoring! I had forgotten what it sounds like. It's awful. It's wonderful.",
 			"Trees need an autumn, you know. My grandfather told me about it. Everything lets go for a while. Here it has always just been green, green, green. As if somebody else was paying for it."], GNOME)
+		await narrate(["My grandfather also had a story, for the difficult cases. It is about moss. I have never heard the end of it, and neither has anybody else."], GNOME)
 		quests.finish("bedtime")
+		player.learn("bedtimeStory_1")
+		await dialog.say("", "You learned Bedtime Story! It puts one enemy to sleep.", "green")
 		inv.add_item(inv.item_id[5], 2)
 		inv.add_item(inv.item_id[0], 3)
 		await dialog.say("", "Got %s x2 and %s x3!" % [inv.item_id[5]._name, inv.item_id[0]._name], "green")

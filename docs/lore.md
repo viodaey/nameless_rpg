@@ -134,6 +134,15 @@ Every older area has one. They all show a side of the same thing: what was taken
 
 The chest by the water opens for whoever knows how many people were in the first picture.
 
+## Hanne
+
+She lives in the house by the road, keeps the monster book, and is Maud's cousin, so she comes from the
+girl who got out of Saltmere. Nobody in that family trusts a fire that burns without wood. Her hearth is cold
+unless she is looking at it. She never asks for a monster, only to hear about them.
+
+The hero wakes up beside a fire that somebody else lit, with wet boots and no river nearby. Joris knows about
+a boat, and takes it back at once. Nobody has explained that yet.
+
 ## What nobody knows
 
 - What the Caller was before it had one voice, and if there are more of them.
