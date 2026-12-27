@@ -9,9 +9,9 @@ const LIST := {
 		2: "Azuur is waiting in the meadow, halfway up the cliff.",
 		99: "It wasn't a punishment. His storm hound had been waiting for him all this time."}},
 	"murr": {"title": "Nobody Asked Him", "steps": {
-		1: "There was red hair on the floor below the painting of the demon. There is more of it near the crack at the start of the wall.",
-		2: "The demon from the painting is still alive. Look around his den before you talk to him.",
-		99: "His name is Murr. He changed sides, and was shot while he was singing."}},
+		1: "Something with red hair went into the rock at the start of the wall.",
+		2: "There are halls behind the crack. Something lives at the end of them.",
+		99: "His name is Murr. He changed sides. He has an old scar, and doesn't talk about it."}},
 	"bones": {"title": "Whose Bones", "steps": {
 		1: "Roy's skull wants the rest of his bones. They are in the graveyard near the crypt, under a stone with two hollows.",
 		2: "These are the bones of two people. Sort them at the painting of the two dead.",
@@ -82,6 +82,9 @@ const CHAPTERS := [
 const SCENES := {
 	"river": "res://Scenes/Story/river.tscn",
 	"shore": "res://Scenes/Story/shore.tscn",
+	"gate": "res://Scenes/Story/gate.tscn",
+	"muster": "res://Scenes/Story/muster.tscn",
+	"bells": "res://Scenes/Story/bells.tscn",
 	"den": "res://Scenes/Story/den.tscn",
 	"crater": "res://Scenes/Story/crater.tscn",
 	"below": "res://Scenes/Story/below.tscn",
@@ -96,11 +99,21 @@ const SCENES := {
 const PLACES := {
 	"overworld": "The valley", "H1": "The house by the road", "Forest": "The pixies' forest", "Forest2": "The deep forest",
 	"cave_001": "The crypt", "cave_00b": "Roy's hall", "Deadland": "The dead lands", "river": "The painted river",
-	"shore": "The far shore", "den": "Murr's den", "crater": "The mountain, long ago", "below": "Below the world", "saltmere": "Saltmere",
+	"shore": "The far shore", "den": "The end of the halls", "crater": "The mountain, long ago", "below": "Below the world", "saltmere": "Saltmere",
+	"gate": "The hollow mountain", "muster": "The hall of spears", "bells": "The singing hall",
 }
 
 func place(scene: String) -> String:
-	return PLACES.get(scene.get_file().get_basename(), "Somewhere")
+	var id := scene.get_file().get_basename()
+	if id == "den" and demon() == "Murr":
+		return "Murr's den"
+	return PLACES.get(id, "Somewhere")
+
+## The demon only has a name once he has told it to you, or somebody who was there has
+func demon(start := true) -> String:
+	if done("versions") or (done("murr") and not player.flags.get("murr_dead", false)):
+		return "Murr"
+	return "The demon" if start else "the demon"
 
 func stage(id: String) -> int:
 	return int(player.flags.get("q_" + id, 0))
@@ -140,6 +153,11 @@ func main_objective() -> String:
 func objective(id: String) -> String:
 	if id == "murr" and done(id) and player.flags.get("murr_dead", false):
 		return "The demon is dead. After the last mark on his wall there was one empty spot. You never found out why."
+	if id == "hearths" and demon() != "Murr":
+		if stage(id) == 2:
+			return "The girl in the last fire lost a shoe. You have seen it before, at the end of the halls."
+		if done(id):
+			return "The demon knocked, and Tilly got away. Her brother Roy never knew."
 	if id == "hanne" and stage(id) == 1 and player.flags.get("hanne_note", false):
 		var saw := " The pixies saw an old woman in the middle of it, with wolves around her." if player.scene_progression["forest"] >= 3 else ""
 		return "Hanne, from the house by the road, went to the forest to draw. She hasn't come back." + saw
@@ -181,7 +199,8 @@ func jump(c: Dictionary) -> void:
 	for id in LIST:
 		player.flags.erase("q_" + id)
 	for f in ["murr_dead", "song_0", "song_1", "song_2", "relic", "chest_river", "wall_picture", "clue_bell", "clue_shoe",
-			"clue_tally", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen", "pixie_rows", "pixie_sang", "pixie_heard", "pixie_stone",
+			"clue_tally", "met_murr", "murr_awake", "bowls_gate", "bowls_muster", "bowls_bells", "warden_down", "halls_open",
+			"chest_halls1", "chest_halls2", "muster.tscn/chest_halls1", "bells.tscn/chest_halls2", "bell_heard", "wim_bell", "wim_quiet", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen", "pixie_rows", "pixie_sang", "pixie_heard", "pixie_stone",
 			"hearth_0", "hearth_1", "hearth_2", "hearth_lesson", "saltmere_seen", "roy_home", "murr_shoe",
 			"maud", "maud_tilly", "chimneys", "chimney_down",
 			"ring", "levers", "bear_chest", "morning_0", "morning_1", "morning_2", "shard_0", "shard_1", "shard_2", "drowned_down",

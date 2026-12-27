@@ -676,7 +676,7 @@ func _pick(title: String, options: Array, can_go_back := true) -> Variant:
 		b.icon = o.get("icon")
 		b.add_theme_constant_override("icon_max_width", 20 if many else 26)
 		b.clip_text = true
-		b.custom_minimum_size = Vector2(143 if wide else 218, 36 if many else 46)
+		b.custom_minimum_size = Vector2(143 if wide else 218, 36 if many or options.size() > 6 else 46)
 		if o.has("color"):
 			b.add_theme_color_override("font_color", o["color"])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

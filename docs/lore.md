@@ -65,6 +65,28 @@ Roy had broken his ankle. Wenna came back into the fire for him, and neither of 
 The Caller is not misunderstood. What lies in the egg below looks small and sweet, and it speaks with the voice of
 whoever you miss. It looked harmless the first time as well.
 
+## The mountain people and their halls
+
+Behind the crack at the start of the painted wall lie the halls of the third people of the song: big, horned, and good
+singers. A step of their stairs comes up to your knee. They filled a hall with stone seats just to sing in it.
+
+The Caller lies right below, so they heard it first. **Therefore** they didn't fall, they left: they broke their own
+doors from the inside and walked out together, with Murr in front. From then on the hall at the entrance was where the
+army slept, and the towns were burnt out of the map one by one. Murr was one of them, and is the last.
+
+**After** the song went wrong he came back alone and filled the gate with stones. He has buried the nine he could
+find, swept one seat, and hung up nothing. In the evening he rings the bell of Emberwick, once. When he is dead, or away
+singing, nobody does. The **Warden** is a bronze guard that was built to follow orders, and has been without one since.
+
+**Nobody in the game explains any of this.** There are only things to look at: the doors, the scratches, the map, the
+graves, the swept seat. The hero can guess. First the halls should make you afraid of him, and only then make you wonder.
+
+What people do say is rumour, and it comes before you meet him: two pages glued together in Hanne's book, something Quill's
+grandmother used to say, Azuur's dream, a bell that Wim hears in the rock.
+
+**His name** is not on the painting, and nobody uses it. He is "the demon" until he tells you himself, at the very end.
+If you kill him you first hear it from Wenna, in her version of the fight. In scripts: `quests.demon()`.
+
 ## The crystal
 
 **The crystal is the Caller's voice**, cut out of it by the song. It still knows only one word: *come*. When the pixies
@@ -109,7 +131,7 @@ Joris painted them. He knows more than he says while he rows past.
 | | Quest | What it is really about |
 | --- | --- | --- |
 | 1 | Weather Permitting | Azuur can't get back to his old guard post: a storm strikes whenever he comes near. Everyone takes it for his punishment. It is his storm hound, who was told to wait there, and is glad to smell him. The charts on top show the date, and that he voted for silence |
-| 2 | Nobody Asked Him | You go in to kill the demon who burned the towns, and he did burn them. Excuses make him furious. Saying plainly what he did, and where he stopped, makes him talk |
+| 2 | Nobody Asked Him | You go through the dark halls to kill the demon who burned the towns, and he did burn them. Excuses make him furious. Saying plainly what he did, and where he stopped, makes him talk |
 | 3 | Whose Bones | The archer from the stories has a badge: "Three Peoples' Choir, second voice". He was supposed to sing |
 | 4 | Three Versions of the Same Fight | Roy the hero; Wenna, who stood still; and an empty boat with three coins in it. One arrow broke the only thing that worked, and your guide rowed it there |
 | 5 | The Wrong Note | Each of the three has one part. Together they show that the wall is wrong in the exact spot where the arrow hit. Joris always knew. To correct the note he would have had to say why |
@@ -153,6 +175,7 @@ a boat, and takes it back at once. Nobody has explained that yet.
 - Nobody knows what they can't know. A note on a door doesn't know how long it has hung there, and the figure at the
   dock has only heard shouting. If the player needs a fact, let them see it, or find somebody who was there.
 - The voice without a name only describes what the hero sees, hears or feels.
+- Nobody says the name Murr before he has told it (see above).
 - Leave a gap now and then. This page is for whoever writes quests, not for the player.
 - Puzzles are the exception: what to do has to be clear.
 

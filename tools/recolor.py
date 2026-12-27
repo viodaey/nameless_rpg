@@ -97,6 +97,47 @@ def drowned(a):
     return out
 
 
+def warden(a):
+    """Old bronze: bright where it is worn, green in the folds, and black with soot from below"""
+    rgb, v, r, g, b = parts(a)
+    big = a.shape[0] > 100
+    out = ramp(v * (1.02 if big else 1.02) - .03, ["120c0c", "35231a", "694628", "a0743a", "d8ae62", "fff0b4"])
+    moss = (g > r * (.9 if big else 1)) & (g > b * 1.3) & (v > .2)
+    out[moss] = ramp(v * 1.3, ["12201e", "2c4c44", "4f8270", "93bda0"])[moss]
+    h = np.linspace(0, 1, a.shape[0])[:, None, None]
+    y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    k = a.shape[0] / 44
+    streak = .5 + .3 * np.sin(x / k * .9) + .2 * np.sin(x / k * 2.3 + 1)
+    soot = np.clip((h[..., 0] - .52 - streak * .22) * 5, 0, 1)
+    if not big:
+        soot = np.round(soot * 2) / 2
+    dark = ramp(v * .95, SOOT)
+    out = out * (1 - soot[..., None] * .8) + dark * soot[..., None] * .8
+    eyes = (r > 215) & (g > 190) & (b < 190) & (h[..., 0] < .5)
+    out[eyes] = hexc("ff8a3d")
+    return out
+
+
+def grow(a, frame):
+    """One and a half times as big, without blocks: twice Scale2x, then every 8 pixels become 3. frame: width of one picture"""
+    out = []
+    for x in range(0, a.shape[1], frame):
+        f = a[:, x:x + frame]
+        for _ in range(2):
+            p = np.pad(f, ((1, 1), (1, 1), (0, 0)))
+            u, d, l, r = p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]
+            same = lambda m, n: (m == n).all(2)
+            g = np.repeat(np.repeat(f, 2, 0), 2, 1)
+            for (i, j), m, n, q, s in (((0, 0), u, l, d, r), ((0, 1), u, r, d, l), ((1, 0), d, l, u, r), ((1, 1), d, r, u, l)):
+                t = same(m, n) & ~same(m, s) & ~same(n, q)
+                g[i::2, j::2][t] = m[t]
+            f = g
+        n = (np.arange(f.shape[0] * 3 // 8) * 8 + 4) // 3
+        k = (np.arange(f.shape[1] * 3 // 8) * 8 + 4) // 3
+        out.append(f[n][:, k])
+    return np.concatenate(out, 1)
+
+
 NEW = {
     "elder_ent": ("Ent", "natural", elder_ent),
     "elder_autumn": ("Ent", "natural", elder_autumn),
@@ -105,6 +146,7 @@ NEW = {
     "drowned": ("skellywarrior_evo1", "humanoid", drowned),
     "cinderwraith": ("Shadowwraith", "humanoid", cinder_wraith),
     "hearth_golem": ("golem", "golem", hearth_golem),
+    "warden": ("golem", "golem", warden),
 }
 
 
@@ -116,11 +158,16 @@ def make(new):
             continue  # he only sleeps on the map
         im = Image.open(os.path.join(ROOT, base, kind, old + ".png")).convert("RGBA")
         a = np.array(im)
+        big = new == "warden" and kind == "map"                     # a giant, also next to you
+        if big:
+            a = grow(a, 48)
         a[..., :3] = np.clip(how(a), 0, 255).astype(np.uint8)
         Image.fromarray(a).save(os.path.join(ROOT, base, kind, new + ".png"), optimize=True)
         t = open(os.path.join(ROOT, "enemy_spriteframes", "%s_%s.tres" % (old, frames)), encoding="utf8").read()
         t = t.replace("%s/%s.png" % (kind, old), "%s/%s.png" % (kind, new))
         t = re.sub(r' uid="uid://\w+"', "", t)
+        if big:
+            t = re.sub(r"Rect2\((.*?)\)", lambda m: "Rect2(%s)" % ", ".join("%g" % (float(q) * 1.5) for q in m[1].split(",")), t)
         with open(os.path.join(ROOT, "enemy_spriteframes", "%s_%s.tres" % (new, frames)), "w", encoding="utf8", newline="\n") as f:
             f.write(t)
 

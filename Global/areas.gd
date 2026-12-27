@@ -31,6 +31,10 @@ const LIST := {
 			"who": {"birdman_evo1": 3, "wolfwater_evo1": 3, "wolfwind_evo1": 2, "wolfelec_evo1": 2, "warbear_evo1": 1}},
 	],
 	"river": [{"lvl": [6, 8], "who": {}}],
+	# the halls behind the painted wall
+	"gate": [{"lvl": [6, 7], "who": {}}],
+	"muster": [{"lvl": [6, 7], "who": {"cinderwraith": 3, "skellywarrior_evo1": 3, "wolffire_evo1": 2, "Shadowwraith": 1, "golem": 1}}],
+	"bells": [{"lvl": [7, 8], "who": {"cinderwraith": 3, "Shadowwraith": 3, "golem": 2, "wolffire_evo1": 1, "skellywarrior_evo1": 1}}],
 	"Forest2": [{"lvl": [7, 10],
 		"who": {"Ent": 3, "kabout": 2, "wolfnature_evo2": 2, "orc_evo2": 2, "res_battle_spider": 2, "warbear_evo1": 2, "wolfearth_evo1": 1, "horseman_evo1": 1}}],
 	"saltmere": [{"lvl": [8, 11], "who": {"cinderwraith": 4, "wolffire_evo1": 2, "wolffire_evo2": 2, "drowned": 1, "golem": 1}}],
@@ -45,7 +49,7 @@ const LIST := {
 ## The levels of fights that belong to the story
 const STORY := {
 	"orcs": [5, 3, 3], "pixies": 3, "hanne": 4, "bear": 5,
-	"storm": [5, 6], "murr": 8, "drowned": 8, "bones": 11,
+	"storm": [5, 6], "warden": [9, 7, 7], "murr": 8, "drowned": 8, "bones": 11,
 	"chimney": 11, "soot": 9, "ent": 10, "graves": 10, "roy": 14, "orchard": 17, "caller": 17,
 }
 

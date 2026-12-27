@@ -265,6 +265,9 @@ func _on_top() -> void:
 		inv.add_monster(monSlot.create(Enemy.by_id("wolfelec_evo1"), clampi(player.lvl, 4, 13)))
 		await dialog.say("", "Pip, the little Elecwolf, joined you!", "green")
 	await narrate(["And here are the charts. The whole sky turns around one star. In the year of the war that star let go, and something woke up under the mountain.", "We knew it was coming. We voted on whether to warn the people below. I voted no.", "Now the next star is almost in its place. I don't know what happens then. But the wolves sound just like they did in those days."], WHO)
+	if not quests.done("murr"):
+		await narrate(["One of them I still dream about. The red one. He walked in front, and the army came behind him. At night you could see where he had been.",
+			"He came out of the rock behind your waterfall. I don't know what became of him."], WHO)
 	quests.finish("storm")
 	_minutes()
 	add_interactable($AzuurTop.position, "Talk", _azuur, 44)
@@ -335,6 +338,8 @@ func _quill() -> void:
 		0:
 			await narrate(["Have you seen any paper? Three sheets?",
 				"They're the minutes of our last meeting. They were in a box for three hundred years. I open it once, and the wind takes them."], WHO_Q)
+			if not quests.done("murr"):
+				await narrate(["My grandmother was there. She never talked about it. She only used to say: lights out, or the red one sees you."], WHO_Q)
 			await narrate(["Can you catch them? They fly up when you come close, but they get tired."], WHO_Q)
 			quests.advance("minutes", 1)
 			_scatter()

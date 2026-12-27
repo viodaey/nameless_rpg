@@ -351,41 +351,416 @@ def shore():
     return cv
 
 
-def den():
-    W, H = 800, 460
-    cv = Canvas(W, H, 12)
-    f = np.minimum(cv.ellipse(400, 240, 250, 128), cv.ellipse(230, 280, 110, 78))
-    f = np.minimum(f, cv.ellipse(590, 270, 110, 84))
-    f = np.minimum(f, cv.rect(366, 300, 434, 520))
-    open_ = cv.rough(f, 9, 34)
+# --- the halls in the mountain: gate, muster, bells, den ----------------------
+
+def halls_things():
+    for k, v in P.halls().items():
+        v.save(os.path.join(TEX, k + ".png"), optimize=True)
+
+
+class Hall(Scene):
+    """A hall with a back wall you look at, doors in it, and things standing around"""
+
+    def __init__(self, name, w, h, dark, music='"dungeon"'):
+        super().__init__(name, "Scenes/Story/%s.gd" % name, w, h, music=music)
+        self.exports["battle_bg"] = self.res("Texture2D", "bg_art/HollowMountain_painted.png")
+        self.dark, self.stand = dark, 0
+
+    def door(self, name, kind, x, base):
+        half = dict(great=64, side=32)[kind]
+        short = "Door" if name == "Door" else "Side"
+        self.sprite(name, "story/door_%s_shut.png" % kind, x, base, z_index=-5)
+        self.marker(short + "Spot", x, base + 26)
+        self.body(short + "Body", x, base - 5, half * 2, 10)
+        self.area(short + "Area", x - half + 8, base - 30, x + half - 8, base - 16)
+
+    def thing(self, file, x, y, w=0, h=10, name=None, **props):
+        """Something on the floor. w, h: how much of its foot is solid"""
+        self.stand += 1
+        name = name or "Thing%d" % self.stand
+        self.sprite(name, "story/%s.png" % file, x, y, **props)
+        if w:
+            self.body(name + "Body", x, y - h / 2, w, h)
+
+    def embers(self, name, x, y, w, amount=16):
+        self.node(name, "CPUParticles2D", position="Vector2(%g, %g)" % (x, y), z_index=20, amount=amount, lifetime=4.0, preprocess=4.0, emission_shape=3,
+                  emission_rect_extents="Vector2(%g, 12)" % (w / 2), direction="Vector2(0, -1)", spread=25.0, gravity="Vector2(0, -6)",
+                  initial_velocity_min=10.0, initial_velocity_max=26.0, scale_amount_min=1.0, scale_amount_max=2.0, color="Color(1, 0.55, 0.25, 0.8)")
+
+    def draft(self, name, x0, y0, x1, y1, right=True):
+        """Wind through a hole in the rock. The dust shows where it blows."""
+        self.area(name, x0, y0, x1, y1)
+        self.node("Dust", "CPUParticles2D", name, position="Vector2(%g, 0)" % (-70 if right else 70), z_index=20, amount=26, lifetime=0.9, preprocess=1.0, emission_shape=3,
+                  emission_rect_extents="Vector2(8, %g)" % ((y1 - y0) / 2), direction="Vector2(%d, 0)" % (1 if right else -1), spread=5.0, gravity="Vector2(0, 0)",
+                  initial_velocity_min=120.0, initial_velocity_max=200.0, scale_amount_min=1.0, scale_amount_max=2.0, color="Color(0.8, 0.85, 0.85, 0.5)")
+
+    def dress(self, cv, solid):
+        self.background(cv)
+        self.solid(solid)
+        self.node("Dark", "CanvasModulate", color="Color(%g, %g, %g, 1)" % self.dark)
+
+
+def rock_edge(cv, open_, pal, height=0):
+    """Everything outside the floor: the dark top of the rock, and a wall below its edge where you can see one"""
     face = np.zeros_like(open_)
-    for i in range(1, 61):
+    for i in range(1, height + 1):
         face |= nd.shift(open_, (-i, 0), order=0, cval=0)
-    face &= ~open_
-    cv.ground(open_, EMBER["floor"], EMBER["floor_line"], True)
-    cv.cliff(face, EMBER)
-    cv.tops(~open_ & ~face, EMBER)
-    cv.glow(400, 190, 230, 130, "d96a3e", 0.22, 4, open_ | face)
-    s = Scene("den", "Scenes/Story/den.gd", W, H, music='"river"')
-    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/RiverCave_painted.png")
-    s.background(cv)
-    s.solid(~open_)
-    s.node("Dark", "CanvasModulate", color="Color(0.72, 0.62, 0.66, 1)")
-    s.sprite("Bed", "story/bed.png", 400, 202, z_index=-5)
-    s.sprite("Bell", "story/bell.png", 212, 270)
-    s.body("BellBody", 212, 266, 26, 8)
-    s.sprite("Shoe", "story/shoe.png", 610, 300)
-    s.sprite("Tally", "story/tally.png", 540, 142, z_index=-5)
-    s.marker("TallySpot", 540, 170)
-    s.marker("Murr", 400, 190)
-    s.body("MurrBody", 400, 190, 40, 14)
-    s.light("Fire", 400, 190, 230, "ff9a5a", 1.0)
-    s.light("BellLight", 212, 250, 90, "ffb070", 0.6)
-    s.light("ShoeLight", 610, 292, 90, "ffb070", 0.6)
-    s.area("Exit", 366, 440, 434, 456)
-    s.player(400, 400)
+    return face & ~open_
+
+
+def gate():
+    """Tall. You come in at the bottom, over the bridge, up the stairs, to the door."""
+    halls_things()
+    W, H = 960, 900
+    pal, f = HALL, hexs(HALL["face"])
+    BASE, EDGE, LOW = 288, 352, 424
+    cv = Canvas(W, H, 31)
+    wing = (cv.xx < 176) | (cv.xx >= 784)
+    wall = (cv.yy < BASE) | wing & (cv.yy < LOW)
+    drop = ~wing & (cv.yy >= EDGE) & (cv.yy < LOW)
+    low = np.minimum(np.minimum(cv.rect(40, LOW - 20, W - 40, 640), cv.ellipse(480, 640, 420, 172)), cv.rect(424, 700, 536, H + 40))
+    open_ = cv.rough(low, 9, 40) & (cv.yy >= LOW) | ~wing & (cv.yy >= BASE) & (cv.yy < EDGE)
+    split = cv.rough(cv.line([(-40, 566), (200, 558), (480, 566), (760, 556), (1000, 570)], [96, 84, 76, 88, 100]), 9, 30)
+    bridge = (np.abs(cv.xx - 480) + (cv.noise(8) - .5) * 9 < 37) & (cv.yy > 505) & (cv.yy < 625)
+    rock = ~open_ & ~wall & ~drop
+    cv.masonry(wall, pal, 42, 21)
+    cv.slabs(open_, pal, 56, 36)
+    cv.masonry(drop, pal, 30, 13, EDGE, .1)
+    cv.fill(drop & (cv.yy < EDGE + 2), pal["rim"])
+    cv.tops(rock & ~split, pal)
+    cv.coping(rock & ~split, open_ & (cv.yy > LOW + 20), pal)
+    cv.dim(open_ & (cv.yy < BASE + 7), .6)
+    cv.dim(open_ & (cv.yy >= LOW) & (cv.yy < LOW + 8), .62)
+    cv.frieze(wall, 10, pal)
+    # an arch over the arch, up into the dark
+    r = np.hypot(cv.xx - 480, np.minimum(0, cv.yy - 176))
+    for r0, r1, k in ((138, 141, 0), (124, 138, 2), (121, 124, 4), (118, 121, 0)):
+        cv.fill(wall & (r >= r0) & (r < r1) & (cv.yy < BASE), f[k])
+    ang = np.arctan2(cv.yy - 176, cv.xx - 480)
+    cv.fill(wall & (r > 124) & (r < 138) & np.where(cv.yy < 176, np.abs(((ang * 13 / np.pi) % 1) - .5) > .47, cv.yy % 22 < 1) & (cv.yy < BASE), f[0])
+    cv.chasm(split, pal, 46)
+    cv.road(bridge & split, pal, 480, split)
+    way = (np.abs(np.abs(cv.xx - 480) - 22) < 1.2) & (cv.yy > LOW) & (cv.yy < 860) & (open_ | bridge)
+    cv.fill(way & (cv.noise(12) < .62), "8a5c2c")
+    cv.heat(split, open_ & ~split | bridge, 60, .34)
+    cv.glow(480, EDGE - 10, 190, 60, "f08232", .28, 5, open_ & (cv.yy < EDGE))
+    for x in (208, 352, 608, 752):
+        col = P.column(272, 34, seed=x, f=f)
+        cv.paste(col, x - col.width // 2, BASE - 269)
+    for x, flip in ((280, False), (680, True)):
+        st = P.statue(flip, True, 196, f)
+        cv.niche(wall, x, 72, BASE, 42, pal)
+        cv.paste(st, x - st.width // 2, BASE + 6 - st.height)
+    for x, l, w in ((92, 74, 74), (868, 40, 56)):
+        cv.paste(P.chain(l), x - 3, 0)
+        b = P.great_bell(w)
+        cv.paste(b, x - b.width // 2, l - 4)
+    cv.paste(P.claws(), 10, 244)
+    st = P.grand_stairs(272, LOW - EDGE + 4, 9, ((196, 2, 44), (20, 5, 26)), f)
+    cv.paste(st, 480 - st.width // 2, EDGE - 2)
+    stairs = (np.abs(cv.xx - 480) < 120) & (cv.yy >= EDGE - 8) & (cv.yy < LOW + 8)
+    cv.paste(P.flat_door(), 634, 648)
+    cv.paste(P.flat_door(True), 208, 672)
+
+    s = Hall("gate", W, H, (.5, .45, .53))
+    hole = cv.rect(416, BASE - 32, 544, BASE + 4) < 0
+    side = cv.rect(832, LOW - 32, 896, LOW + 4) < 0
+    s.dress(cv, (wall | drop | rock | split) & ~stairs & ~(bridge & (cv.yy > 490)) & ~hole & ~side)
+    s.door("Door", "great", 480, BASE)
+    s.door("SideDoor", "side", 864, LOW)
+    s.marker("Bowl0", 418, 634)
+    s.marker("Bowl1", 368, 332)
+    s.marker("Bowl2", 592, 332)
+    s.marker("Claws", 108, 454)
+    s.marker("OldDoors", 640, 722)
+    s.thing("col_gate", 206, 502, 54)
+    s.thing("col_gate_broken", 744, 498, 54)
+    s.thing("col_gate_stump", 116, 676, 54)
+    s.thing("col_gate_broken", 846, 690, 54)
+    s.thing("rubble_gate0", 600, 440, 36)
+    s.thing("rubble_gate1", 330, 660)
+    s.thing("rubble_gate0", 560, 800)
+    s.thing("hall_fallen_bell2", 700, 640, 40)
+    s.light("DoorLight", 480, 300, 230, "ff9a5a", .8)
+    s.light("FireWest", 170, 590, 250, "ff6a30", .8)
+    s.light("FireEast", 790, 590, 250, "ff6a30", .8)
+    s.light("DayLight", 480, 880, 130, "9fb4d8", .7)
+    s.embers("Embers", 480, 590, 900, 24)
+    s.area("Exit", 440, 882, 520, 896)
+    s.player(480, 836)
     s.write()
     return cv
+
+
+def muster():
+    """Wide. Rows of columns, and on the floor the places where every one of them stood."""
+    halls_things()
+    W, H = 1600, 800
+    pal, f = ARMY, hexs(ARMY["face"])
+    BASE, EDGE, LOW = 264, 424, 480
+    cv = Canvas(W, H, 41)
+    mid = 800
+    ax = np.abs(cv.xx - mid + .5)                                    # both wings are the same
+    high = ax >= 440
+    wall = cv.yy < BASE
+    drop = high & (cv.yy >= EDGE) & (cv.yy < LOW)
+    d = cv.rect(48, BASE, W - 48, 696)
+    d = np.minimum(d, cv.rect(744, 640, 856, H + 40))
+    d = np.minimum(d, cv.rect(1432, 640, 1544, 772))
+    open_ = (cv.rough(d, 3, 20) | (np.abs(cv.yy - BASE) < 8)) & ~wall & ~drop
+    rock = ~open_ & ~wall & ~drop
+    cv.masonry(wall, pal, 40, 20)
+    cv.slabs(open_, pal, 48, 32, .56)
+    cv.masonry(drop, pal, 32, 14, EDGE, .1)
+    cv.fill(drop & (cv.yy < EDGE + 2), pal["rim"])
+    cv.tops(rock, pal)
+    cv.coping(rock, open_, pal)
+    cv.dim(open_ & (cv.yy < BASE + 7), .6)
+    cv.dim(high & open_ & (cv.yy >= LOW) & (cv.yy < LOW + 8), .62)
+    cv.frieze(wall, 12, pal)
+    # the places where they stood: two hollows for the feet, row after row
+    gx, gy = (ax - 100) % 40, (cv.yy - 506) % 34
+    ranks = open_ & (ax > 100) & (ax < 420) & (cv.yy > 500) & (cv.yy < 676)
+    foot = np.minimum(np.hypot((gx - 13) / 4, (gy - 16) / 7), np.hypot((gx - 25) / 4, (gy - 16) / 7))
+    worn = cv.noise(60) < .72
+    cv.fill(ranks & worn & (foot < 1), f[2])
+    cv.fill(ranks & worn & (foot < 1) & (gy < 13), f[1])
+    cv.fill(ranks & worn & (foot >= 1) & (foot < 1.25) & (gy > 18), hexs(pal["floor"])[3])
+    # the road to the door
+    way = open_ & (np.abs(ax - 44) < 1.2)
+    cv.fill(way & (cv.noise(12) < .66), "8a6a3c")
+    for x in (112, 296, 424, 660, 940, 1176, 1304, 1488):
+        col = P.column(250, 30, seed=x, f=f)
+        cv.paste(col, x - col.width // 2, BASE - 247)
+    for i, x in enumerate((204, 480, 602, 998, 1120, 1396)):
+        cv.paste(P.banner(i + 1, 118 + (i % 3) * 10, f), x - 23, 44)
+    for x in (150, 226, 1342, 1418, 1016, 1082):
+        for k in range(2):
+            if (x + k) % 5:
+                cv.paste(P.wall_shield(x + k, f), x + k * 32 - (x > 1000) * 4, 186)
+    for x in (mid - 520, mid + 520):
+        st = P.grand_stairs(176, LOW - EDGE + 4, 10, ((120, 2, 26),) if x < mid else ((30, 1, 30),), f)
+        cv.paste(st, x - st.width // 2, EDGE - 2)
+    stairs = (np.abs(ax - 520) < 76) & (cv.yy >= EDGE - 8) & (cv.yy < LOW + 8)
+
+    s = Hall("muster", W, H, (.3, .3, .38))
+    hole = cv.rect(mid - 64, BASE - 32, mid + 64, BASE + 4) < 0
+    s.dress(cv, (wall | drop | rock) & ~stairs & ~hole)
+    s.door("Door", "great", mid, BASE)
+    s.marker("Bowl0", 800, 616)
+    s.marker("Bowl1", 486, 560)
+    s.marker("Bowl2", 216, 394)
+    s.marker("Bowl3", 1114, 560)
+    s.marker("Bowl4", 1384, 394)
+    s.marker("Racks", 536, 296)
+    for i, (x, k) in enumerate(((456, 0), (548, 3), (640, 1))):
+        s.thing("hall_rack%d" % k, x, 278, 84, 8)
+    s.thing("hall_map", 1060, 372, 116, 30)
+    s.marker("MapTable", 1060, 392)
+    s.thing("hall_shields", 100, 640, 64)
+    s.marker("Shields", 100, 660)
+    s.sprite("Chest1", "Tilesets/overworld/chest.png", 1488, 748)
+    for x, y, k in ((384, 372, ""), (1216, 372, ""), (704, 440, ""), (896, 440, "_broken"), (640, 690, "_stump"), (960, 690, "_stump"),
+                    (300, 672, "_broken"), (1300, 672, "_stump"), (1420, 690, "_broken")):
+        s.thing("col_muster" + k, x, y, 46)
+    s.thing("rubble_muster0", 1010, 470, 36)
+    s.thing("rubble_muster1", 930, 300, 30)
+    s.thing("rubble_muster0", 356, 520)
+    s.thing("rubble_muster1", 1240, 640, 36)
+    s.light("DoorLight", mid, 280, 190, "ffb070", .6)
+    s.light("DayLight", mid, 790, 110, "ff9a5a", .5)
+    s.area("Exit", 760, 782, 840, 796)
+    s.player(800, 730)
+    s.write()
+    return cv
+
+
+def bells():
+    """They sang here. Rows of seats, a chasm where the choir's floor broke, and the stage with the last door."""
+    halls_things()
+    W, H = 1280, 1000
+    pal, f = CHOIR, hexs(CHOIR["face"])
+    BASE = 272
+    cv = Canvas(W, H, 53)
+    stage = cv.rect(288, BASE, 1032, 560)
+    hall = np.minimum(cv.rect(288, 500, 1032, 944), cv.rect(584, 900, 696, H + 40))
+    graves = np.minimum(cv.rect(1072, 344, 1232, 528), cv.rect(1000, 400, 1090, 456))
+    nook = np.minimum(cv.rect(72, 584, 224, 704), cv.rect(200, 616, 300, 672))
+    d = np.minimum(np.minimum(stage, hall), np.minimum(graves, nook))
+    open_ = cv.rough(d, 3, 20) & (cv.yy >= BASE)
+    mainwall = (cv.yy < BASE) & (cv.xx > 272) & (cv.xx < 1048)
+    face = rock_edge(cv, open_, pal, 80) & ~mainwall
+    split = cv.rough(cv.line([(230, 532), (480, 528), (700, 540), (900, 530), (1080, 536)], [96, 78, 84, 80, 104]), 8, 30) & (cv.xx > 292) & (cv.xx < 1028)
+    west = (np.abs(cv.xx - 482) + (cv.noise(8) - .5) * 9 < 25) & (cv.yy > 470) & (cv.yy < 600)
+    east = (np.abs(cv.xx - 900) + (cv.noise(8) - .5) * 9 < 40) & (cv.yy > 470) & (cv.yy < 600)
+    rock = ~open_ & ~mainwall & ~face
+    cv.masonry(mainwall, pal, 36, 18)
+    cv.masonry(face, pal, 30, 14)
+    cv.slabs(open_, pal, 44, 30, .5)
+    cv.tops(rock, pal)
+    cv.coping(rock, open_ | face, pal)
+    cv.dim(open_ & nd.shift(face | mainwall, (7, 0), order=0, cval=0), .62)
+    cv.frieze(mainwall, 12, pal)
+    # the stage: rings in the floor, where the choir stood
+    r = np.hypot(cv.xx - 640, (cv.yy - 392) * 1.75)
+    for r0, col in ((190, "8a6a3c"), (182, "8a6a3c"), (120, "6f8f80"), (64, "8a6a3c")):
+        cv.fill(open_ & (np.abs(r - r0) < 1.6) & (cv.yy < 500) & (cv.noise(14) < .68), col)
+    ang = np.arctan2((cv.yy - 392) * 1.75, cv.xx - 640)
+    cv.fill(open_ & (r > 122) & (r < 181) & (np.abs(((ang * 12 / np.pi) % 1) - .5) > .485) & (cv.yy < 500), pal["floor_line"])
+    cv.chasm(split, pal, 44)
+    cv.road(west & split, pal, 482, split)
+    cv.road(east & split, pal, 900, split)
+    cv.heat(split, open_ & ~split | (west | east), 60, .3)
+    for x in (330, 524, 756, 950):
+        col = P.column(258, 32, seed=x, f=f)
+        cv.paste(col, x - col.width // 2, BASE - 255)
+    for x, l, w in ((462, 60, 34), (840, 34, 62), (902, 92, 44), (1000, 56, 38)):
+        cv.paste(P.chain(l), x - 3, 0)
+        b = P.great_bell(w, w != 62)
+        cv.paste(b, x - b.width // 2, l - 4)
+    cv.paste(P.singers(f), 780, 146)
+
+    s = Hall("bells", W, H, (.3, .34, .38))
+    hole = cv.rect(576, BASE - 32, 704, BASE + 4) < 0
+    side = cv.rect(368, BASE - 32, 432, BASE + 4) < 0
+    s.dress(cv, (rock | face | mainwall | split & ~west & ~east) & ~hole & ~side)
+    s.door("Door", "great", 640, BASE)
+    s.door("SideDoor", "side", 400, BASE)
+    s.marker("Bowl0", 520, 622)
+    s.marker("Camp", 440, 640)
+    s.marker("Bowl1", 800, 640)
+    s.marker("Bowl2", 868, 424)
+    s.marker("Bowl3", 536, 322)
+    s.thing("hall_plinth", 780, 372, 0, z_index=-6)
+    s.marker("Warden", 780, 342)
+    s.draft("Draft1", 456, 510, 508, 552)
+    s.draft("Draft2", 232, 612, 276, 676, False)
+    s.sprite("Chest2", "Tilesets/overworld/chest.png", 124, 652)
+    n = 0
+    for row in range(3):
+        y = 764 + row * 66
+        for i, x in enumerate((440, 862)):
+            wd = P.seats(6 + i, f).width
+            s.thing("seats%d" % n, x + (6 if i else 0), y, wd - 6, 16, "Seats%d" % n)
+            n += 1
+    s.marker("Seat", 556, 790)
+    k = 0
+    for y in (386, 440, 494):
+        for x in (1104, 1152, 1200):
+            s.thing("grave%d" % k, x, y, 36, 8, "Grave%d" % k)
+            k += 1
+    s.marker("Graves", 1080, 450)
+    s.thing("hall_fallen_bell", 970, 650, 70, 16)
+    s.thing("hall_fallen_bell2", 404, 448, 40)
+    s.thing("col_bells_broken", 330, 476, 46)
+    s.thing("col_bells_broken", 996, 474, 46)
+    s.thing("col_bells_stump", 330, 620, 46)
+    s.thing("rubble_bells0", 700, 610, 36)
+    s.thing("rubble_bells1", 960, 380, 36)
+    s.thing("rubble_bells1", 160, 612, 30)
+    s.light("DoorLight", 640, 300, 190, "ffb070", .5)
+    s.light("FireWest", 380, 556, 170, "ff6a30", .8)
+    s.light("FireEast", 700, 560, 210, "ff6a30", .8)
+    s.light("GraveLight", 1152, 420, 110, "9fc4c0", .5)
+    s.embers("Embers", 660, 560, 700, 18)
+    s.area("Exit", 600, 982, 680, 996)
+    s.player(640, 932)
+    s.write()
+    return cv
+
+
+def den():
+    """The throne room of the mountain people. Murr sleeps on the floor in front of the throne."""
+    halls_things()
+    W, H = 1120, 760
+    pal, f = LAIR, hexs(LAIR["face"])
+    BASE, mid = 208, 560
+    cv = Canvas(W, H, 12)
+    room = cv.rect(88, BASE - 12, 1032, 500)
+    way = cv.rect(464, 460, 656, H + 40)
+    open_ = cv.rough(np.minimum(room, way), 8, 34) & (cv.yy >= BASE)
+    wall = (cv.yy < BASE) & (cv.xx > 72) & (cv.xx < 1048)
+    pits = cv.rough(np.minimum(cv.rect(84, 470, 1036, 690), np.minimum(cv.ellipse(290, 600, 220, 134), cv.ellipse(830, 600, 220, 134))), 12, 40) & ~open_ & (cv.yy > BASE)
+    rock = ~open_ & ~wall
+    cv.masonry(wall, pal, 44, 22)
+    cv.slabs(open_, pal, 56, 36, .42)
+    cv.tops(rock & ~pits, pal)
+    cv.coping(rock & ~pits, open_ | pits, pal)
+    cv.dim(open_ & (cv.yy < BASE + 7), .6)
+    cv.frieze(wall, 8, pal)
+    # part of the wall has come down, and the rock behind it shows
+    hole = wall & cv.rough(np.minimum(cv.ellipse(150, 96, 74, 84), cv.ellipse(1000, 70, 60, 70)), 12, 26)
+    cv.cliff(hole, pal, (22, 18))
+    cv.chasm(pits, pal, 54)
+    cv.heat(pits, open_, 70, .36)
+    # soot: he has lived here for a long time
+    cv.glow(mid, 250, 320, 120, "1a0c0e", .34, 6, wall)
+    cv.glow(mid, 262, 300, 130, "e07a42", .30, 6, open_)
+    lane = open_ & (np.abs(np.abs(cv.xx - mid) - 50) < 1.3) & (cv.yy > 330)
+    cv.fill(lane & (cv.noise(12) < .6), "9a6a34")
+    for x in (268, 432, 688, 1010):
+        col = P.column(192, 32, x == 1010, seed=x, f=f)
+        cv.paste(col, x - col.width // 2, BASE - 189)
+    t = P.throne(f)
+    cv.paste(t, mid - t.width // 2, BASE + 12 - t.height)
+
+    s = Hall("den", W, H, (.5, .42, .47), '"river"')
+    throne = cv.rect(mid - 95, 0, mid + 95, BASE + 8) < 0
+    s.dress(cv, rock | wall | throne)
+    s.sprite("Bed", "story/den_nest.png", mid, 296, z_index=-5)
+    s.sprite("Bell", "story/den_bell.png", 300, 400)
+    s.body("BellBody", 300, 390, 52, 12)
+    s.sprite("ShoeCloth", "story/clean_cloth.png", 820, 406, z_index=-6)
+    s.sprite("Shoe", "story/shoe.png", 820, 401)
+    s.sprite("Tally", "story/den_tally.png", 851, 180, z_index=-5)
+    s.marker("TallySpot", 851, 226)
+    s.marker("Murr", mid, 246)
+    s.body("MurrBody", mid, 252, 60, 16)
+    s.marker("Bowl1", 420, 262)
+    s.marker("Bowl2", 700, 262)
+    s.marker("Bowl3", 436, 364)
+    s.marker("Bowl4", 684, 364)
+    s.area("Near", 96, 432, 1024, 452)
+    s.thing("col_den", 190, 330, 46)
+    s.thing("col_den_broken", 930, 336, 46)
+    s.thing("col_den_stump", 190, 486, 46)
+    s.thing("col_den_stump", 930, 486, 46)
+    s.thing("rubble_den0", 140, 260, 36)
+    s.thing("rubble_den1", 1000, 250, 36)
+    s.thing("rubble_den0", 960, 430, 36)
+    s.thing("skull", 250, 470)
+    s.light("Fire", mid, 240, 260, "ff9a5a", .55)
+    s.light("BellLight", 300, 376, 100, "ffb070", .7)
+    s.light("ShoeLight", 820, 392, 90, "ffb070", .7)
+    s.light("TallyLight", 846, 150, 170, "ff9a5a", .5)
+    s.light("PitWest", 290, 640, 190, "ff6a30", .8)
+    s.light("PitEast", 830, 640, 190, "ff6a30", .8)
+    s.embers("Embers", mid, 650, 760, 18)
+    s.area("Exit", 520, 742, 600, 756)
+    s.player(mid, 692)
+    s.write()
+    return cv
+
+
+def hollow_mountain():
+    """The background for fights in the halls: the chamber of the egg without its nest, mirrored, warmer and darker"""
+    bg = lambda n: os.path.join(ROOT, "bg_art", n + "_painted.png")
+    a = np.array(Image.open(bg("EggChamber")).convert("RGB")).astype(float)
+    H, W = a.shape[:2]
+    # a pillar made of the left half of the other one stands where the nest was
+    left, x0, w = a[:, 372:742], 782, 860
+    p = np.concatenate([left, left[:, ::-1]], 1).astype(np.uint8)
+    b = np.zeros_like(a)
+    b[:, x0:x0 + w] = np.array(Image.fromarray(p).resize((w, H), Image.LANCZOS))
+    yy, xx = np.mgrid[0:H, 0:W]
+    k = np.clip((yy - 300) / 60, 0, 1) * np.clip((506 - yy) / 14, 0, 1) * np.clip((xx - x0) / 40, 0, 1) * np.clip((x0 + w - xx) / 60, 0, 1)
+    a = a * (1 - k[..., None]) + b * k[..., None]
+    a = np.array(Image.fromarray(a.astype(np.uint8)).transpose(Image.FLIP_LEFT_RIGHT).crop((70, 0, 1750, 945)).resize((W, H), Image.LANCZOS)).astype(float)
+    grey = a.mean(2, keepdims=True)
+    cold = np.clip((a[..., 2:] - a[..., :1]) / 40, 0, 1)             # the blue in the distance turns to brown smoke
+    a = a * (1 - cold * .85) + grey * np.array([1.05, .74, .66]) * cold * .85
+    a = a * np.array([.86, .74, .72]) * (1 - .38 * np.clip(np.hypot((xx - W / 2) / W * 1.5, (yy - H * .5) / H * 1.25) - .35, 0, 1))[..., None]
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(bg("HollowMountain"), optimize=True)
 
 
 def crater():
@@ -817,6 +1192,6 @@ def small_things():
 
 if __name__ == "__main__":
     small_things()
-    for n in sys.argv[1:] or ["river", "shore", "den", "crater", "below", "saltmere", "deadland", "deep_forest"]:
+    for n in sys.argv[1:] or ["river", "shore", "gate", "muster", "bells", "den", "crater", "below", "saltmere", "deadland", "deep_forest"]:
         globals()[n]()
         print(n)

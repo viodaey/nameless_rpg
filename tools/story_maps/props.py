@@ -1,6 +1,7 @@
 """Small things that stand on the story maps, drawn at game size."""
 import os
 import numpy as np
+from scipy import ndimage as nd
 from PIL import Image, ImageDraw
 from paint import hexc
 
@@ -550,3 +551,649 @@ def nest_ring():
         d.ellipse([x - r, y - r * .8, x + r, y + r * .8], fill=c("512f36"), outline=c("271820"))
         d.arc([x - r + 1, y - r * .8 + 1, x + r - 1, y + r * .8], 190, 290, fill=c("a87860"))
     return im
+
+
+# --- the halls in the mountain ---------------------------------------------------
+STONE = ["1d141d", "2c1f29", "3f2d36", "543d43", "6c5050", "87675c"]
+IRON = ["17131a", "2a2329", "40363a", "5c4d4a", "7d6a5e"]
+DARK = "120c14"
+
+
+def shade_x(im, box, cols, lights=(.10, .28, .55, .78)):
+    """A round shaft: light from the left in flat steps"""
+    d = ImageDraw.Draw(im)
+    x0, y0, x1, y1 = box
+    for x in range(x0, x1 + 1):
+        t = (x - x0) / max(1, x1 - x0)
+        i = 2 if t < lights[0] else 4 if t < lights[1] else 3 if t < lights[2] else 2 if t < lights[3] else 1
+        d.line([(x, y0), (x, y1)], fill=c(cols[i]))
+
+
+def column(h=170, w=34, broken=False, seed=1, f=STONE):
+    rng = np.random.default_rng(seed)
+    im, d = new(w + 16, h)
+    x0, x1 = 8, 8 + w - 1
+    shade_x(im, (x0, 0 if broken else 14, x1, h - 16), f)
+    for k in range(3, w - 2, 6):                       # grooves
+        d.line([(x0 + k, 16), (x0 + k, h - 18)], fill=c(f[1 if k > w * .5 else 2]))
+    y = h - 16 - 34                                     # drums
+    while y > 16:
+        d.line([(x0, y), (x1, y)], fill=c(f[0]))
+        d.line([(x0 + 2, y + 1), (x0 + w // 2, y + 1)], fill=c(f[4]))
+        y -= 34
+    for _ in range(7):
+        x, y = rng.integers(x0, x1 - 4), rng.integers(20, h - 24)
+        d.polygon([(int(x), int(y)), (int(x) + 5, int(y) + 1), (int(x) + 3, int(y) + 6)], fill=c(f[1]))
+    # foot
+    for i, (dx, y0, y1) in enumerate(((4, h - 17, h - 12), (7, h - 11, h - 2))):
+        shade_x(im, (x0 - dx, y0, x1 + dx, y1), f)
+        d.line([(x0 - dx, y0), (x1 + dx, y0)], fill=c(f[5]))
+    if broken:
+        a = np.array(im)
+        n = a.shape[1]
+        cut = np.round(10 + np.interp(np.arange(n), np.linspace(0, n, 6), rng.integers(0, 14, 6)) + np.arange(n) * .55).astype(int)
+        yy = np.arange(h)[:, None]
+        a[yy < cut[None, :], 3] = 0
+        a[(yy >= cut[None, :]) & (yy < cut[None, :] + 5) & (a[..., 3] > 0)] = c(f[4])
+        a[(yy >= cut[None, :]) & (yy < cut[None, :] + 1) & (a[..., 3] > 0)] = c(f[5])
+        im = Image.fromarray(a)
+    else:
+        for dx, y0, y1 in ((3, 10, 14), (7, 3, 9), (4, 0, 2)):
+            shade_x(im, (x0 - dx, y0, x1 + dx, y1), f)
+            d.line([(x0 - dx, y0), (x1 + dx, y0)], fill=c(f[5]))
+    return outline(im, DARK)
+
+
+def statue(flip=False, headless=False, h=150, f=STONE):
+    """A giant in a long robe that holds a bell in front of it. Drawn at 2x in tones, then in flat steps."""
+    w = 74
+    g = Image.new("L", (w, h))
+    d = ImageDraw.Draw(g)
+    B = h - 22
+    d.polygon([(22, 36), (52, 36), (60, 62), (62, B), (12, B), (14, 62)], fill=120)        # robe
+    d.polygon([(22, 36), (32, 36), (27, B), (12, B), (14, 62)], fill=165)
+    d.polygon([(48, 38), (52, 36), (60, 62), (62, B), (50, B)], fill=70)
+    for x, t in ((20, 95), (29, 80), (38, 78), (46, 60), (55, 45)):                          # folds
+        d.line([(37 + (x - 37) * .6, 92), (x, B)], fill=t, width=2)
+        d.line([(37 + (x - 37) * .6 - 2, 94), (x - 2, B)], fill=190 if x < 35 else 130)
+    d.polygon([(20, 36), (54, 36), (61, 60), (50, 58), (37, 50), (24, 58), (13, 60)], fill=145)  # shoulders
+    d.line([(20, 37), (13, 60)], fill=215, width=2)
+    if not headless:
+        d.polygon([(37, 4), (49, 14), (52, 38), (37, 46), (22, 38), (25, 14)], fill=150)     # hood
+        d.polygon([(37, 4), (25, 14), (22, 38), (29, 41), (30, 18)], fill=205)
+        d.polygon([(37, 14), (45, 20), (46, 34), (37, 41), (29, 34), (30, 20)], fill=22)
+        d.line([(33, 30), (41, 30)], fill=60)
+        d.line([(37, 22), (37, 33)], fill=75, width=2)
+    else:
+        d.polygon([(28, 38), (33, 30), (38, 35), (44, 28), (47, 38)], fill=205)
+    d.polygon([(14, 58), (24, 56), (34, 76), (30, 84), (17, 72)], fill=185)                  # arms
+    d.polygon([(60, 58), (50, 56), (40, 76), (44, 84), (57, 72)], fill=95)
+    d.rectangle([33, 72, 41, 78], fill=175)
+    d.rectangle([4, B, 69, h - 1], fill=110)                                                 # block it stands on
+    d.rectangle([4, B, 69, B + 3], fill=220)
+    d.rectangle([4, B + 4, 20, h - 1], fill=140)
+    d.rectangle([54, B + 4, 69, h - 1], fill=70)
+    a = np.array(g).astype(float)
+    m = a > 0
+    rng = np.random.default_rng(5 + headless)
+    n = nd.zoom(rng.random((h // 5 + 2, w // 5 + 2)), 5, order=1)[:h, :w]
+    a = a + (n - .5) * 46
+    pal = np.stack([np.array(c(k)[:3], np.uint8) for k in f])
+    i = np.clip((a / 256 * 6.4).astype(int), 0, 5)
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = pal[i]
+    out[..., 3] = m * 255
+    im = Image.fromarray(out)
+    d = ImageDraw.Draw(im)
+    d.polygon([(33, 80), (41, 80), (45, 94), (49, 100), (25, 100), (29, 94)], fill=c("7a5424"))   # the bell
+    d.line([(32, 82), (28, 97)], fill=c("d99f4c"), width=2)
+    d.line([(25, 100), (49, 100)], fill=c("4a2f1a"))
+    d.rectangle([35, 101, 39, 104], fill=c("4a2f1a"))
+    d.line([(47, 44), (42, 60), (46, 66), (43, 74)], fill=c(f[0]))
+    if flip:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    return outline(im, DARK)
+
+
+def great_bell(w=54, burned=True, fallen=False):
+    """A town bell, scorched black at the mouth."""
+    h = int(w * 1.05)
+    im, d = new(w + 4, h + 4)
+    for y in range(h - 8):
+        t = y / (h - 9)
+        r = w * (.20 + .13 * min(1, t * 5) + .05 * t + .13 * max(0, (t - .72) / .28) ** 1.6)
+        cx = w / 2 + 2
+        for x in range(int(cx - r), int(cx + r) + 1):
+            s = (x - cx) / r
+            i = 2 if s < -.75 else 4 if s < -.35 else 3 if s < .15 else 2 if s < .6 else 1
+            cols = ["2e1c16", "4f3420", "7a5228", "a87434", "dda84f"]
+            if burned and t > .5 + .16 * np.sin(x * .55) + .08 * np.sin(x * 1.9):
+                cols = ["120e12", "1f181a", "332828", "4a3a34", "6b5546"]
+            d.point((x, y + 6), fill=c(cols[i]))
+    for y in (int(h * .28), int(h * .33), int(h * .74)):
+        d.line([(w * .24, y), (w * .80, y)], fill=c("4f3420"))
+    d.ellipse([w * .5 - 4, 0, w * .5 + 8, 9], outline=c("7a5228"), width=3)
+    d.line([(w * .64, h - 3), (w * .58, h * .74), (w * .66, h * .6), (w * .6, h * .48)], fill=c("120e12"), width=2)
+    im = outline(im, DARK)
+    if fallen:
+        im = im.rotate(-64, Image.NEAREST, expand=True)
+        im = im.crop(im.getbbox())
+    return im
+
+
+def chain(h):
+    im, d = new(6, h)
+    for y in range(0, h, 6):
+        d.rectangle([1, y, 4, y + 3], outline=c(IRON[3]))
+        d.line([(2, y + 4), (2, y + 5)], fill=c(IRON[4]))
+    return im
+
+
+def grand_stairs(w, h, step=8, broken=((0, 0, 0),), f=STONE):
+    """Wide steps with a lit edge. broken: x, first step, width of what has fallen out"""
+    im, d = new(w, h)
+    n = h // step
+    for i in range(n):
+        y, spread = i * step, int((n - 1 - i) * 2.2)
+        d.rectangle([spread, y, w - 1 - spread, y + step - 1], fill=c(f[2]))
+        d.rectangle([spread, y, w - 1 - spread, y + 3], fill=c(f[4]))
+        d.line([(spread, y), (w - 1 - spread, y)], fill=c(f[5]))
+        d.line([(spread, y + step - 1), (w - 1 - spread, y + step - 1)], fill=c(f[0]))
+        for x in range(spread + 20 + (i % 2) * 17, w - spread, 34):
+            d.line([(x, y + 1), (x, y + step - 2)], fill=c(f[1]))
+    rng = np.random.default_rng(2)
+    for x, s0, bw in broken:
+        for i in range(s0, n):
+            q = x + int(rng.integers(-4, 5))
+            d.polygon([(q, i * step), (q + bw - i * 2, i * step), (q + bw - i * 2 - 4, i * step + step - 1), (q + 5, i * step + step - 1)], fill=c(f[0]))
+            d.line([(q + 5, i * step + step - 1), (q + bw - 12, i * step + step - 1)], fill=c(f[2]))
+    return im
+
+
+def rubble(seed=1, n=7, w=52, f=STONE):
+    rng = np.random.default_rng(seed)
+    im, d = new(w, 24)
+    for x, y, r in sorted(((int(rng.integers(5, w - 9)), int(rng.integers(8, 19)), int(rng.integers(4, 9))) for _ in range(n)), key=lambda q: q[1]):
+        d.polygon([(x - r, y + 2), (x - r + 2, y - r + 1), (x + r - 2, y - r), (x + r, y + 1), (x + r - 2, y + 4), (x - r + 2, y + 4)], fill=c(f[2]))
+        d.polygon([(x - r + 2, y - r + 1), (x + r - 2, y - r), (x + r - 3, y - 1), (x - r + 3, y)], fill=c(f[4]))
+        d.line([(x - r + 2, y - r + 1), (x + r - 2, y - r)], fill=c(f[5]))
+    return outline(im, DARK)
+
+
+def great_door(is_open=False, w=184, h=232, seal=True, f=STONE):
+    """Two iron leaves in a stepped frame, made for people twice our size. The bell of the three peoples is on them."""
+    im, d = new(w, h)
+    for i, k in enumerate((1, 4, 2, 3, 0)):
+        k0 = i * 5
+        d.pieslice([k0, k0, w - 1 - k0, w - k0 - 1], 180, 360, fill=c(f[k]))
+        d.rectangle([k0, w // 2, w - 1 - k0, h - 1], fill=c(f[k]))
+    a = np.array(im)                                                # joints in the arch
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.hypot(xx - w / 2, np.minimum(0, yy - w / 2))
+    ang = np.arctan2(yy - w / 2, xx - w / 2)
+    ring = (r > w / 2 - 20) & (a[..., 3] > 0)
+    j = np.where(yy < w / 2, np.abs(((ang * 11 / np.pi) % 1) - .5) > .47, yy % 20 == 0)
+    a[ring & j] = c(f[0])
+    im = Image.fromarray(a)
+    m = 25
+    mask = Image.new("L", (w, h))
+    md = ImageDraw.Draw(mask)
+    md.pieslice([m, m, w - 1 - m, w - m - 1], 180, 360, fill=255)
+    md.rectangle([m, w // 2, w - 1 - m, h - 1], fill=255)
+    leaf, l = new(w, h)
+    cx, cy = w // 2, int(h * .45)
+    if not is_open:
+        l.rectangle([0, 0, w, h], fill=c(IRON[2]))
+        for x in range(m, w - m, 13):
+            l.line([(x, 0), (x, h)], fill=c(IRON[1]))
+            l.line([(x + 1, 0), (x + 1, h)], fill=c(IRON[3]))
+        for y in (int(h * .26), int(h * .64), h - 30):              # bands with rivets
+            l.rectangle([m, y, w - m, y + 10], fill=c(IRON[1]))
+            l.line([(m, y), (w - m, y)], fill=c(IRON[4]))
+            l.line([(m, y + 10), (w - m, y + 10)], fill=c(IRON[0]))
+            for x in range(m + 5, w - m, 13):
+                l.rectangle([x, y + 4, x + 2, y + 6], fill=c(IRON[4]))
+                l.point((x + 2, y + 6), fill=c(IRON[0]))
+        if seal:                                                    # a bell in a ring
+            R = int(w * .19)
+            l.ellipse([cx - R - 2, cy - R - 2, cx + R + 2, cy + R + 2], fill=c(IRON[0]))
+            l.ellipse([cx - R, cy - R, cx + R, cy + R], fill=c("8a5c2c"))
+            l.arc([cx - R, cy - R, cx + R, cy + R], 170, 300, fill=c("e0a94e"), width=2)
+            l.ellipse([cx - R + 6, cy - R + 6, cx + R - 6, cy + R - 6], fill=c(IRON[1]))
+            k = R / 25
+            l.polygon([(cx + x * k, cy + y * k) for x, y in ((-5, -14), (5, -14), (9, 3), (14, 9), (-14, 9), (-9, 3))], fill=c("b87f36"))
+            l.line([(cx - 4 * k, cy - 12 * k), (cx - 9 * k, cy + 5 * k)], fill=c("f0cf78"), width=2)
+            l.rectangle([cx - 3, cy + 10 * k, cx + 2, cy + 13 * k], fill=c("8a5c2c"))
+        for side in (-1, 1):                                        # rings to pull
+            x, y = cx + side * int(w * .11), int(h * .73)
+            l.ellipse([x - 7, y, x + 7, y + 16], outline=c(IRON[4]), width=2)
+            l.rectangle([x - 3, y - 3, x + 3, y + 2], fill=c("8a5c2c"))
+        l.line([(cx - 1, 0), (cx - 1, h)], fill=c("0d090e"), width=2)
+        l.line([(cx + 1, 0), (cx + 1, h)], fill=c(IRON[3]))
+    else:
+        # a passage behind it, arch after arch, with a glow far away, and the leaves pushed inwards
+        l.rectangle([0, 0, w, h], fill=c("0b070b"))
+        flo, far = h - 46, w * .13
+        for i, col in enumerate(("1d1218", "170e13", "20131a", "1a0f13", "2a171a", "3c1d1b")):
+            q = i / 6
+            r = (w / 2 - m) * (1 - q) + far * q
+            top, bot = m + (h * .42 - m) * q, h + (flo - h) * q
+            l.pieslice([cx - r, top, cx + r, top + 2 * r], 180, 360, fill=c(col))
+            l.rectangle([cx - r, top + r, cx + r, bot], fill=c(col))
+        l.pieslice([cx - far, h * .42, cx + far, h * .42 + 2 * far], 180, 360, fill=c("6e2f1e"))
+        l.rectangle([cx - far, h * .42 + far, cx + far, flo], fill=c("6e2f1e"))
+        l.rectangle([cx - far * .6, h * .42 + far * 1.4, cx + far * .6, flo], fill=c("a34a26"))
+        for i in range(9):                                          # slabs, lighter towards the glow
+            y0, y1 = flo + (h - flo) * (i / 9) ** 1.5, flo + (h - flo) * ((i + 1) / 9) ** 1.5
+            half = lambda y: far + (w / 2 - m - far) * (y - flo) / (h - flo)
+            t = i / 8
+            col = np.array(hexc("8a4a30")) * (1 - t) + np.array(hexc("3a2428")) * t
+            l.polygon([(cx - half(y0), y0), (cx + half(y0), y0), (cx + half(y1), y1), (cx - half(y1), y1)], fill=tuple(int(v) for v in col) + (255,))
+            l.line([(cx - half(y1), y1), (cx + half(y1), y1)], fill=c("24141a"))
+        for side in (-1, 1):
+            l.line([(cx + side * far * .5, flo), (cx + side * (w / 2 - m) * .5, h)], fill=c("24141a"))
+        lw = int(w * .13)
+        for side in (-1, 1):
+            x0 = m if side < 0 else w - m
+            x1 = x0 - side * lw
+            l.polygon([(x0, 0), (x1, 34), (x1, h - 16), (x0, h)], fill=c(IRON[2 if side < 0 else 1]))
+            l.line([(x1, 34), (x1, h - 16)], fill=c("c9481f" if side < 0 else "8f2a20"), width=2)
+            for t in (.26, .64, .87):
+                l.line([(x0, h * t), (x1, h * t + (6 if t < .5 else -4))], fill=c(IRON[4 if side < 0 else 3]), width=3)
+    im.paste(leaf, (0, 0), mask)
+    d = ImageDraw.Draw(im)
+    d.arc([m, m, w - 1 - m, w - m - 1], 180, 360, fill=c("0d090e"), width=3)
+    d.line([(m, w // 2), (m, h)], fill=c("0d090e"), width=3)
+    d.line([(w - m - 1, w // 2), (w - m - 1, h)], fill=c("0d090e"), width=2)
+    return outline(im, "0d090e")
+
+
+def bowl(lit, frame=0):
+    """A bronze fire bowl on a stone foot, as high as your chest"""
+    im, d = new(40, 58)
+    d.polygon([(12, 57), (15, 44), (25, 44), (28, 57)], fill=c(STONE[2]))
+    d.polygon([(12, 57), (15, 44), (18, 44), (17, 57)], fill=c(STONE[4]))
+    d.rectangle([9, 54, 31, 57], fill=c(STONE[3]))
+    d.line([(9, 54), (31, 54)], fill=c(STONE[5]))
+    d.pieslice([4, 14, 36, 46], 0, 180, fill=c("5a3b22"))
+    d.pieslice([4, 14, 28, 46], 60, 180, fill=c("8a5c2c"))
+    d.arc([5, 15, 35, 45], 100, 170, fill=c("d99f4c"), width=2)
+    d.ellipse([3, 25, 37, 34], fill=c("8a5c2c"))
+    d.arc([3, 25, 37, 34], 180, 360, fill=c("b87f36"))
+    d.ellipse([6, 27, 34, 33], fill=c("1a1216"))
+    for x, y in ((11, 30), (17, 31), (24, 30), (28, 30), (20, 29)):
+        d.ellipse([x - 3, y - 2, x + 2, y + 1], fill=c("ff9a35" if lit else "4a3f3f"))
+    if lit:
+        s = (0, 2, -1, 1)[frame]
+        t = (0, -2, 2, -1)[frame]
+        d.polygon([(7, 30), (8, 19 + t), (12, 22), (16 + s, 6 + t), (20, 13), (25 - s, 3 - t), (27, 17), (32, 14 + s), (33, 30), (20, 33)], fill=c("d9481f"))
+        d.polygon([(11, 30), (12, 23 - t), (17 + s, 13 + t), (20, 20), (25 - s, 11 - t), (27, 21), (29, 30), (20, 32)], fill=c("ff9a35"))
+        d.polygon([(15, 30), (18 + s, 20), (21, 25), (24 - s, 19), (26, 30), (20, 32)], fill=c("ffe08a"))
+    return outline(im, DARK)
+
+
+def rack(full=1, f=STONE):
+    """A rack for spears, almost empty"""
+    im, d = new(92, 74)
+    for x in (4, 84):
+        d.rectangle([x, 16, x + 4, 72], fill=c("4a342a"))
+        d.line([(x, 16), (x, 72)], fill=c("7d5a42"))
+    for y in (24, 58):
+        d.rectangle([2, y, 90, y + 5], fill=c("5a4032"))
+        d.line([(2, y), (90, y)], fill=c("8f6a4c"))
+        for x in range(12, 84, 12):
+            d.rectangle([x, y, x + 3, y + 2], fill=c("1d141a"))
+    for i in range(full):
+        x = 13 + [0, 5, 3][i] * 12
+        d.line([(x, 70), (x + 1, 10)], fill=c("8a6a48"), width=2)
+        d.polygon([(x - 2, 12), (x + 1, 0), (x + 4, 12), (x + 1, 15)], fill=c("8d929c"))
+        d.line([(x + 1, 1), (x - 1, 11)], fill=c("cfd4da"))
+    return outline(im, DARK)
+
+
+def map_table(f=STONE):
+    """The land, cut into a block of stone. Where the towns were it is burnt."""
+    im, d = new(124, 66)
+    d.rectangle([4, 34, 119, 64], fill=c(f[2]))
+    d.rectangle([4, 34, 119, 36], fill=c(f[0]))
+    for x in (34, 64, 92):
+        d.line([(x, 38), (x, 64)], fill=c(f[1]))
+    d.rectangle([4, 60, 119, 64], fill=c(f[1]))
+    d.polygon([(12, 0), (111, 0), (122, 34), (1, 34)], fill=c(f[4]))
+    d.line([(12, 0), (111, 0)], fill=c(f[5]))
+    d.line([(1, 34), (122, 34)], fill=c(f[5]), width=2)
+    d.polygon([(17, 4), (106, 4), (114, 30), (9, 30)], fill=c(f[3]))
+    d.polygon([(17, 4), (40, 4), (34, 14), (22, 19), (24, 30), (9, 30)], fill=c(f[2]))                # the sea
+    d.line([(40, 4), (34, 14), (22, 19), (24, 30)], fill=c(f[5]))
+    d.line([(58, 4), (54, 12), (66, 18), (60, 30)], fill=c(f[2]), width=2)                             # a river
+    for x, y in ((78, 9), (84, 12), (90, 8), (74, 14)):
+        d.line([(x - 4, y + 4), (x, y), (x + 4, y + 4)], fill=c(f[5]))
+    for x, y in ((44, 10), (49, 20), (38, 24), (70, 23), (83, 21), (95, 18), (99, 26), (62, 9), (31, 23)):
+        d.ellipse([x - 3, y - 2, x + 3, y + 2], fill=c("0f0b0d"))
+        d.point((x, y), fill=c("c9481f"))
+    return outline(im, DARK)
+
+
+def shields():
+    """Swords bent double, and a shield with four holes in it"""
+    im, d = new(78, 44)
+    for x0, y0, x1, y1, x2, y2 in ((6, 38, 20, 14, 34, 26), (40, 40, 58, 18, 74, 34), (24, 40, 44, 30, 50, 12)):
+        d.line([(x0, y0), (x1, y1), (x2, y2)], fill=c("6f7682"), width=3)
+        d.line([(x0, y0 - 1), (x1, y1 - 1), (x2, y2 - 1)], fill=c("b4bbc6"))
+        d.line([(x0 - 2, y0 - 5), (x0 + 5, y0)], fill=c("8a5c2c"), width=2)
+    d.ellipse([20, 12, 54, 42], fill=c("3b3f4c"))
+    d.ellipse([22, 13, 51, 39], fill=c("6e3a34"))
+    d.arc([21, 12, 53, 41], 170, 300, fill=c("aab0bb"), width=2)
+    d.ellipse([33, 22, 41, 30], fill=c("8d929c"))
+    for i in range(4):
+        d.ellipse([25 + i * 7, 17 + i * 3, 29 + i * 7, 25 + i * 3], fill=c("0f0b0d"))
+    return outline(im, DARK)
+
+
+def banner(seed, h=104, f=STONE, cloth=("3a1418", "5c1f22", "7c2c2a")):
+    """The red horned head on torn cloth"""
+    rng = np.random.default_rng(seed)
+    im, d = new(46, h)
+    d.rectangle([1, 2, 44, 5], fill=c(IRON[3]))
+    for x in range(4, 42):
+        t = h - 26 + int(8 * np.sin(x * .5 + seed)) + int(rng.integers(-3, 4)) - (abs(x - 23) < 5) * int(rng.integers(8, 26))
+        fold = np.sin(x * .45 + seed) + .3
+        d.line([(x, 5), (x, t)], fill=c(cloth[0 if fold < -.3 else 1 if fold < .7 else 2]))
+    g = c("b08a50")
+    d.ellipse([16, 36, 30, 52], fill=g)
+    d.line([(17, 40), (10, 34), (11, 25)], fill=g, width=3)
+    d.line([(29, 40), (36, 34), (35, 25)], fill=g, width=3)
+    d.rectangle([19, 42, 20, 44], fill=c(cloth[0]))
+    d.rectangle([26, 42, 27, 44], fill=c(cloth[0]))
+    d.rectangle([21, 50, 25, 56], fill=g)
+    d.line([(4, 12), (41, 12)], fill=c("8a6a40"))
+    a = np.array(im)
+    for _ in range(5):
+        x, y, r = rng.integers(6, 40), rng.integers(16, h - 34), rng.integers(1, 4)
+        yy, xx = np.mgrid[0:h, 0:46]
+        a[np.hypot(xx - x, (yy - y) / 1.8) < r, 3] = 0
+    return outline(Image.fromarray(a), DARK)
+
+
+def seats(n, f, swept=-1, seed=1, gone=()):
+    """A row of stone seats from behind: made for people twice our size"""
+    rng = np.random.default_rng(seed)
+    w = 46
+    v = [np.array(hexc(k)).astype(int) for k in f]                  # a little lighter than the walls: they stand in the dark
+    f = ["%02x%02x%02x" % tuple((v[k] * 2 + v[min(5, k + 1)] * 3) // 5) for k in range(6)]
+    im, d = new(n * w + 8, 56)
+    for i in range(n):
+        x = 4 + i * w
+        if i in gone:                                               # broken off
+            d.polygon([(x + 2, 55), (x + 2, 40), (x + 12, 36), (x + 22, 44), (x + 34, 41), (x + 43, 46), (x + 43, 55)], fill=c(f[2]))
+            d.line([(x + 2, 40), (x + 12, 36), (x + 22, 44), (x + 34, 41), (x + 43, 46)], fill=c(f[4]))
+            continue
+        hi = 2 if i == swept else 0
+        g = lambda k: c(f[min(5, k + hi)])
+        d.rectangle([x - 2, 33, x + 47, 50], fill=g(1))             # the arms, on both sides
+        d.rectangle([x - 2, 31, x + 47, 34], fill=g(4))
+        for side in (3, 38):                                        # and two horns on the back
+            d.polygon([(x + side - 1, 10), (x + side + (0 if side < 9 else 4), 0), (x + side + 5, 10)], fill=g(4))
+        d.pieslice([x + 2, 1, x + 43, 30], 180, 360, fill=g(3))
+        d.rectangle([x + 2, 15, x + 43, 55], fill=g(3))
+        d.arc([x + 2, 1, x + 43, 30], 180, 330, fill=g(5), width=2)
+        d.line([(x + 2, 15), (x + 2, 54)], fill=g(4), width=2)
+        d.rectangle([x + 38, 17, x + 43, 55], fill=g(2))
+        d.pieslice([x + 9, 9, x + 36, 32], 180, 360, fill=g(2))      # a panel with a small bell
+        d.rectangle([x + 9, 20, x + 36, 44], fill=g(2))
+        d.line([(x + 9, 44), (x + 36, 44)], fill=g(4))
+        d.polygon([(x + 20, 20), (x + 25, 20), (x + 28, 31), (x + 17, 31)], fill=g(1) if i != swept else c("d99f4c"))
+        d.rectangle([x, 50, x + 45, 55], fill=g(1))
+        if i != swept:                                              # thick with dust
+            for k in range(x + 5, x + 40, 2):
+                if rng.random() < .55:
+                    y = 15 - np.sqrt(max(0, 1 - ((k - x - 22.5) / 20.5) ** 2)) * 14
+                    d.line([(k, y), (k, y + rng.integers(0, 3))], fill=c("8b9189"))
+        if rng.random() < .3 and i != swept:
+            y = int(rng.integers(14, 34))
+            d.line([(x + 30, y), (x + 34, y + 7), (x + 31, y + 14)], fill=c(f[0]))
+    return outline(im, DARK)
+
+
+def grave(seed, f):
+    """A heap of stones with a helmet on it"""
+    im = rubble(seed, 9, 46, f)
+    out, d = new(46, 40)
+    out.alpha_composite(im, (0, 15))
+    d = ImageDraw.Draw(out)
+    d.pieslice([14, 4, 32, 26], 180, 360, fill=c("6f7682"))
+    d.rectangle([14, 15, 32, 20], fill=c("5a606c"))
+    d.arc([14, 4, 32, 26], 185, 280, fill=c("c2c8d0"), width=2)
+    d.rectangle([22, 13, 24, 22], fill=c("8d929c"))
+    d.rectangle([16, 17, 20, 18], fill=c("14100f"))
+    d.rectangle([26, 17, 30, 18], fill=c("14100f"))
+    if seed % 3 == 0:
+        d.line([(29, 6), (26, 11), (29, 14)], fill=c("2a2226"))
+    if seed % 3 == 1:
+        d.polygon([(21, 4), (25, 4), (30, 0), (18, 0)], fill=c("7c2c2a"))
+    return outline(out, DARK)
+
+
+def throne(f, w=190, h=196):
+    """Made for somebody even bigger than he is. Half of the back has come down."""
+    im, d = new(w, h)
+    d.polygon([(30, h), (30, 40), (44, 26), (44, 8), (56, 0), (68, 16), (84, 10), (98, 22), (112, 48), (128, 62), (138, 88), (150, 96), (160, 104), (160, h)], fill=c(f[2]))
+    d.polygon([(40, h), (40, 46), (58, 30), (84, 26), (104, 52), (122, 70), (132, 96), (150, 110), (150, h)], fill=c(f[1]))
+    d.line([(30, h), (30, 40), (44, 26), (44, 8), (56, 0), (68, 16), (84, 10), (98, 22), (112, 48), (128, 62), (138, 88), (150, 96), (160, 104)], fill=c(f[5]), width=2)
+    for y in range(24, h, 22):
+        d.line([(31, y), (39, y)], fill=c(f[0]))
+        d.line([(151, y + 90), (159, y + 90)], fill=c(f[0]))
+    # rings of a sun with a bell in it, broken by the same blow
+    for r, k in ((38, 3), (33, 0), (24, 3), (20, 0)):
+        d.ellipse([90 - r, 92 - r, 90 + r, 92 + r], fill=c(f[k]))
+    d.polygon([(85, 80), (95, 80), (100, 98), (105, 104), (75, 104), (80, 98)], fill=c("8a5c2c"))
+    d.line([(86, 82), (80, 100)], fill=c("d99f4c"), width=2)
+    d.line([(118, 70), (104, 88), (108, 100), (96, 120), (100, 140)], fill=c(f[0]), width=3)
+    for x0, x1 in ((4, 40), (150, 186)):                            # the arms
+        d.rectangle([x0, 118, x1, h], fill=c(f[2]))
+        d.rectangle([x0, 118, x1, 128], fill=c(f[4]))
+        d.line([(x0, 118), (x1, 118)], fill=c(f[5]), width=2)
+        d.rectangle([x0 + 6, 138, x1 - 6, h - 12], fill=c(f[1]))
+        d.line([(x0 + 6, h - 12), (x1 - 6, h - 12)], fill=c(f[4]))
+    d.rectangle([40, 150, 150, h], fill=c(f[3]))                    # the seat
+    d.rectangle([40, 150, 150, 158], fill=c(f[4]))
+    d.line([(40, 150), (150, 150)], fill=c(f[5]), width=2)
+    for x in (68, 95, 122):
+        d.line([(x, 160), (x, h)], fill=c(f[2]))
+    return outline(im, DARK)
+
+
+def great_nest():
+    """Straw, branches, blankets and what is left of the banners, in a ring"""
+    W, H = 196, 92
+    im, d = new(W, H)
+    rng = np.random.default_rng(6)
+    d.ellipse([3, 8, W - 4, H - 3], fill=c("2e1a16"))
+    straw = ["bb9464", "976f4e", "7a5236", "5a3a2a", "d0ae78", "6e1f22"]
+    for ring, n, cols in ((1.0, 240, (1, 2, 3, 5)), (.86, 220, (0, 1, 2, 3)), (.72, 150, (1, 2, 3))):
+        for _ in range(n):
+            t = rng.random() * 2 * np.pi
+            x, y = W / 2 + np.cos(t) * (W / 2 - 14) * ring, H / 2 + 3 + np.sin(t) * (H / 2 - 13) * ring
+            a = t + np.pi / 2 + rng.normal(0, .5)
+            l = rng.integers(5, 13)
+            d.line([(x - np.cos(a) * l, y - np.sin(a) * l * .5), (x + np.cos(a) * l, y + np.sin(a) * l * .5)],
+                   fill=c(straw[cols[int(rng.integers(0, len(cols)))]]), width=1 + int(rng.random() < .3))
+    d.ellipse([36, 24, W - 37, H - 20], fill=c("4a2c22"))
+    d.ellipse([42, 28, W - 43, H - 23], fill=c("6b4632"))
+    for _ in range(150):
+        x, y = rng.normal(W / 2, 27), rng.normal(H / 2 + 1, 7)
+        if ((x - W / 2) / 54) ** 2 + ((y - H / 2 - 1) / 18) ** 2 < 1:
+            d.line([(x, y), (x + rng.integers(3, 9), y + rng.integers(-2, 3))], fill=c(straw[int(rng.integers(0, 4))]))
+    # what is left of the banners, for a blanket
+    for seed, turn, x, y, cloth in ((3, 58, 10, 42, ("3a1418", "5c1f22", "7c2c2a")), (5, -72, 112, 8, ("1c2c40", "2a435c", "3d6078"))):
+        b = banner(seed, 84, STONE, cloth).crop((0, 8, 46, 84)).rotate(turn, Image.NEAREST, expand=True)
+        b = b.crop(b.getbbox())
+        b = b.resize((b.width, int(b.height * .62)), 0)
+        im.alpha_composite(b, (x, y))
+    d = ImageDraw.Draw(im)
+    for _ in range(70):                                             # and straw over it
+        t = rng.random() * 2 * np.pi
+        x, y = W / 2 + np.cos(t) * (W / 2 - 16), H / 2 + 3 + np.sin(t) * (H / 2 - 14)
+        d.line([(x, y), (x + rng.integers(-9, 10), y + rng.integers(-3, 4))], fill=c(straw[int(rng.integers(0, 5))]))
+    a = np.array(im)
+    a[..., 3] = np.where(a[..., 3] > 0, 255, 0)
+    return outline(Image.fromarray(a), DARK)
+
+
+def great_tally(w=280, h=104):
+    """Fifty-seven marks, taller than you, each with a name next to it. After the last one there is a circle, empty."""
+    im, d = new(w, h)
+    rng = np.random.default_rng(57)
+    col = ["e6dccb", "cbbda8", "b3a28e"]
+    n = 0
+    for row, much in enumerate((19, 19, 19)):
+        for i in range(much):
+            x, y = 6 + i * 14, 5 + row * 33
+            t = int(rng.integers(-1, 2))
+            d.line([(x + t, y), (x, y + 20)], fill=c(col[int(rng.integers(0, 2))]), width=3)
+            d.line([(x + t + 3, y + 1), (x + 3, y + 19)], fill=c("2a1a1c"))
+            for k in range(int(rng.integers(3, 6))):                # the name, too small to read from here
+                q = y + 1 + k * 4
+                d.line([(x + 6, q), (x + 6 + int(rng.integers(2, 5)), q + int(rng.integers(-1, 2)))], fill=c(col[2]))
+            n += 1
+    assert n == 57
+    d.ellipse([w - 13, 73, w - 3, 95], outline=c("a63a2c"), width=2)
+    return im
+
+
+def hearth_bell(w=52):
+    """The bell of Emberwick: carried here, and set down on a clean cloth"""
+    b = great_bell(w, False)
+    im, d = new(w + 34, b.height + 12)
+    H = im.height
+    edge = [(2, H - 13), (9, H - 6), (16, H - 5), (24, H - 1), (40, H - 3), (56, H - 1), (w + 16, H - 4), (w + 24, H - 3), (w + 32, H - 10)]
+    d.polygon(edge + [(w + 25, H - 19), (w, H - 22), (30, H - 21), (12, H - 20)], fill=c("b8a890"))
+    d.line(edge, fill=c("7a6a5c"), width=2)
+    for x in (12, 30, w + 8, w + 22):
+        d.line([(x, H - 14), (x + 3, H - 6)], fill=c("978873"))
+    d.ellipse([18, H - 16, w + 18, H - 5], fill=c("5a4a44"))
+    im.alpha_composite(b, (17, 4))
+    return outline(im, DARK)
+
+
+def clean_cloth():
+    im, d = new(44, 20)
+    d.polygon([(2, 8), (9, 3), (20, 1), (35, 3), (41, 10), (35, 14), (31, 18), (20, 16), (8, 17)], fill=c("cdbfa6"))
+    d.line([(2, 8), (8, 17), (20, 16), (31, 18), (35, 14), (41, 10)], fill=c("8a7a68"), width=2)
+    d.line([(12, 3), (10, 15)], fill=c("b3a58e"))
+    d.line([(33, 4), (30, 15)], fill=c("b3a58e"))
+    return outline(im, DARK)
+
+
+def flat_door(flip=False):
+    """A bronze door on its back on the floor, bent outwards"""
+    im, d = new(150, 78)
+    p = [(16, 12), (118, 2), (146, 48), (34, 70)]
+    d.polygon([(x, y + 6) for x, y in p], fill=c("2e1f18"))
+    d.polygon(p, fill=c("7a5830"))
+    L = lambda u, v: tuple((1 - v) * ((1 - u) * np.array(p[0]) + u * np.array(p[1])) + v * ((1 - u) * np.array(p[3]) + u * np.array(p[2])))
+    for u0, u1 in ((.07, .33), (.38, .64), (.69, .94)):
+        for v0, v1 in ((.1, .46), (.55, .9)):
+            d.polygon([L(u0, v0), L(u1, v0), L(u1, v1), L(u0, v1)], fill=c("59401f"), outline=c("a87a3c"))
+    d.line([p[0], p[1]], fill=c("d2a052"), width=2)
+    d.line([p[0], p[3]], fill=c("b88a44"), width=2)
+    d.line([p[3], p[2]], fill=c("4a3318"), width=2)
+    q = L(.52, .5)                                                  # the dent, from the inside
+    burst = [(-34, -4), (-20, -9), (-14, -20), (-2, -11), (14, -17), (18, -7), (36, -5), (22, 3), (28, 14), (8, 11), (-4, 20), (-12, 10), (-28, 12), (-22, 2)]
+    d.polygon([(q[0] + x, q[1] + y) for x, y in burst], fill=c("17100e"))
+    for (x, y), (x1, y1) in zip(burst, burst[1:] + burst[:1]):      # the bronze is torn, and stands up
+        if y + y1 > -8:
+            d.line([(q[0] + x, q[1] + y), (q[0] + x1, q[1] + y1)], fill=c("e0b060"), width=2)
+        else:
+            d.line([(q[0] + x, q[1] + y), (q[0] + x1, q[1] + y1)], fill=c("4a3318"), width=2)
+    for i in range(4):                                              # green with age
+        x, y = L(.12 + i * .23, .3 + (i % 2) * .4)
+        d.line([(x, y), (x + 5, y + 2)], fill=c("5a7a66"), width=2)
+    im = outline(im, DARK)
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im
+
+
+def claws(w=150, h=96, f=STONE):
+    """Four at a time, twice"""
+    im, d = new(w, h)
+    for x0, y0, dx, dy, k in ((14, 8, -7, 62, 1.0), (84, 0, 14, 78, 1.0)):
+        for i in range(4):
+            x, y = x0 + i * 14, y0 + (6, 0, 2, 9)[i]
+            d.polygon([(x, y), (x + 5, y + 4), (x + 5 + dx, y + dy * .8), (x + dx + 1, y + dy), (x + dx - 1, y + dy * .7)], fill=c("0f0a0e"))
+            d.line([(x + 6, y + 5), (x + 6 + dx, y + dy * .8)], fill=c(f[5]))
+    return im
+
+
+def wall_shield(seed, f):
+    im, d = new(26, 28)
+    d.ellipse([1, 2, 24, 26], fill=c(f[0]))
+    d.ellipse([2, 1, 23, 23], fill=c("4b505f"))
+    d.ellipse([4, 3, 21, 21], fill=c(("4f2226", "2f4452")[seed % 2]))
+    d.arc([2, 1, 23, 23], 180, 300, fill=c("9aa2b0"), width=2)
+    d.ellipse([9, 8, 16, 15], fill=c("7d8592"))
+    d.point((11, 10), fill=c("d5dae0"))
+    if seed % 3 == 0:
+        d.line([(6, 5), (18, 20)], fill=c(f[0]), width=2)
+    return outline(im, DARK)
+
+
+def singers(f, n=5):
+    """Cut into the wall: a row of big horned people with their mouths open, and a bell above them"""
+    im, d = new(n * 30 + 6, 96)
+    W = im.width
+    d.rectangle([0, 0, W - 1, 95], fill=c(f[4]))
+    d.rectangle([3, 3, W - 4, 92], fill=c(f[0]))
+    d.rectangle([3, 86, W - 4, 92], fill=c(f[2]))
+    for i in range(n):
+        x, y = 18 + i * 30, 40 + abs(i - n // 2) * 4
+        for k, dx in ((3, 1), (4, 0)):                              # light from the left
+            col = c(f[k])
+            d.polygon([(x - 13 + dx, 86), (x - 11 + dx, y + 17), (x - 5 + dx, y + 11), (x + 5 + dx, y + 11), (x + 11 + dx, y + 17), (x + 13 + dx, 86)], fill=col)
+            d.ellipse([x - 7 + dx, y - 6, x + 7 + dx, y + 12], fill=col)
+            d.line([(x - 6 + dx, y), (x - 11 + dx, y - 5), (x - 10 + dx, y - 13)], fill=col, width=3)
+            d.line([(x + 6 + dx, y), (x + 11 + dx, y - 5), (x + 10 + dx, y - 13)], fill=col, width=3)
+        d.ellipse([x - 2, y + 3, x + 3, y + 9], fill=c(f[0]))        # singing
+        d.line([(x - 4, y), (x - 2, y)], fill=c(f[0]))
+        d.line([(x + 3, y), (x + 5, y)], fill=c(f[0]))
+        for q in (-6, 0, 6):
+            d.line([(x + q, y + 26), (x + q, 85)], fill=c(f[2]))
+        d.line([(x - 12, y + 20), (x - 12, 85)], fill=c(f[5]))
+        if i == 3:                                                  # somebody has knocked a face off
+            d.polygon([(x - 8, y - 4), (x + 4, y - 8), (x + 9, y + 6), (x - 2, y + 13)], fill=c(f[1]))
+    return im
+
+
+def plinth(f, w=104):
+    im, d = new(w, 26)
+    d.rectangle([4, 2, w - 5, 14], fill=c(f[4]))
+    d.rectangle([4, 14, w - 5, 24], fill=c(f[2]))
+    d.line([(4, 14), (w - 5, 14)], fill=c(f[5]))
+    d.line([(4, 2), (w - 5, 2)], fill=c(f[3]))
+    return outline(im, DARK)
+
+
+def halls():
+    """Everything that stands in the halls"""
+    from paint import HALL, ARMY, CHOIR, LAIR
+    h = lambda p: ["%02x%02x%02x" % tuple(v) for v in p["face"]]
+    out = dict(door_great_shut=great_door(), door_great_open=great_door(True), door_side_shut=great_door(False, 116, 172, False), door_side_open=great_door(True, 116, 172),
+               bowl_cold=bowl(False), bowl_lit=bowl(True), hall_rack0=rack(0), hall_rack1=rack(1), hall_rack3=rack(3), hall_map=map_table(h(ARMY)), hall_shields=shields(),
+               hall_fallen_bell=great_bell(84, True, True), hall_fallen_bell2=great_bell(50, True, True), den_nest=great_nest(), den_tally=great_tally(),
+               den_bell=hearth_bell(), clean_cloth=clean_cloth(), hall_plinth=plinth(h(CHOIR)))
+    strip = Image.new("RGBA", (160, 58))
+    for i in range(4):
+        strip.paste(bowl(True, i), (i * 40, 0))
+    out["bowl_fire"] = strip                                        # the same bowl, four pictures next to each other
+    for k, p in (("gate", HALL), ("muster", ARMY), ("bells", CHOIR), ("den", LAIR)):
+        f = h(p)
+        out["col_%s" % k] = column({"gate": 230, "muster": 176, "bells": 200, "den": 210}[k], {"gate": 44}.get(k, 36), seed=3, f=f)
+        out["col_%s_broken" % k] = column(112, {"gate": 44}.get(k, 36), True, 4, f)
+        out["col_%s_stump" % k] = column(64, {"gate": 44}.get(k, 36), True, 12, f)
+        for i in range(2):
+            out["rubble_%s%d" % (k, i)] = rubble(2 + i * 3, 7, 52, f)
+    for i in range(9):
+        out["grave%d" % i] = grave(i + 1, h(CHOIR))
+    f = h(CHOIR)
+    for i, (n, swept, gone) in enumerate(((6, -1, (1,)), (7, -1, ()), (6, 5, ()), (7, -1, (4,)), (6, -1, (0, 3)), (7, -1, (6,)))):
+        out["seats%d" % i] = seats(n, f, swept, i + 1, gone)
+    return out

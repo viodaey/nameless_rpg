@@ -1,7 +1,7 @@
 extends "res://tests/tests.gd"
 ## Saves pictures of the maps, menus and battles, to look at after a change.
 ## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
-## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above areas title blows depth lesson notes)
+## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above areas title blows depth lesson notes halls)
 
 var dir := ""
 
@@ -428,7 +428,8 @@ func shoot_quests() -> void:
 	await sec(1.5)
 	await snap("quests_02demon")
 	await talk_out()
-	map = await go(MAPS["den"])
+	player.flags["murr_awake"] = true
+	map = await go(MAPS["den"], Vector2(560, 330))
 	map.player_body.position = Vector2(400, 260)
 	await sec(0.4)
 	await snap("quests_03den")
@@ -810,3 +811,71 @@ func shoot_notes() -> void:
 	sceneManager.start_battle({"enemies": ["elder_ent"], "lvl": 10})
 	await sec(3)
 	await snap("notes_ent3")
+
+## The hollow mountain, from the crack to the end
+func shoot_halls() -> void:
+	new_game(8)
+	party_of(["PixieWater", "wolfearth_evo1"], 8)
+	dialog.auto = false
+	player.scene_progression["overworld"] = 4
+	player.flags["ride"] = true
+	player.flags["q_murr"] = 1
+	var map := await go(MAPS["gate"])
+	await sec(4)
+	await talk_out()
+	await snap("halls_1gate")
+	map.player_body.position = Vector2(480, 380)
+	await sec(0.5)
+	map.light_bowl(1)
+	map.light_bowl(2)
+	await sec(3.2)
+	await snap("halls_2door")
+	await sec(5)
+	await talk_out()
+	map = await go(MAPS["muster"])
+	map.player_body.disabled_spawn = true
+	await sec(3)
+	map.player_body.position = Vector2(700, 600)
+	await sec(0.5)
+	await snap("halls_3dark")
+	map.take_coal()
+	await sec(0.6)
+	await talk_out()
+	map.player_body.position = Vector2(560, 480)
+	await sec(0.3)
+	await snap("halls_4coal")
+	player.flags["bowls_bells"] = 7
+	map = await go(MAPS["bells"], Vector2(640, 380))
+	await sec(3)
+	await snap("halls_5bells")
+	map.light_bowl(3)
+	await sec(4.6)
+	await snap("halls_6warden")
+	map = null
+	for i in 300:
+		if sceneManager.in_battle() and not sceneManager.busy:
+			break
+		await press("interact")
+	await sec(5)
+	await snap("halls_7fight")
+	await leave()
+	new_game(8)
+	party_of(["PixieWater", "wolfearth_evo1"], 8)
+	dialog.auto = false
+	player.flags["q_murr"] = 2
+	player.flags["warden_down"] = true
+	map = await go(MAPS["den"])
+	await sec(3)
+	await snap("halls_8den")
+	await talk_out()
+	map.player_body.position = Vector2(560, 442)
+	await sec(3)
+	await snap("halls_9eyes")
+	await sec(4)
+	await snap("halls_10murr")
+	for i in 200:
+		if sceneManager.in_battle() and not sceneManager.busy:
+			break
+		await press("interact")
+	await sec(7)
+	await snap("halls_11fight")

@@ -12,7 +12,7 @@ const RIDE := [
 	[134, "People used to cross here. That was a long time ago."],
 	[330, "These paintings are about the great war. They're very old."],
 	[480, "The last night of the war. Two people on a mountain. ...Let's move on."],
-	[650, "The demon. He burned fifty-seven towns."],
+	[650, "The demon. ...Look at the water."],
 	[820, "Every mountain in the world caught fire that night."],
 	[985, "One of the towns. Look where the fire comes from."],
 	[1150, "Let's not stop here."],
@@ -62,7 +62,7 @@ func _setup() -> void:
 		add_interactable($Blank.position + Vector2(0, 22), "Look", _blank, 44)
 		if quests.stage("song") == 4:
 			mark(actor("hooded_figure", $Blank.position + Vector2(26, 16)).position)
-	if sceneManager.last_scene == DEN and arrive_at == Vector2.INF:
+	if sceneManager.last_scene in [DEN, GATE] and arrive_at == Vector2.INF:
 		player_body.position = $DenDoor.position + Vector2(4, 24)
 	elif sceneManager.last_scene == SHORE and arrive_at == Vector2.INF:
 		player_body.position = $Boat.position + Vector2(-54, -4)
@@ -194,12 +194,12 @@ func _look_at(i: int) -> void:
 
 func _demon() -> void:
 	if player.flags.get("murr_dead", false):
-		await narrate(["The demon. \"Nobody ever asked him.\" You didn't either."])
+		await narrate(["The demon. The soot has come off. \"Nobody ever asked him.\"", "You didn't either."])
 		return
 	if quests.done("murr"):
-		await narrate(["Murr. He looks younger here."])
+		await narrate(["Murr. He looks younger here.", "The soot has come off. \"Nobody ever asked him.\""])
 		return
-	await narrate(["A big red demon with horns. He looks sad. Underneath it says: \"Nobody ever asked him.\""])
+	await narrate(["A red demon with horns. Behind him everything burns.", "There was writing underneath. Somebody has rubbed soot over it."])
 	if quests.stage("murr") == 0:
 		await narrate(["There is a tuft of dark red hair on the floor. It isn't old."])
 		quests.advance("murr", 1)
@@ -222,7 +222,19 @@ func _to_den() -> void:
 	if quests.stage("murr") == 0:
 		await dialog.say("", "A crack in the rock. Warm air comes out of it, and it smells of smoke. You'd rather not go in there without a reason.")
 		return
-	sceneManager.goto_scene(DEN)
+	if not player.flags.get("bell_heard", false):
+		player.flags["bell_heard"] = true
+		await narrate(["This was a gate, twice as high as the ferry is long. Somebody has filled it with stones, from the inside."])
+		if quests.active("murr"):
+			Sfx.play("bell", -14)
+			await narrate(["Far away in the rock, a bell rings. Once."])
+	# you only have to walk all the way once
+	if quests.done("murr") or player.flags.get("halls_open", false):
+		var i := await dialog.choose("", "Where do you want to go?", ["Straight to the end", "The halls", "Stay here"])
+		if i < 2:
+			sceneManager.goto_scene([DEN, GATE][i])
+		return
+	sceneManager.goto_scene(GATE)
 
 func _posts() -> void:
 	await narrate(["Old posts in the water. There must have been a landing here.", "A board says: \"FERRY. No weapons tonight.\"", "Underneath, in chalk: \"One man, one bow. Paid triple.\""])
@@ -512,4 +524,10 @@ func _fisher() -> void:
 			await gift([[5, 2], [0, 3]])
 		_:
 			await narrate(["I'll hang the slate by the posts. Somebody should read it."], WIM)
+	if quests.active("murr") and not player.flags.get("wim_bell", false):
+		player.flags["wim_bell"] = true
+		await narrate(["Every evening a bell rings inside that rock. There's no church in there. I looked."], WIM)
+	elif player.flags.get("murr_dead", false) and not player.flags.get("wim_quiet", false):
+		player.flags["wim_quiet"] = true
+		await narrate(["No bell last night. I couldn't sleep."], WIM)
 	release()

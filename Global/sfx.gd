@@ -16,6 +16,7 @@ const PLACES := {
 	"Forest": ["amb_forest", "grass"], "Forest2": ["amb_forest", "grass"],
 	"cave_001": ["amb_cave", "stone"], "cave_00b": ["amb_cave", "stone"],
 	"river": ["amb_cave", "stone"], "den": ["amb_cave", "stone"], "below": ["amb_cave", "stone"],
+	"gate": ["amb_wind", "stone"], "muster": ["amb_cave", "stone"], "bells": ["amb_cave", "stone"],
 	"Deadland": ["amb_wind", "grass"], "saltmere": ["amb_wind", "grass"], "crater": ["amb_wind", "stone"],
 	"H1": ["amb_fire", "stone"],
 }
@@ -47,7 +48,8 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	get_viewport().gui_focus_changed.connect(_on_focus)
 
-func play(sound: String, db := 0.0) -> void:
+## A low pitch makes everything bigger
+func play(sound: String, db := 0.0, pitch := 1.0) -> void:
 	if not sound in NAMES:
 		push_error("There is no sound called " + sound)
 		return
@@ -60,7 +62,7 @@ func play(sound: String, db := 0.0) -> void:
 	_next = (_next + 1) % VOICES
 	v.stream = load(FOLDER + sound + ".wav")
 	v.volume_db = db
-	v.pitch_scale = randf_range(0.92, 1.08) if sound in VARIED else 1.0
+	v.pitch_scale = pitch * (randf_range(0.92, 1.08) if sound in VARIED else 1.0)
 	v.play()
 
 func length(sound: String) -> float:

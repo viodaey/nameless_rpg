@@ -9,6 +9,9 @@ const DEN := "res://Scenes/Story/den.tscn"
 const CRATER := "res://Scenes/Story/crater.tscn"
 const BELOW := "res://Scenes/Story/below.tscn"
 const SALTMERE := "res://Scenes/Story/saltmere.tscn"
+const GATE := "res://Scenes/Story/gate.tscn"
+const MUSTER := "res://Scenes/Story/muster.tscn"
+const BELLS := "res://Scenes/Story/bells.tscn"
 const OVERWORLD := "res://Scenes/Overworld/overworld.tscn"
 const FIGURE := "res://enemy_spriteframes/hooded_figure_map.tres"
 
@@ -140,6 +143,25 @@ func look_at_point(p: Vector2) -> void:
 func pan(to: Vector2, time := 1.0) -> void:
 	var t := create_tween().set_trans(Tween.TRANS_SINE)
 	t.tween_property(camera, "position", Vector2.ZERO if to == Vector2.INF else to - player_body.position, time)
+	await t.finished
+
+## The ground shakes, less and less. Not for whoever has turned that off
+func shake(strength := 4.0, time := 0.5) -> void:
+	if not settings.values["Screen shake"]:
+		return
+	var t := create_tween()
+	var steps := maxi(1, int(time / 0.05))
+	for i in steps:
+		var left := strength * (1.0 - float(i) / steps)
+		t.tween_property(camera, "offset", Vector2(randf_range(-left, left), randf_range(-left, left) * 0.7), 0.05)
+	t.tween_property(camera, "offset", Vector2.ZERO, 0.05)
+
+## Less than 1 shows more of the map, more than 1 comes closer. 1 is how it always is
+func zoom(to: float, time := 1.0) -> void:
+	if not has_meta("zoom"):
+		set_meta("zoom", camera.zoom)
+	var t := create_tween().set_trans(Tween.TRANS_SINE)
+	t.tween_property(camera, "zoom", get_meta("zoom") * to, time)
 	await t.finished
 
 func freeze() -> void:

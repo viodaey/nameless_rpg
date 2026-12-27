@@ -17,6 +17,9 @@ const MAPS := {
 	"river": "res://Scenes/Story/river.tscn",
 	"shore": "res://Scenes/Story/shore.tscn",
 	"den": "res://Scenes/Story/den.tscn",
+	"gate": "res://Scenes/Story/gate.tscn",
+	"muster": "res://Scenes/Story/muster.tscn",
+	"bells": "res://Scenes/Story/bells.tscn",
 	"crater": "res://Scenes/Story/crater.tscn",
 	"below": "res://Scenes/Story/below.tscn",
 	"saltmere": "res://Scenes/Story/saltmere.tscn",
@@ -377,7 +380,8 @@ func test_walking() -> void:
 	player.flags["q_storm"] = quests.DONE
 	player.flags["q_toll"] = 1
 	player.flags["q_minutes"] = 1
-	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "den", "below", "saltmere", "Deadland"]:
+	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "gate", "muster", "bells", "den", "below", "saltmere", "Deadland"]:
+		player.flags.merge({"bowls_gate": 7, "bowls_muster": 31, "bowls_bells": 15, "warden_down": true, "halls_open": true}, true)
 		var map := await go(MAPS[name])
 		map.player_body.disabled_spawn = true
 		for n in map.get_children():
@@ -815,9 +819,10 @@ func test_murr() -> void:
 		await map._look_at(2)
 		check(quests.stage("murr") == 1, "the painting of the demon starts the quest")
 		await map._to_den()
-		await until(on_map.bind("den"))
-		map = sceneManager.map()
-		check(quests.stage("murr") == 2 and map.murr != null, "Murr is at home")
+		check(await until(on_map.bind("gate")) and quests.stage("murr") == 2, "behind the crack are the halls")
+		player.flags["murr_awake"] = true
+		map = await go(MAPS["den"])
+		check(map.murr != null, "Murr is at home")
 		await map._bell()
 		await map._shoe()
 		await map._tally()

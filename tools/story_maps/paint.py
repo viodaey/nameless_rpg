@@ -19,6 +19,16 @@ CAVE = dict(floor=ramp("373a50 3b3e55 3f435b 454962"), floor_line="282a3c",
             water=ramp("123450 174262 1c5277"), shore="4d93b0", bank=ramp("231f30 322c42"))
 EMBER = dict(CAVE, floor=ramp("42303a 47343e 4c3841 543f47"), floor_line="2b1f2a",
              face=ramp("271820 3a222b 512f36 6b4042 87574f a87860"), rim="b98a6c", top=ramp("0d090e 100b11"))
+HALL = dict(EMBER, floor=ramp("4a3a42 54434a 5f4d52 6b585a"), floor_line="2d2029",
+            face=ramp("1d141d 2c1f29 3f2d36 543d43 6c5050 87675c"), rim="b98a6c")
+# the same halls, each with its own stone: iron grey for the army, green bronze for the singers, and Murr's own
+ARMY = dict(HALL, floor=ramp("41434f 4b4d5a 565866 616370"), floor_line="262834",
+            face=ramp("14151e 21242f 313642 434957 5c6372 7d8592"), rim="98a0ab", top=ramp("0a0b10 0d0e14"))
+CHOIR = dict(HALL, floor=ramp("3b4a4c 455557 516163 5c6d6d"), floor_line="212d30",
+             face=ramp("10191d 1a272c 283a3e 394e50 516766 728983"), rim="95ab9c", top=ramp("090e10 0c1214"))
+LAIR = dict(HALL, floor=ramp("513a39 5d4441 6a4f49 765a51"), floor_line="301c1f",
+            face=ramp("1b0f14 2e191e 45272a 5d3935 795047 996b58"), rim="c49070", top=ramp("0c070a 10090c"))
+LAVA = ramp("5c1a1c 8f2a20 c9481f f08232 ffc65a")
 SNOW = dict(floor=ramp("c3d0e3 cbd8e9 d2deed dbe6f2"), floor_line="96a5c0",
             face=ramp("2b2f42 3c4158 525872 6b7390 8a93ae b0bbd0"), top=ramp("1a1c2a 1d1f2c"), rim="eef5fb",
             water=ramp("1d3b57 24486a 2b557a"), shore="8fb8d0", bank=ramp("3c4158 525872"))
@@ -165,6 +175,110 @@ class Canvas:
         c = hexc(color).astype(np.float32)
         a = self.img[..., :3].astype(np.float32)
         self.img[..., :3] = np.clip(a + (c - a) * k[..., None], 0, 255).astype(np.uint8)
+
+    def masonry(self, mask, pal, bw=34, bh=17, top=0, dark=0.35):
+        """Big cut blocks in rows, lit from above, darker towards the top where the light doesn't reach."""
+        row = np.floor((self.yy - top) / bh)
+        x = self.xx + (row % 2) * bw / 2
+        col = np.floor(x / bw)
+        fx, fy = x - col * bw, (self.yy - top) - row * bh
+        h = np.sin(col * 127.1 + row * 311.7) * 43758.5453
+        val = h - np.floor(h)
+        bottom = self.yy[mask].max()
+        v = 0.30 + (val - .5) * .16 + (self.yy - top) / (bottom - top) * dark - (self.noise(9) - .5) * .16
+        v = np.where(fy < 1.5, v + .16, v)
+        v = np.where((fx < 1) | (fy >= bh - 1), v - .26, v)
+        chip = (self.noise(6) > .84) & ((fx < 5) | (fy > bh - 5))
+        v = np.where(chip, v - .16, v)
+        self.shade(mask, pal["face"], np.clip(v, .02, .98))
+
+    def slabs(self, mask, pal, sx=48, sy=32, broken=.5):
+        """Laid floor: straight slabs, with cracks in some of them"""
+        row = np.floor(self.yy / sy)
+        x = self.xx + (row % 2) * sx / 2
+        col = np.floor(x / sx)
+        h = np.sin(col * 91.7 + row * 47.3) * 9631.77
+        val = h - np.floor(h)
+        v = .5 + (val - .5) * .5 + (self.noise(30, 2) - .5) * .7
+        self.shade(mask, pal["floor"], np.clip(v, 0, .99))
+        fx, fy = x - col * sx, self.yy - row * sy
+        self.fill(mask & (fy < 1) & (fx > 1), pal["floor"][3])
+        self.fill(mask & ((fx < 1) | (fy >= sy - 1)), pal["floor_line"])
+        _, e, _, _ = self.stones(26, 20)
+        self.fill(mask & (e < .05) & (self.noise(26) > broken + .08), pal["floor_line"])
+
+    def chasm(self, mask, pal, depth=44):
+        """A deep split: the far wall goes down into the dark, with a river of fire at the bottom."""
+        d = np.zeros((self.h, self.w), np.float32)
+        run = np.zeros(self.w, np.float32)
+        for y in range(self.h):
+            run = np.where(mask[y], run + 1, 0)
+            d[y] = run
+        wall = mask & (d <= depth)
+        fire = mask & (d > depth)
+        val, e, rx, ry = self.stones(13, 17)
+        t = d / depth
+        v = .72 - t * .55 + (val - .5) * .2 - rx * .22 - (e < .1) * .2
+        self.shade(wall, pal["face"], np.clip(v, .02, .98))
+        # the wall is lit from below, just above the fire
+        red = np.clip((t - .55) * 1.6, 0, 1) * wall
+        k = (np.ceil(red * 4) / 4 * .62)[..., None]
+        a = self.img[..., :3].astype(float)
+        self.img[..., :3] = (a * (1 - k) + np.array([201, 72, 31]) * k).astype(np.uint8)
+        edge = nd.distance_transform_edt(fire)
+        flow = np.abs(self.noise(22, 2) - .5)
+        v = np.clip(.98 - flow * 5.2, 0, .99) * np.clip(edge / 7 + .35, 0, 1)
+        self.shade(fire, LAVA, v)
+        self.fill(wall & (d <= 1), pal["rim"])
+        self.fill(wall & (d > 1) & (d <= 3), pal["face"][4])
+        # near rim
+        near = ~mask & nd.shift(mask, (2, 0), order=0, cval=0)
+        self.fill(near, pal["rim"])
+
+    def heat(self, split, mask, reach=44, strength=.30):
+        """What a chasm full of fire does to the floor around it"""
+        d = nd.distance_transform_edt(~split)
+        k = np.ceil(np.clip(1 - d / reach, 0, 1) * 4) / 4 * strength * mask
+        a = self.img[..., :3].astype(float)
+        self.img[..., :3] = (a + (np.array([217, 90, 40]) - a) * k[..., None]).astype(np.uint8)
+
+    def dim(self, mask, k):
+        self.img[mask, :3] = (self.img[mask, :3] * k).astype(np.uint8)
+
+    def frieze(self, wall, y, pal):
+        """A band of cut stone high on a wall"""
+        f = pal["face"]
+        for dy, i in ((0, 5), (1, 3), (2, 3), (3, 1), (18, 4), (19, 1)):
+            self.fill(wall & (self.yy == y + dy), f[i])
+        band = wall & (self.yy > y + 3) & (self.yy < y + 18)
+        self.fill(band, f[1])
+        self.fill(band & (self.xx % 16 < 9) & (self.yy > y + 6) & (self.yy < y + 16), f[2])
+        self.fill(band & (self.xx % 16 < 9) & (self.yy == y + 7), f[4])
+
+    def coping(self, rock, open_, pal, wide=11):
+        """The cut stones along the top of a wall, where the light just reaches them"""
+        d = nd.distance_transform_edt(~open_)
+        band = rock & (d <= wide)
+        self.shade(band, pal["face"], np.clip(.52 - d / wide * .2 + (self.noise(7) - .5) * .2, .02, .98))
+        self.fill(band & (((self.xx + self.yy) % 30 < 1) | (d > wide - 1)), pal["face"][0])
+        self.fill(band & (d <= 1), pal["face"][4])
+
+    def niche(self, wall, x, top, base, r, pal):
+        """An arched hollow in a wall, for a statue"""
+        n = np.minimum(self.rect(x - r, top + r, x + r, base), self.ellipse(x, top + r, r, r * .9))
+        self.fill(wall & (n < 4), pal["face"][4])
+        self.fill(wall & (n < 1), pal["face"][0])
+        self.shade(wall & (n < -1), pal["top"], np.clip((self.yy - top) / (base - top), 0, .99))
+
+    def road(self, mask, pal, x, split):
+        """What is left of a bridge: a slab road with broken edges, and its sides against the fire"""
+        self.slabs(mask, pal, 36, 18, .4)
+        self.fill(mask & ~nd.shift(mask, (0, 2), order=0) & (self.xx < x), pal["rim"])
+        self.fill(mask & ~nd.shift(mask, (0, -3), order=0) & (self.xx > x), pal["face"][1])
+        for sgn in (-1, 1):
+            rim = split & ~mask & nd.shift(mask, (0, sgn * 7), order=0)
+            self.fill(rim, pal["face"][2 if sgn < 0 else 1])
+            self.fill(rim & (self.yy % 18 < 1), pal["face"][0])
 
     def paste(self, sprite, x, y):
         im = Image.fromarray(self.img)

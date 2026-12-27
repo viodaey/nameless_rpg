@@ -368,7 +368,7 @@ func _last_evening() -> void:
 	await narrate(["He knocks."])
 	var girl := person("girl", Vector2(600, 216), true)
 	await narrate(["Everybody's sitting by the fire. They won't get up."], "Girl")
-	await narrate(["Run."], "Murr")
+	await narrate(["Run."], quests.demon())
 	girl.flip_h = false
 	var t := create_tween()
 	t.tween_property(girl, "position", Vector2(470, 250), 1.0)

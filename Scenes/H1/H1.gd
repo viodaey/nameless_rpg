@@ -121,8 +121,14 @@ func _hearth() -> void:
 			"My gran had a rhyme about that place. Something about knocking. My cousin Maud knows it."], HANNE)
 
 func _books() -> void:
+	# this one first, everybody should have heard of the demon
+	if not player.flags.get("hanne_war", false):
+		player.flags["hanne_war"] = true
+		await narrate(["\"The Great War, for Children.\" A brave archer shoots a demon, and everybody goes home.", "Two pages are glued together."])
+		await narrate(["My gran did that. The demon is on them. None of us could sleep."], HANNE)
+		return
 	await narrate([["\"On Wolves, Part One.\" There are eleven parts.",
-		"\"The Great War, for Children.\" A brave archer shoots a demon, and everybody goes home.",
+		"\"The Great War, for Children.\" A brave archer shoots a demon, and everybody goes home. Two pages are glued together.",
 		"\"A Hundred Ways to Stack Wood.\" It has been read many times.",
 		"\"Songs of the Three Peoples.\" One page has been torn out. In the margin it says: \"Sorry. J.\""].pick_random()])
 

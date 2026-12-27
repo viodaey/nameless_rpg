@@ -21,6 +21,10 @@ func begin() -> void:
 	battle.can_escape = false
 	if version == "roy":
 		battle.party[0].name = "Roy (very handsome)"
+		# he never asked what the demon is called
+		for i in battle.foes.size():
+			battle.foes[i].name = "Demon " + "ABCD"[i]
+			battle.foes[i].unit.name_label.text = "Demon %s  Lv %d" % ["ABCD"[i], battle.foes[i].lvl]
 		show_sign("The way Roy tells it")
 		battle.say("\"There were three of them,\" says Roy. \"Each one as big as a house.\"")
 	else:
@@ -28,8 +32,9 @@ func begin() -> void:
 		# he is what this is all about, but he isn't fighting
 		var murr := Combatant.from_species(Enemy.by_id("murr"), 8)
 		murr.is_foe = false
+		murr.name = quests.demon()
 		battle._add_unit(murr, Vector2(330, 500))
-		battle.say("It is cold. Behind you Murr is bleeding, and singing on. In front of you Roy has another arrow on his bow. The song isn't finished.")
+		battle.say("It is cold. Behind you %s is bleeding, and singing on. In front of you Roy has another arrow on his bow. The song isn't finished." % quests.demon(false))
 
 func options(_c: Combatant, main: Array) -> Array:
 	if version == "roy":
@@ -52,7 +57,7 @@ func perform(c: Combatant, value: Dictionary) -> void:
 		await battle.wait(0.9)
 		return
 	_stood += 1
-	battle.say("%s stands still. %s" % [c.name, ["\"You promised to leave that thing in the boat.\"", "\"I don't forgive him either, Roy. We need his voice.\"", "She doesn't say anything any more. She starts to sing his four notes."][mini(_stood, 3) - 1]])
+	battle.say("%s stands still. %s" % [c.name, ["\"You promised to leave that thing in the boat.\"", "\"I don't forgive Murr either, Roy. We need his voice.\"", "She doesn't say anything any more. She starts to sing his four notes."][mini(_stood, 3) - 1]])
 	show_sign("The way Wenna remembers it  %s" % ("●".repeat(mini(_stood, STANDS)) + "○".repeat(maxi(0, STANDS - _stood))))
 	await battle.wait(1.6)
 	if _stood >= STANDS:
