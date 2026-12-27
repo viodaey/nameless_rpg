@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://b818vte2jacfl" path="res://Global/Abilities/rip_1.tres" id="a1"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfnature_evo2_battle.tres" id="bf"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfnature_evo2_map.tres" id="mf"]
+[ext_resource type="Resource" path="res://Global/Abilities/overgrow_1.tres" id="new0"]
 
 [resource]
 script = ExtResource("1")
@@ -21,7 +22,7 @@ battle_height = 175.0
 map_frames = ExtResource("mf")
 evo_lvl = 9000
 health = 46.0
-damage = 12.5
+damage = 11.88
 armor = 8
 xp = 14
 catch_rate = 0.7
@@ -32,4 +33,6 @@ min_group_size = 1
 max_group_size = 2
 friends = Array[String](["wolfnature_evo1"])
 _class = ExtResource("3")
-_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1"), ExtResource("new0")])
+atb = 115
+instinct = "weakest"

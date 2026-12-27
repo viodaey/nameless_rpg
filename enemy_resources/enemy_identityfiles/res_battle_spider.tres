@@ -8,6 +8,8 @@
 [ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="4_ycngv"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/res_battle_spider_battle.tres" id="bf"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/res_battle_spider_map.tres" id="mf"]
+[ext_resource type="Resource" path="res://Global/Abilities/thorns_1.tres" id="new0"]
+[ext_resource type="Resource" path="res://Global/Abilities/rip_1.tres" id="new1"]
 
 [resource]
 resource_name = "spider"
@@ -27,10 +29,12 @@ can_wander = true
 max_group_size = 3
 friends = Array[String]([])
 _class = ExtResource("1_5endy")
-atb = 110
 health = 40.0
 damage = 11.0
 element = "dark"
 battle_scale = 0.8
 min_group_size = 1
 map_scale = 0.4
+atb = 115
+instinct = "together"
+_abilities = Array[ExtResource("1_pwjy7")]([ExtResource("new0"), ExtResource("new1")])

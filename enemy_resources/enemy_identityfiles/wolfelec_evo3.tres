@@ -10,6 +10,7 @@
 [ext_resource type="Resource" uid="uid://cawgwsmfnu3l2" path="res://Global/Abilities/Multistrike_1.tres" id="a2"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfelec_evo3_battle.tres" id="bf"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wolfelec_evo3_map.tres" id="mf"]
+[ext_resource type="Resource" path="res://Global/Abilities/overload_1.tres" id="new0"]
 
 [resource]
 script = ExtResource("1")
@@ -22,7 +23,7 @@ battle_height = 235.0
 map_frames = ExtResource("mf")
 evo_lvl = 9000
 health = 49.0
-damage = 15.0
+damage = 13.2
 armor = 15
 xp = 20
 catch_rate = 0.4
@@ -33,4 +34,6 @@ min_group_size = 1
 max_group_size = 1
 friends = Array[String](["wolfelec_evo2"])
 _class = ExtResource("3")
-_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("new0")])
+atb = 125
+instinct = "weakest"

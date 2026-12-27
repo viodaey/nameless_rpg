@@ -14,6 +14,12 @@ const FOE_SPOTS := {
 	4: [Vector2(1000, 480), Vector2(1270, 470), Vector2(1110, 640), Vector2(1430, 610)],
 }
 const FILL_TIME := 1.6
+const PACK_DAMAGE := 1.0
+const HEAVY_CHANCE := 0.35
+const HEAVY := 2.0
+## Guarding costs less time than doing something
+const GUARD_CHARGE := 0.4
+const INSTINCT := 0.65
 const ELEMENT_COLORS := {
 	"fire": Color("ff8a3d"), "water": Color("5cb3ff"), "ice": Color("a9ecff"),
 	"earth": Color("d3a566"), "elec": Color("ffe95c"), "wind": Color("c8f7d8"),
@@ -42,6 +48,11 @@ var can_escape := true
 ## Nobody can be caught in most fights that belong to the story
 var can_catch := true
 var escape_attempts := 0
+## Bigger packs for bigger parties, and a bit less xp for each of them
+var xp_share := 1.0
+## The one that monsters who hunt together are after
+var _prey: Combatant
+var _new_friends: Array[monSlot] = []
 ## Changes how this one fight works, see battle_rule.gd
 var rule: BattleRule
 ## Tests set this to choose for the party: func(combatant, battle) -> action
@@ -52,6 +63,7 @@ var instant := false
 var report_result := true
 
 var _row_of := {}
+var _guarded_at := {}
 var _targets: Array[Combatant] = []
 var _target_index := 0
 var _target_all := false
@@ -102,14 +114,22 @@ func _create_foes(setup: Dictionary, map: MapScene) -> void:
 	var ids: Array = setup.get("enemies", ["wolfearth_evo1"]).duplicate()
 	if setup.get("group", false):
 		var sp := Enemy.by_id(ids[0])
-		# don't let a lone beginner meet three wolves at once
-		var fair := party.size() + (1 if player.lvl >= 3 else 0)
+		# don't let a lone beginner meet three wolves at once, but give a full party something to do
+		var many := living(party).size()
+		var fair := many + (1 if player.lvl >= 3 else 0)
 		var amount := randi_range(sp.min_group_size, clampi(sp.max_group_size, sp.min_group_size, maxi(sp.min_group_size, mini(4, fair))))
+		if many >= 3:
+			amount = [2, 3].pick_random() if many == 3 else [2, 3, 3, 4].pick_random()
+			xp_share = 0.85 if many == 3 else 0.8
 		while ids.size() < amount:
 			ids.append(sp.friends.pick_random() if not sp.friends.is_empty() and randf() < 0.5 else ids[0])
 	for id in ids:
 		var level: int = setup.get("lvl", map.random_encounter_level() if map else player.lvl)
-		foes.append(Combatant.from_species(Enemy.by_id(id), level))
+		var f := Combatant.from_species(Enemy.by_id(id), level)
+		if xp_share < 1.0:
+			f.damage = roundi(f.damage * PACK_DAMAGE)
+		foes.append(f)
+		player.meet(id)
 	# tell doubles apart
 	var seen := {}
 	for f in foes:
@@ -199,7 +219,7 @@ func _run() -> void:
 			_refresh_charge()
 			continue
 		await _take_turn(next)
-		next.charge = 0.0
+		next.charge = GUARD_CHARGE if next.guarding and next.turns == _guarded_at.get(next, -1) else 0.0
 		_refresh_charge()
 		_check_end()
 	await _finish()
@@ -242,9 +262,11 @@ func _take_turn(c: Combatant) -> void:
 			action = decider.call(c, self)
 		else:
 			_row_of[c].highlight(true)
+			c.unit.active = true
 			sound("turn_ready")
 			action = await _ask(c)
 			_row_of[c].highlight(false)
+			c.unit.active = false
 		await perform(c, action)
 	c.end_turn()
 	_refresh(c)
@@ -259,9 +281,54 @@ func perform(c: Combatant, action: Dictionary) -> void:
 		"ability": await _use_ability(c, action["ability"], action["targets"])
 		"item": await _use_item(c, action["item"], action["targets"][0])
 		"escape": await _escape(c)
+		"guard": await _guard(c)
+		"windup": await _wind_up(c, action["targets"][0])
+		"heavy": await _heavy(c, action["targets"][0])
 		"rule": await rule.perform(c, action["value"])
 
+func _guard(c: Combatant) -> void:
+	c.guarding = true
+	_guarded_at[c] = c.turns
+	c.mp = mini(c.max_mp, c.mp + 1)
+	say("%s guards." % c.name)
+	c.unit.popup("Guard", Color("9fd0ff"))
+	_refresh(c)
+	await wait(0.4)
+
+## Spends a turn on it, so you have time to do something about it
+func _wind_up(c: Combatant, target: Combatant) -> void:
+	c.winding = target
+	say("[color=#ffb84d]%s gets ready for a heavy blow on %s![/color]" % [c.name, target.name])
+	sound("notice")
+	announce("Heavy blow coming! Guard or stun")
+	_refresh(c)
+	_refresh(target)
+	await wait(0.9)
+
+func _heavy(c: Combatant, target: Combatant) -> void:
+	c.winding = null
+	say("%s strikes %s with everything it has!" % [c.name, target.name])
+	if not instant:
+		await c.unit.lunge()
+	_play_fx("gash", target)
+	sound("hit_big")
+	_deal(c, target, c.damage * (2.5 if c.species.catch_rate <= 0 else HEAVY), "none")
+	if not instant:
+		_shake_screen()
+	_refresh(c)
+	await wait(0.6)
+
+## Stopped by a stun, or because it fell
+func _break_windup(c: Combatant) -> void:
+	if c.winding == null:
+		return
+	c.winding = null
+	say("[color=#8cf07a]%s loses its balance. No heavy blow![/color]" % c.name)
+	c.unit.popup("Stopped!", Color("8cf07a"), true)
+	_refresh(c)
+
 func _attack(c: Combatant, target: Combatant) -> void:
+	c.mp = mini(c.max_mp, c.mp + 1)
 	say("%s attacks %s." % [c.name, target.name])
 	if not instant:
 		await c.unit.lunge()
@@ -285,14 +352,30 @@ func _use_ability(c: Combatant, a: abilities, targets: Array) -> void:
 		if a.eff_1 == "heal":
 			_heal(t, roundi(power))
 			continue
+		if a.eff_1 == "guard":
+			t.guarding = true
+			t.unit.popup("Guard", Color("9fd0ff"))
+			_refresh(t)
+			continue
+		if a.eff_1 == "hurry":
+			if t != c:
+				t.charge = minf(0.99, t.charge + a.eff_1_multiplier_multiplier)
+				t.unit.popup("Faster!", Color("c8f7d8"))
+			continue
 		var dealt := _deal(c, t, power, a.eff_1_ele)
 		if a.eff_2 == "drain":
 			_heal(c, maxi(1, roundi(dealt * 0.5)))
 		elif t.alive() and Combatant.STATUS_INFO.has(a.eff_2) and randf() * 100 < a.eff_2_base:
-			_inflict(c, t, a.eff_2, a.eff_2_value)
+			if a.eff_2 == "taunt":
+				for f in living(foes if t.is_foe else party):
+					_inflict(c, f, "taunt", a.eff_2_value)
+			else:
+				_inflict(c, t, a.eff_2, a.eff_2_value)
 	await wait(0.7)
 
 func _inflict(by: Combatant, target: Combatant, status: String, turns: int) -> void:
+	if status in ["stun", "freeze"]:
+		_break_windup(target)
 	# bosses shake off anything that would make them skip turns
 	if status in ["stun", "freeze"] and target.is_foe and target.species.catch_rate <= 0:
 		say("%s shrugs it off." % target.name)
@@ -303,6 +386,11 @@ func _inflict(by: Combatant, target: Combatant, status: String, turns: int) -> v
 
 func _deal(by: Combatant, target: Combatant, raw: float, element: String) -> int:
 	var crit := randi_range(1, 100) <= by.critc
+	raw *= by.fury() * (0.5 if target.guarding else 1.0)
+	target.last_hit_by = by
+	if element != "none" and target.is_foe:
+		# from now on you know how it takes this
+		player.meet(target.species.id())["hit"] = true
 	raw *= randf_range(0.9, 1.1) * (calc.CRIT_MULT if crit else 1.0)
 	var dmg: int = calc.final_damage(raw, target.armor, element, target.element)
 	var mult: float = calc.element_mult(element, target.element)
@@ -357,7 +445,7 @@ func _use_item(c: Combatant, it: item, target: Combatant) -> void:
 		target.unit.revive()
 		target.unit.popup("+%d" % target.hp, Color("8cf07a"))
 	if it.effects.has("Heal"):
-		_heal(target, int(it.effects["Heal"]))
+		_heal(target, calc.potion(it.effects["Heal"], target.max_hp))
 	if it.effects.has("Mana"):
 		target.mp = mini(target.max_mp, target.mp + int(it.effects["Mana"]))
 		target.unit.popup("+%d MP" % int(it.effects["Mana"]), Color("7ab8ff"))
@@ -380,7 +468,12 @@ func _capture(card: item, target: Combatant) -> void:
 	var m := monSlot.create(target.species, target.lvl)
 	m.hp = maxi(1, target.hp)
 	m.mp = target.mp
+	if sceneManager.map():
+		m.met = sceneManager.map().scene_file_path.get_file().get_basename()
+	m.met_lvl = m.lvl
+	_new_friends.append(m)
 	inv.add_monster(m)
+	player.meet(target.species.id())["caught"] = true
 	captured.append(target)
 	foes.erase(target)
 	target.unit.queue_free()
@@ -418,14 +511,29 @@ func _own_choice(c: Combatant) -> Dictionary:
 			return own
 		enemies = enemies.filter(rule.can_target)
 	var taunter := c.taunted_by()
+	if c.winding:
+		var at := taunter if taunter else c.winding if c.winding.alive() else enemies.pick_random() as Combatant
+		return {"type": "heavy", "targets": [at]}
+	if c.is_foe and c.species.winds_up and c.turns > 1 and (rule == null or rule.heavy_blows) \
+			and foes.all(func(f): return f.winding == null) and randf() < HEAVY_CHANCE:
+		return {"type": "windup", "targets": [taunter if taunter else _prefer(c, enemies)]}
+	# birds start with the wind in their wings
+	if c.turns == 1 and enemies.size() > 1 and c.species.id().begins_with("birdman"):
+		for a in c.known:
+			if a.target_amount > 1 and a.eff_1 == "dmg" and c.can_use(a):
+				return {"type": "ability", "ability": a, "targets": enemies}
 	var options := [{"type": "attack", "weight": 2}]
 	for a in c.known:
 		if not c.can_use(a):
 			continue
-		if a.eff_1 == "heal":
-			var hurt := living(foes if c.is_foe else party).filter(func(f): return f.hp < f.max_hp * 0.5)
-			if not hurt.is_empty() and taunter == null:
-				options.append({"type": "ability", "ability": a, "targets": [hurt.pick_random()], "weight": 4})
+		if a.target == "ally":
+			var side := living(foes if c.is_foe else party)
+			var hurt := side.filter(func(f): return f.hp < f.max_hp * 0.5)
+			if a.eff_1 == "heal":
+				if not hurt.is_empty() and taunter == null:
+					options.append({"type": "ability", "ability": a, "targets": side if a.target_amount > 1 else [hurt.pick_random()], "weight": 5})
+			elif side.size() > 1 and taunter == null:
+				options.append({"type": "ability", "ability": a, "targets": side, "weight": 1})
 		else:
 			options.append({"type": "ability", "ability": a, "weight": 2 * a.chance_to_use_multiplier})
 	var total := 0
@@ -439,9 +547,28 @@ func _own_choice(c: Combatant) -> Dictionary:
 				if o.has("ability") and o["ability"].target_amount > 1:
 					o["targets"] = enemies
 				else:
-					o["targets"] = [taunter if taunter else enemies.pick_random()]
+					o["targets"] = [taunter if taunter else _prefer(c, enemies)]
 			return o
 	return options[0]
+
+## Every family has its own idea about who to go for, most of the time
+func _prefer(c: Combatant, enemies: Array) -> Combatant:
+	var anyone: Combatant = enemies.pick_random()
+	if c.species == null or randf() > INSTINCT:
+		return anyone
+	match c.species.instinct:
+		"weakest":
+			for e in enemies:
+				if float(e.hp) / e.max_hp < float(anyone.hp) / anyone.max_hp:
+					anyone = e
+		"revenge":
+			if c.last_hit_by in enemies:
+				return c.last_hit_by
+		"together":
+			if not _prey in enemies:
+				_prey = anyone
+			return _prey
+	return anyone
 
 func _ask(c: Combatant) -> Dictionary:
 	while true:
@@ -449,6 +576,7 @@ func _ask(c: Combatant) -> Dictionary:
 			{"text": "Attack", "value": "attack", "hint": "Hit one enemy with your weapon." if c.is_hero else "Hit one enemy."},
 			{"text": "Abilities", "value": "ability", "hint": "Special moves. These cost MP.", "disabled": c.known.is_empty()},
 			{"text": "Items", "value": "item", "hint": "Use a potion, or capture a weakened monster.", "disabled": inv.itemInventory.list.is_empty()},
+			{"text": "Guard", "value": "guard", "hint": "Half damage until your next turn, which comes sooner. Gives 1 MP."},
 			{"text": "Escape", "value": "escape", "disabled": not can_escape,
 				"hint": "Run away. Chance: %d%%" % escape_chance() if can_escape else "There is no way out of this fight."},
 		]
@@ -459,17 +587,19 @@ func _ask(c: Combatant) -> Dictionary:
 			return {"type": "rule", "value": picked}
 		match picked:
 			"attack":
-				var t = await _pick_target(living(foes))
+				var t = await _pick_target(living(foes), false, _hint.bind(c, c.damage, "none"))
 				if t != null:
 					return {"type": "attack", "targets": t}
 			"escape":
 				return {"type": "escape"}
+			"guard":
+				return {"type": "guard"}
 			"ability":
 				var a = await _pick("Abilities", c.known.map(_ability_option.bind(c)))
 				if a == null:
 					continue
 				var side := living(party if a.target == "ally" else foes)
-				var t = await _pick_target(side, a.target_amount > 1)
+				var t = await _pick_target(side, a.target_amount > 1, _hint.bind(c, c.power(a), a.eff_1_ele) if a.eff_1 == "dmg" else Callable())
 				if t != null:
 					return {"type": "ability", "ability": a, "targets": t}
 			"item":
@@ -482,11 +612,27 @@ func _ask(c: Combatant) -> Dictionary:
 					return {"type": "item", "item": i, "targets": t}
 	return {}
 
+## What a hit would do, over the head of the target. How well an element works,
+## you only know when you have seen it on this kind of monster
+func _hint(target: Combatant, by: Combatant, raw: float, element: String) -> String:
+	raw *= by.fury()
+	if element == "none":
+		return "about %d" % calc.final_damage(raw, target.armor, "none", "none")
+	if not player.meet(target.species.id()).get("hit", false):
+		return "about %d?" % calc.final_damage(raw, target.armor, "none", "none")
+	var mult: float = calc.element_mult(element, target.element)
+	return "about %d%s" % [calc.final_damage(raw, target.armor, element, target.element), "  strong" if mult > 1.0 else "  weak" if mult < 1.0 else ""]
+
 func _ability_option(a: abilities, c: Combatant) -> Dictionary:
 	var hint := a.description
 	if c.cooldowns.get(a, 0) > 0:
 		hint += "  Ready in %d turns." % c.cooldowns[a]
-	return {"text": "%s  %d MP" % [a._name, a.mp], "value": a, "disabled": not c.can_use(a), "hint": hint}
+	elif c.mp < a.mp:
+		hint += "  Not enough MP."
+	if a.eff_1_ele != "none":
+		hint = "%s. %s" % [a.eff_1_ele.capitalize(), hint]
+	return {"text": "%s  %d MP" % [a._name, a.mp], "value": a, "disabled": not c.can_use(a), "hint": hint,
+			"color": ELEMENT_COLORS.get(a.eff_1_ele, Color.WHITE)}
 
 func _item_option(s: invSlot) -> Dictionary:
 	return {"text": "%s x%d" % [s._item._name, s.amount], "value": s._item, "icon": s._item.texture,
@@ -497,6 +643,10 @@ func item_targets(it: item) -> Array[Combatant]:
 		return living(foes).filter(func(f): return can_catch and f.species.catch_rate > 0)
 	if it.effects.has("Revive"):
 		return party.filter(func(p): return not p.alive())
+	if it.effects.has("Heal"):
+		return living(party).filter(func(p): return p.hp < p.max_hp)
+	if it.effects.has("Mana"):
+		return living(party).filter(func(p): return p.mp < p.max_mp)
 	return living(party)
 
 ## Shows buttons and waits for a click. Returns the value, or null for "back"
@@ -507,12 +657,18 @@ func _pick(title: String, options: Array, can_go_back := true) -> Variant:
 		b.queue_free()
 	if can_go_back:
 		options = options + [{"text": "Back", "value": null, "hint": ""}]
+	# five or more orders fit next to each other, moves and items need the room
+	var wide: bool = not can_go_back and options.size() > 4 and options.all(func(o): return o["text"].length() < 11)
+	menu_grid.columns = 3 if wide else 2
 	for o in options:
 		var b := Button.new()
 		b.text = o["text"]
 		b.icon = o.get("icon")
-		b.expand_icon = true
-		b.custom_minimum_size = Vector2(218, 46)
+		b.add_theme_constant_override("icon_max_width", 26)
+		b.clip_text = true
+		b.custom_minimum_size = Vector2(143 if wide else 218, 46)
+		if o.has("color"):
+			b.add_theme_color_override("font_color", o["color"])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 18)
 		b.modulate.a = 0.5 if o.get("disabled", false) else 1.0
@@ -566,7 +722,11 @@ func _confirm_target() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not _targets.is_empty():
-		if event is InputEventMouseMotion or event is InputEventMouseButton:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			accept_event()
+			sound("ui_back")
+			_choice.emit(null)
+		elif event is InputEventMouseMotion or event is InputEventMouseButton:
 			for i in _targets.size():
 				if _targets[i].unit.hit_box().has_point(event.position):
 					_show_target(i)
@@ -609,6 +769,9 @@ func _refresh(c: Combatant) -> void:
 func _refresh_charge() -> void:
 	for c in party:
 		_row_of[c].set_charge(c.charge)
+	for f in foes:
+		if f.unit:
+			f.unit.set_charge(f.charge)
 
 func _play_fx(anim: String, target: Combatant) -> void:
 	if instant or not HIT_FX.has_animation(anim):
@@ -707,6 +870,11 @@ func _finish() -> void:
 		await _show_result(lines)
 	if result == "won" and not quiet:
 		await _evolutions()
+		if not instant:
+			for m in _new_friends:
+				var called: String = await dialog.ask("", "What will you call your %s?" % m.species._name, m.species._name)
+				m.nickname = "" if called == m.species._name else called
+			await player.choose_moves()
 	finished.emit(result)
 	if report_result:
 		sceneManager.end_battle(result)
@@ -716,6 +884,7 @@ func _rewards() -> Array[String]:
 	var xp := 0
 	for f in defeated + captured:
 		xp += f.species.xp_reward_at(f.lvl)
+	xp = roundi(xp * xp_share)
 	lines.append("Everyone gains [color=#ffd76b]%d xp[/color]." % xp)
 	var gained := player.gain_xp(xp)
 	if gained > 0:
@@ -751,10 +920,10 @@ func _evolutions() -> void:
 	for c in party:
 		if c.slot == null or not c.slot.can_evolve():
 			continue
-		var from := c.slot.species._name
+		var from := c.slot.shown_name()
 		if not instant and await dialog.choose("", "%s wants to evolve into %s! Let it?" % [from, c.slot.species.evolution._name], ["Yes", "Not now"], "blue") == 1:
 			continue
-		c.slot.evolve()
+		var learned := c.slot.evolve()
 		sound("level_up")
 		if not instant:
 			c.unit.body.modulate = Color(4, 4, 4)
@@ -762,4 +931,4 @@ func _evolutions() -> void:
 			c.unit.setup(Combatant.from_slot(c.slot), c.unit.home)
 			c.unit.flash(Color(4, 4, 4))
 			await wait(0.6)
-			await dialog.say("", "%s became %s!" % [from, c.slot.species._name], "green")
+			await dialog.say("", "%s became %s!%s" % [from, c.slot.species._name, " It learned %s." % " and ".join(learned.map(func(a): return a._name)) if not learned.is_empty() else ""], "green")

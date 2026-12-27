@@ -31,6 +31,10 @@ func element_mult(attack: String, defender: String) -> float:
 func final_damage(raw: float, armor: int, element: String, defender_element: String) -> int:
 	return maxi(1, roundi(raw * (1.0 - mitigation(armor)) * element_mult(element, defender_element)))
 
+## Potions grow with whoever drinks them: 50 HP, or 35% when that is more
+func potion(heal: float, max_hp: int) -> int:
+	return maxi(roundi(heal), roundi(max_hp * heal * 0.007))
+
 ## xp needed to get from this level to the next
 func xp_needed(lvl: int) -> int:
 	return roundi(25 * pow(1.4, lvl - 1))

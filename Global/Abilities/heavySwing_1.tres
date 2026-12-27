@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="abilities" format=3]
+
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+_name = "Heavy Swing"
+description = "Everything you have, on one enemy."
+target = "enemy"
+target_amount = 1
+eff_1 = "dmg"
+eff_1_ele = "none"
+eff_1_base = 1.0
+eff_1_multiplier = "dmg"
+eff_1_multiplier_multiplier = 2.1
+eff_2 = "none"
+eff_2_value = 0
+eff_2_base = 0.0
+animation_type = "gash"
+mp = 5
+cooldown = 2
+chance_to_use_multiplier = 1

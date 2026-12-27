@@ -65,7 +65,10 @@ func _goodnight() -> void:
 	await narrate(["BEDTIME? I'M NOT TIRED. I HAVEN'T BEEN TIRED FOR THREE HUNDRED YEARS. I'LL SHOW YOU HOW TIRED I'M NOT."], ENT)
 	await pan(Vector2.INF, 0.5)
 	release()
-	fight_then({"enemies": ["elder_ent"], "lvl": fair_lvl(7, 15), "can_escape": true}, _asleep,
+	fight_then({"enemies": ["elder_ent"], "lvl": fair_lvl(7, 15), "can_escape": true, "rule": BossRule.new("Grandfather Ent", {
+		0.75: ["I'M NOT TIRED."],
+		0.5: ["I WAS ONLY RESTING MY LEAVES."],
+		0.25: ["ONE MORE STORY. THEN I'LL... THEN I..."]}, 0.88, true)}, _asleep,
 		# lost or ran away: the lights go out again
 		func():
 			player.flags["ring"] = RING_START

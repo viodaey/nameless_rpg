@@ -71,9 +71,40 @@ func shoot_menus() -> void:
 	MainMenu._open(MainMenu.show_monsters)
 	await sec(0.1)
 	await snap("menu_monsters")
+	inv.itemInventory.monsterlist[0].nickname = "Smokey"
+	inv.itemInventory.monsterlist[0].met = "overworld"
+	inv.itemInventory.monsterlist[0].met_lvl = 3
+	MainMenu.show_monsters()
+	await sec(0.1)
+	await snap("menu_monsters2")
+	for id in ["wolffire_evo1", "wolfearth_evo1", "PixieWater", "Ent"]:
+		player.meet(id)["hit"] = true
+	player.meet("wolffire_evo1")["caught"] = true
+	MainMenu.show_book()
+	await sec(0.1)
+	await snap("menu_book")
+	player.flags["q_storm"] = 1
+	player.flags["q_murr"] = 99
+	MainMenu._open(MainMenu.show_journal)
+	await sec(0.1)
+	await snap("menu_journal")
 	MainMenu.close()
+	dialog.toast("New in your journal: Weather Permitting")
+	dialog.auto = false
+	player.choose_moves()
+	await sec(3.5)
+	await snap("choose_move")
+	dialog.auto = true
+	dialog._picked.emit(0)
+	await sec(0.3)
+	dialog._close()
+	dialog.auto = false
 	map._knight()
-	await sec(2.5)
+	dialog.toast("New in your journal: Weather Permitting")
+	await sec(1.0)
+	dialog.hurry()
+	map._knight()
+	await sec(0.7)
 	await snap("dialog")
 
 func shoot_battles() -> void:

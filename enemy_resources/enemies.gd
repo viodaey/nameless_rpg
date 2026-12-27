@@ -37,6 +37,11 @@ const normy = preload("res://Global/Classes/Normy.tres")
 @export var _class: _Class = normy
 @export var _abilities: Array[abilities]
 @export var passive: abilities
+## Who it goes for: "weakest", "revenge" (whoever hit it last), "together" (all on one),
+## "rage" (anyone, but it hits harder when it is badly hurt) or "" (anyone)
+@export var instinct: String = ""
+## Sometimes spends a turn on getting ready for a much harder blow
+@export var winds_up := false
 
 @export_group("Encounters")
 ## 1 = normal, lower is harder to capture, 0 = can never be captured

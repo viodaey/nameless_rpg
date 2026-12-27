@@ -11,6 +11,13 @@ var who: Combatant
 var home: Vector2
 var size := Vector2(100, 100)
 var selected := false: set = _set_selected
+## It is this one's turn
+var active := false:
+	set(v):
+		active = v
+		queue_redraw()
+var _fill: StyleBoxFlat
+var _sign := Label.new()
 ## Has separate pictures for attacking and getting hurt
 var painted := false
 var _pose_count := 0
@@ -18,6 +25,7 @@ var _breath: Tween
 @onready var body: AnimatedSprite2D = $Body
 @onready var info: VBoxContainer = $Info
 @onready var hp_bar: ProgressBar = $Info/HP
+@onready var charge_bar: ProgressBar = $Info/Charge
 @onready var name_label: Label = $Info/Name
 @onready var status_box: HBoxContainer = $Info/Status
 @onready var marker: Sprite2D = $Marker
@@ -62,12 +70,42 @@ func setup(c: Combatant, pos: Vector2) -> void:
 	info.position.y = -size.y - 62
 	name_label.text = "%s  Lv %d" % [c.name, c.lvl]
 	info.visible = c.is_foe
-	marker.position.y = -size.y - (96 if c.is_foe else 30)
+	if _fill == null:
+		_fill = StyleBoxFlat.new()
+		_fill.set_border_width_all(2)
+		_fill.border_color = Color.BLACK
+		_fill.set_corner_radius_all(3)
+		hp_bar.add_theme_stylebox_override("fill", _fill)
+		_sign.add_theme_font_size_override("font_size", 17)
+		_sign.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08))
+		_sign.add_theme_constant_override("outline_size", 8)
+		_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_sign.size = Vector2(300, 24)
+		add_child(_sign)
+		var kind := Label.new()
+		kind.name = "Element"
+		kind.add_theme_font_size_override("font_size", 14)
+		kind.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08))
+		kind.add_theme_constant_override("outline_size", 7)
+		kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.add_child(kind)
+		info.move_child(kind, 1)
+	var e: Label = info.get_node("Element")
+	e.visible = c.element != "none"
+	e.text = c.element.capitalize()
+	if get_parent().get_parent() and "ELEMENT_COLORS" in get_parent().get_parent():
+		e.add_theme_color_override("font_color", get_parent().get_parent().ELEMENT_COLORS.get(c.element, Color.WHITE))
+	info.position.y -= 16
+	_sign.position = Vector2(-150, -size.y - (116 if c.is_foe else 34))
+	marker.position.y = -size.y - (112 if c.is_foe else 30)
 	marker.hide()
 	refresh(false)
 	queue_redraw()
 
 func _draw() -> void:
+	if active:
+		draw_set_transform(Vector2(0, -2), 0, Vector2(1, 0.24))
+		draw_arc(Vector2.ZERO, clampf(size.x * 0.55, 60, 130), 0, TAU, 48, Color("ffd76b"), 7.0, true)
 	# soft shadow under the feet
 	draw_set_transform(Vector2(0, -2), 0, Vector2(1, 0.22))
 	for i in 5:
@@ -93,6 +131,28 @@ func refresh(animate := true) -> void:
 		n.queue_free()
 	for s in who.statuses:
 		status_box.add_child(status_icon(s))
+	if _fill:
+		_fill.bg_color = hp_color(float(who.hp) / who.max_hp)
+	_sign.text = "Heavy blow on %s!" % who.winding.name if who.winding else "Guards" if who.guarding else ""
+	_sign.add_theme_color_override("font_color", Color("ffb84d") if who.winding else Color("9fd0ff"))
+	if who.winding and painted and animate:
+		_pose_count += 1
+		body.play("windup")
+
+## The same everywhere: green, amber, red
+static func hp_color(share: float) -> Color:
+	return Color("4fae4a") if share > 0.5 else Color("d99a2b") if share > 0.25 else Color("d23b34")
+
+static func shield() -> Label:
+	var l := Label.new()
+	l.text = "Guard"
+	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_color_override("font_color", Color("9fd0ff"))
+	return l
+
+## How soon it will act
+func set_charge(v: float) -> void:
+	charge_bar.value = v
 
 static func status_icon(status: String) -> TextureRect:
 	var t := TextureRect.new()
@@ -174,6 +234,8 @@ func popup(text: String, color: Color, big := false) -> void:
 
 func faint() -> void:
 	info.hide()
+	_sign.text = ""
+	active = false
 	if painted:
 		_pose_count += 1
 		body.play("hurt")

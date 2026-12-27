@@ -42,7 +42,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "surprise", "sound", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areafights"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "companions", "surprise", "sound", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areafights"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if ":" in p:
@@ -145,9 +145,30 @@ func smart(c: Combatant, b) -> Dictionary:
 	var potion: item = inv.item_id[0]
 	if c.hp < c.max_hp * 0.35 and inv.count(potion) > 0:
 		return {"type": "item", "item": potion, "targets": [c]}
+	if foes.any(func(f): return f.winding == c):
+		return {"type": "guard"}
+	# whatever does most, on the one that is almost down
+	var best := {"type": "attack", "targets": [foes[0]]}
+	var most: float = calc.final_damage(c.damage, foes[0].armor, "none", "none")
 	for a in c.known:
-		if c.can_use(a) and a.eff_1 == "dmg" and a.eff_2 != "taunt":
-			return {"type": "ability", "ability": a, "targets": foes if a.target_amount > 1 else [foes[0]]}
+		if not c.can_use(a) or a.eff_1 != "dmg" or a.eff_2 == "taunt":
+			continue
+		var at: Array = foes if a.target_amount > 1 else [foes[0]]
+		var sum := 0.0
+		for f in at:
+			sum += minf(f.hp, calc.final_damage(c.power(a), f.armor, a.eff_1_ele, f.element))
+		if sum > most * 1.1:
+			most = sum
+			best = {"type": "ability", "ability": a, "targets": at}
+	return best
+
+## Somebody who only ever presses Attack
+func simple(c: Combatant, b) -> Dictionary:
+	var foes: Array = b.living(b.foes)
+	foes.sort_custom(func(x, y): return x.hp < y.hp)
+	var potion: item = inv.item_id[0]
+	if c.hp < c.max_hp * 0.35 and inv.count(potion) > 0:
+		return {"type": "item", "item": potion, "targets": [c]}
 	return {"type": "attack", "targets": [foes[0]]}
 
 func fight(setup: Dictionary, choose := smart) -> Node:
@@ -180,8 +201,36 @@ func test_statuses() -> void:
 	a.pay(ab)
 	check(a.mp == 0 and (ab.mp == 0 or not a.can_use(ab)), "abilities cost mp")
 
-## Win rates: hero alone, and with monsters. Uses the enemies of each map
+const FRIENDS: Array[String] = ["wolfearth_evo1", "PixieWater", "birdman_evo1"]
+
+## Share of fights won, HP left (of the whole party) and turns taken
+func rate(amount: int, lvl: int, helpers: int, setup: Dictionary, choose: Callable, friend_lvl := -1) -> Array:
+	var won := 0
+	var left := 0.0
+	var turns := 0
+	for i in amount:
+		new_game(lvl)
+		for h in helpers:
+			inv.add_monster(monSlot.create(Enemy.by_id(FRIENDS[h]), lvl if friend_lvl < 0 else friend_lvl))
+		var now := setup.duplicate()
+		if now.has("from"):
+			now["enemies"] = [now["from"][i % now["from"].size()]]
+		var b := await fight(now, choose)
+		check(b.result in ["won", "lost"], "battle ends properly")
+		if b.result == "won":
+			won += 1
+		var hp := 0.0
+		for c in b.party:
+			hp += float(c.hp) / c.max_hp / b.party.size()
+			turns += c.turns
+		left += hp
+		b.free()
+	return [won * 100 / amount, int(left * 100 / amount), float(turns) / amount]
+
+## Win rates: hero alone, and with one, two and three monsters. Uses the enemies of each map
 func test_balance(only := "") -> void:
+	# at least this many % won: alone, and with 1, 2 or 3 monsters
+	var bands := [70, 88, 88, 88]
 	for map_name in ["overworld", "Forest", "Forest2", "cave_001", "Deadland"]:
 		if only != "" and only != map_name:
 			continue
@@ -190,37 +239,23 @@ func test_balance(only := "") -> void:
 		var lvls := [map.min_lvl, map.max_lvl]
 		map.free()
 		for lvl in lvls:
-			var out := "%-10s lvl %2d" % [map_name, lvl]
-			for helpers in [0, 2]:
-				var won := 0
-				var hp_left := 0.0
-				for i in 40:
-					new_game(lvl)
-					for h in helpers:
-						inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), lvl))
-					var b := await fight({"enemies": [ids[i % ids.size()]], "group": true, "lvl": lvl})
-					check(b.result in ["won", "lost"], "battle ends properly")
-					if b.result == "won":
-						won += 1
-						hp_left += float(player.health) / player.max_health
-					b.free()
-				out += "   |  won %3d%%, hero hp left %3d%%" % [won * 100 / 40, hp_left * 100 / maxi(1, won)]
-			print(out)
+			for bot in [smart, simple]:
+				var out := "%-9s lvl %2d %-6s" % [map_name, lvl, bot.get_method()]
+				for helpers in 4:
+					var r: Array = await rate(40, lvl, helpers, {"from": ids, "group": true, "lvl": lvl}, bot)
+					out += " | +%d won %3d%% hp %2d%% t%4.1f" % [helpers, r[0], r[1], r[2]]
+					if bot == smart:
+						check(r[0] >= bands[helpers], "%s lvl %d with %d monsters: %d%% won" % [map_name, lvl, helpers, r[0]])
+				print(out)
 	for boss in [["orcs", ["orc_evo2", "orc_evo1", "orc_evo1"], [3, 5, 7]], ["Roy", ["roy_the_terrible"], [12, 14, 16]]]:
 		if only != "" and only != boss[0]:
 			continue
 		for lvl in boss[2]:
-			var out := "%-12s hero lvl %2d" % [boss[0], lvl]
-			for helpers in [0, 1, 3]:
-				var won := 0
-				for i in 30:
-					new_game(lvl)
-					for h in helpers:
-						inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), maxi(1, lvl - 1)))
-					var b := await fight({"enemies": boss[1], "lvl": 16 if boss[0] == "Roy" else clampi(lvl, 3, 9), "can_escape": false})
-					won += int(b.result == "won")
-					b.free()
-				out += "  | %d monsters: won %3d%%" % [helpers, won * 100 / 30]
+			var out := "%-6s hero lvl %2d" % [boss[0], lvl]
+			for helpers in 4:
+				var setup := {"enemies": boss[1], "lvl": 16 if boss[0] == "Roy" else clampi(lvl, 3, 9), "can_escape": false}
+				var r: Array = await rate(30, lvl, helpers, setup, smart, maxi(1, lvl - 1))
+				out += " | +%d won %3d%% hp %2d%% t%4.1f" % [helpers, r[0], r[1], r[2]]
 			print(out)
 
 func test_capture() -> void:
@@ -604,6 +639,37 @@ func until(what: Callable, frames := 6000) -> bool:
 func on_map(name: String) -> bool:
 	var m = sceneManager.map()
 	return m != null and m.scene_file_path == MAPS[name] and not sceneManager.busy and not sceneManager.in_battle()
+
+## Nicknames, the monster book, evolution moves and choosing your own
+func test_companions() -> void:
+	new_game(10)
+	for sp in all_species():
+		if sp.catch_rate > 0:
+			check(MonsterBook.LINES.has(sp.id()), "%s is in the book" % sp.id())
+	for id in MonsterBook.LINES:
+		check(ResourceLoader.exists("res://enemy_resources/enemy_identityfiles/%s.tres" % id), "%s exists" % id)
+	check(player.pending_moves() == [3, 6, 10], "three moves to choose at level 10")
+	var before := player._abilities.size()
+	await player.choose_moves()
+	check(player.pending_moves().is_empty() and player._abilities.size() == before + 3, "each is chosen once")
+	var m := monSlot.create(Enemy.by_id("PixieFire"), 20)
+	m.nickname = "Smokey"
+	m.met = "Forest"
+	m.met_lvl = 5
+	inv.add_monster(m)
+	var learned := m.evolve()
+	check(m.shown_name() == "Smokey" and not learned.is_empty(), "evolving keeps the name and teaches a move")
+	await go(MAPS["overworld"])
+	check(player.save_game() and player.load_game(player.saves()[0]["path"]), "saved and loaded")
+	await until(func(): return not sceneManager.busy)
+	var again: monSlot = inv.itemInventory.monsterlist[-1]
+	check(again.nickname == "Smokey" and again.met == "Forest" and again.met_lvl == 5, "the name is in the save")
+	check(player._abilities.size() == before + 3 and player.pending_moves().is_empty(), "and so are your moves")
+	MainMenu.open()
+	for page in [MainMenu.show_monsters, MainMenu.show_book, MainMenu.show_journal]:
+		MainMenu._open(page)
+		check(MainMenu._focusable().size() > 0, "every page can be walked through with the keys")
+	MainMenu.close()
 
 ## From the dock through the waterfall, past the wall, into the light
 func test_ride() -> void:

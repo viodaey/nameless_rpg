@@ -31,8 +31,7 @@ static func _open(title: String) -> Lute:
 
 func _ready() -> void:
 	layer = 60
-	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.02, 0.06, 0.78)
+	var shade := PanelContainer.new()
 	shade.position = middle - Vector2(420, 290)
 	shade.size = Vector2(840, 560)
 	add_child(shade)

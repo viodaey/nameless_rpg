@@ -5,12 +5,10 @@ extends CanvasLayer
 ##   var name: String = await dialog.ask("Knight", "Who goes there?", "Nobody")
 ##   dialog.toast("Game saved")
 
+## The same frame as every menu, with a hint of colour
 const COLORS := {
-	"black": preload("res://textures/UI/tt_texture.png"),
-	"blue": preload("res://textures/UI/dialog_texture-blue.png"),
-	"cyan": preload("res://textures/UI/dialog_texture-cyan.png"),
-	"green": preload("res://textures/UI/dialog_texture-green.png"),
-	"red": preload("res://textures/UI/dialog_texture-red.png"),
+	"black": Color.WHITE, "blue": Color(0.78, 0.86, 1.15), "cyan": Color(0.75, 1.05, 1.1),
+	"green": Color(0.82, 1.12, 0.84), "red": Color(1.25, 0.76, 0.74),
 }
 
 @onready var box: PanelContainer = $Box
@@ -146,6 +144,8 @@ func toast(text: String) -> void:
 	_toasting = true
 	while not _toasts.is_empty():
 		toast_label.text = _toasts[0]
+		toast_label.reset_size()
+		toast_label.position.x = (1600 - toast_label.size.x) * 0.5
 		# the menu pauses the game, but not this
 		var t := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		t.tween_property(toast_label, "modulate:a", 1.0, 0.15)
@@ -162,7 +162,7 @@ func _show(who: String, text: String, color: String) -> void:
 	speaker.visible = who != ""
 	text_label.text = text
 	var style: StyleBoxTexture = box.get_theme_stylebox("panel").duplicate()
-	style.texture = COLORS[color]
+	style.modulate_color = COLORS[color]
 	box.add_theme_stylebox_override("panel", style)
 	box.show()
 	text_label.visible_ratio = 0

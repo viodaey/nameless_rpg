@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="abilities" format=3]
+
+[ext_resource type="Script" uid="uid://bhk62evwj2uj1" path="res://Global/Abilities/abilities.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+_name = "Icicle"
+description = "Cold steel. Strong against wind and nature, and it can freeze."
+target = "enemy"
+target_amount = 1
+eff_1 = "dmg"
+eff_1_ele = "ice"
+eff_1_base = 1.0
+eff_1_multiplier = "dmg"
+eff_1_multiplier_multiplier = 1.2
+eff_2 = "freeze"
+eff_2_value = 1
+eff_2_base = 20.0
+animation_type = "lacerate"
+mp = 2
+cooldown = 1
+chance_to_use_multiplier = 1

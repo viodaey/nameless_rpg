@@ -7,10 +7,13 @@ extends PanelContainer
 @onready var mp: ProgressBar = $HBox/MP
 @onready var charge: ProgressBar = $HBox/Charge
 var who: Combatant
+var _fill: StyleBoxFlat
 
 
 func setup(c: Combatant) -> void:
 	who = c
+	_fill = hp.get_theme_stylebox("fill").duplicate()
+	hp.add_theme_stylebox_override("fill", _fill)
 	name_label.text = "%s  Lv %d" % [c.name, c.lvl]
 	highlight(false)
 	refresh(false)
@@ -36,11 +39,14 @@ func refresh(animate := true) -> void:
 	else:
 		hp.value = who.hp
 		mp.value = who.mp
+	_fill.bg_color = BattleUnit.hp_color(float(who.hp) / who.max_hp)
 	modulate.a = 1.0 if who.alive() else 0.45
 	for n in status_box.get_children():
 		n.queue_free()
 	for s in who.statuses:
 		status_box.add_child(BattleUnit.status_icon(s))
+	if who.guarding:
+		status_box.add_child(BattleUnit.shield())
 
 func set_charge(v: float) -> void:
 	charge.value = v

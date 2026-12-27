@@ -46,6 +46,26 @@ func learn(file: String) -> void:
 	if not file in flags.get("learned", []):
 		flags["learned"] = flags.get("learned", []) + [file]
 
+## At some levels you find out something new, and choose one of two
+const CHOICES := {
+	3: ["kick_1", "bandage_1"], 6: ["stoneThrow_1", "icicle_1"],
+	10: ["holdTheLine_1", "heavySwing_1"], 14: ["comeOn_1", "leech_1"],
+}
+
+func pending_moves() -> Array:
+	return CHOICES.keys().filter(func(l): return lvl >= l and not flags.has("move_%d" % l))
+
+func choose_moves() -> void:
+	for l in pending_moves():
+		var two: Array = CHOICES[l].map(func(f): return load("res://Global/Abilities/%s.tres" % f))
+		var text := "You have been thinking about how to fight. You could try..."
+		for a in two:
+			text += "\n%s:  %s  (%d MP)" % [a._name, a.description, a.mp]
+		var i: int = await dialog.choose("Level %d" % l, text, [two[0]._name, two[1]._name], "blue")
+		flags["move_%d" % l] = CHOICES[l][i]
+		learn(CHOICES[l][i])
+		await dialog.say("", "You learned %s!" % two[i]._name, "green")
+
 ## The page about this monster in the book
 func meet(id: String) -> Dictionary:
 	if not book.has(id):

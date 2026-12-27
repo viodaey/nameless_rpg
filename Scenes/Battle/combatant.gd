@@ -39,6 +39,12 @@ var statuses := {}
 ## Fills up to 1, then it is this one's turn
 var charge := 0.0
 var unit: Node2D
+## Takes half damage until its next turn
+var guarding := false
+## The one that gets the heavy blow it is getting ready for, or null
+var winding: Combatant
+var last_hit_by: Combatant
+var turns := 0
 
 
 static func from_hero() -> Combatant:
@@ -62,6 +68,7 @@ static func from_slot(m: monSlot) -> Combatant:
 	var c := from_species(m.species, m.lvl)
 	c.is_foe = false
 	c.slot = m
+	c.name = m.shown_name()
 	c.hp = m.hp
 	c.mp = m.mp
 	return c
@@ -94,6 +101,10 @@ static func from_species(sp: Enemy, level: int) -> Combatant:
 func alive() -> bool:
 	return hp > 0
 
+## Hurt bears hit harder
+func fury() -> float:
+	return 1.25 if species and species.instinct == "rage" and hp < max_hp * 0.5 else 1.0
+
 ## Remember hp and mp after the battle
 func write_back() -> void:
 	if is_hero:
@@ -124,6 +135,8 @@ func take_damage(amount: int) -> void:
 	hp = clampi(hp - amount, 0, max_hp)
 	if hp == 0:
 		statuses.clear()
+		winding = null
+		guarding = false
 		charge = 0
 
 func heal(amount: int) -> void:
@@ -143,6 +156,8 @@ func taunted_by() -> Combatant:
 ## [{"status": name, "damage": n}], and {"skip": status} when the turn is lost
 func begin_turn() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
+	turns += 1
+	guarding = false
 	mp = mini(max_mp, mp + MP_PER_TURN)
 	for a in cooldowns:
 		cooldowns[a] = maxi(0, cooldowns[a] - 1)

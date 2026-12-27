@@ -4,6 +4,8 @@ class_name BattleRule
 ## Everything here does nothing; a rule only overrides what it changes.
 
 var battle: Control
+## Whether enemies may get ready for heavy blows. Off by default: these fights have rules enough
+var heavy_blows := false
 ## Ended without anyone being beaten
 var peaceful := false
 ## Escaping always works

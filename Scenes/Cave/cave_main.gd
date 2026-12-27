@@ -52,7 +52,16 @@ func _meet_roy(body: Node2D) -> void:
 	if body != player_body or player_body.is_safe():
 		return
 	await dialog.say("ROY THE TERRIBLE", "WHO DARES?! I AM ROY! ROY THE TERRIBLE!", "red")
-	sceneManager.start_battle({"enemies": ["roy_the_terrible"], "lvl": max_lvl, "can_escape": false}, $Boss_R)
+	if player.lvl < 15 and inv.party().filter(func(m): return m.hp > 0).size() < 2:
+		if await dialog.choose("", "He is a great deal stronger than you are, and there is no way back once this starts.", ["Fight him", "Step back"], "red") == 1:
+			player_body.position += Vector2(0, 40)
+			player_body.grace(3.0)
+			return
+	var rule := BossRule.new("Roy", {
+		0.75: ["HOLD STILL! I USED TO BE GOOD AT THIS!"],
+		0.5: ["MY ELBOW! THAT ISN'T EVEN MY ELBOW!", "ENOUGH! SOMETHING IS CALLING, AND YOU ARE IN THE WAY!"],
+		0.2: ["WHY DOES IT KEEP SAYING COME? I'M HERE! I'VE BEEN HERE THE WHOLE TIME!"]}, 1.07)
+	sceneManager.start_battle({"enemies": ["roy_the_terrible"], "lvl": max_lvl, "can_escape": false, "rule": rule}, $Boss_R)
 
 func after_battle(result: String) -> void:
 	super(result)

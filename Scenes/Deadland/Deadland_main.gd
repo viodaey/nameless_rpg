@@ -147,7 +147,9 @@ func _wake_tree() -> void:
 	await narrate(["It reaches the oldest tree. Something creaks. It has been thirsty for three hundred years, and it doesn't recognise anybody any more."])
 	await pan(Vector2.INF, 0.8)
 	release()
-	fight_then({"enemies": ["old_orchard"], "lvl": fair_lvl(14, 24), "can_escape": true}, _calmed)
+	fight_then({"enemies": ["old_orchard"], "lvl": fair_lvl(14, 24), "can_escape": true, "rule": BossRule.new("The Oldest Tree", {
+		0.7: ["*The water has reached the first root.*"],
+		0.4: ["*It stops in the middle of a blow, as if it tastes something.*"]}, 0.85, true)}, _calmed)
 
 func _calmed() -> void:
 	freeze()

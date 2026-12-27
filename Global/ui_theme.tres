@@ -86,6 +86,28 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxFlat" id="line"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.07, 0.06, 0.09, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72, 0.56, 0.3, 1)
+
+[sub_resource type="StyleBoxFlat" id="scroll"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+bg_color = Color(0.07, 0.06, 0.09, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="grab"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+bg_color = Color(0.55, 0.43, 0.24, 1)
+
 [resource]
 default_font = ExtResource("font")
 default_font_size = 20
@@ -104,3 +126,9 @@ PanelContainer/styles/panel = SubResource("panel")
 ProgressBar/font_sizes/font_size = 13
 ProgressBar/styles/background = SubResource("bar_bg")
 ProgressBar/styles/fill = SubResource("bar_fill")
+LineEdit/styles/focus = SubResource("line")
+LineEdit/styles/normal = SubResource("line")
+VScrollBar/styles/grabber = SubResource("grab")
+VScrollBar/styles/grabber_highlight = SubResource("grab")
+VScrollBar/styles/grabber_pressed = SubResource("grab")
+VScrollBar/styles/scroll = SubResource("scroll")

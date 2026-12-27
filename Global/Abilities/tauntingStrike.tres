@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Taunting Strike"
-description = "Hits one enemy and draws all attacks to you for 2 turns."
+description = "Hits one enemy, and all of them go after you for two turns."
 target = "enemy"
 target_amount = 1
 eff_1 = "dmg"

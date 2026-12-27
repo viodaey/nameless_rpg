@@ -1,19 +1,17 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Global/dialog.gd" id="1"]
-[ext_resource type="Texture2D" path="res://textures/UI/tt_texture.png" id="2"]
 [ext_resource type="FontFile" path="res://textures/fonts/Merienda-Black.ttf" id="3"]
 
-[sub_resource type="StyleBoxTexture" id="box"]
-content_margin_left = 32.0
-content_margin_top = 22.0
-content_margin_right = 32.0
-content_margin_bottom = 22.0
-texture = ExtResource("2")
-texture_margin_left = 12.0
-texture_margin_top = 12.0
-texture_margin_right = 12.0
-texture_margin_bottom = 12.0
+[sub_resource type="StyleBoxFlat" id="ribbon"]
+content_margin_left = 34.0
+content_margin_top = 8.0
+content_margin_right = 34.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.05, 0.08, 0.9)
+border_width_top = 2
+border_width_bottom = 2
+border_color = Color(0.72, 0.56, 0.3, 1)
 
 [node name="dialog" type="CanvasLayer"]
 layer = 60
@@ -26,12 +24,11 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -520.0
-offset_top = -230.0
+offset_top = -240.0
 offset_right = 520.0
 offset_bottom = -40.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_styles/panel = SubResource("box")
 
 [node name="VBox" type="VBoxContainer" parent="Box"]
 layout_mode = 2
@@ -70,10 +67,11 @@ text = "[E] Next"
 horizontal_alignment = 2
 
 [node name="Toast" type="Label" parent="."]
-anchors_preset = 10
-anchor_right = 1.0
+offset_left = 600.0
 offset_top = 40.0
-offset_bottom = 80.0
+offset_right = 1000.0
+offset_bottom = 88.0
+theme_override_styles/normal = SubResource("ribbon")
 theme_override_constants/outline_size = 10
 theme_override_colors/font_outline_color = Color(0.05, 0.04, 0.08, 1)
 theme_override_font_sizes/font_size = 26

@@ -9,6 +9,11 @@ class_name monSlot
 @export var xp: int = 0
 @export var hp: int = 1
 @export var mp: int = 0
+## What you call it, "" for the name of its kind
+@export var nickname := ""
+## Where you met: a map from quests.PLACES, and at which level
+@export var met := ""
+@export var met_lvl := 0
 
 
 static func create(sp: Enemy, level: int) -> monSlot:
@@ -17,6 +22,9 @@ static func create(sp: Enemy, level: int) -> monSlot:
 	m.lvl = level
 	m.full_heal()
 	return m
+
+func shown_name() -> String:
+	return nickname if nickname != "" else species._name
 
 func max_hp() -> int:
 	return species.max_health_at(lvl)
@@ -48,13 +56,18 @@ func gain_xp(amount: int) -> int:
 func can_evolve() -> bool:
 	return species.evolution != null and lvl >= species.evo_lvl
 
-func evolve() -> void:
+## Returns the moves it learned by it
+func evolve() -> Array:
+	var before := species._abilities
 	var ratio := float(hp) / max_hp()
 	species = species.evolution
 	hp = roundi(max_hp() * ratio)
+	player.meet(species.id())["caught"] = true
+	return species._abilities.filter(func(a): return not a in before)
 
 func to_dict() -> Dictionary:
-	return {"species": species.id(), "lvl": lvl, "xp": xp, "hp": hp, "mp": mp}
+	return {"species": species.id(), "lvl": lvl, "xp": xp, "hp": hp, "mp": mp,
+			"nickname": nickname, "met": met, "met_lvl": met_lvl}
 
 static func from_dict(d: Dictionary) -> monSlot:
 	var sp := Enemy.by_id(d["species"])
@@ -66,4 +79,7 @@ static func from_dict(d: Dictionary) -> monSlot:
 	m.xp = int(d["xp"])
 	m.hp = int(d["hp"])
 	m.mp = int(d["mp"])
+	m.nickname = str(d.get("nickname", ""))
+	m.met = str(d.get("met", ""))
+	m.met_lvl = int(d.get("met_lvl", 0))
 	return m

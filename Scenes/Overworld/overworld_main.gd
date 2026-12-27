@@ -175,6 +175,7 @@ func _thanks() -> void:
 
 func _rest() -> void:
 	player.rest()
+	await player.choose_moves()
 	await dialog.say("", "You rest by the fire. Everyone is fully healed, and the game is saved.", "green")
 
 func _signpost(text: String) -> void:

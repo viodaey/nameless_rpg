@@ -107,7 +107,33 @@ func done(id: String) -> bool:
 func active(id: String) -> bool:
 	return stage(id) > 0 and not done(id)
 
+## The big story in one or two sentences, and what to do next
+func main_objective() -> String:
+	var p := player.scene_progression
+	if p["overworld"] < 2:
+		return "You woke up beside a fire that you didn't light. Somebody is calling, further along the path."
+	if p["overworld"] < 4:
+		return "You saved a hooded figure from the wolves. They are waiting for you at the dock, in the northwest, where the river meets the mountains."
+	if p["forest"] < 3:
+		return "The wolves have gone mad, and there are orcs in the forest. The pixies there need help. The forest is in the southwest, over the bridge."
+	if p["crypt"] == 0 and not player.flags.get("ride", false):
+		return "The forest is safe. Tell the hooded figure at the dock about it."
+	if p["crypt"] == 0:
+		return "You have seen the paintings of the great war. Something in the crypt is getting up again. Talk to %s at the dock." % ferryman()
+	if p["crypt"] == 1:
+		return "Something calls the dead out of their graves. Go down into the crypt, in the north. Around level 16, and in company."
+	if done("song"):
+		return "The song is finished, and nothing calls any more. The world is yours to walk around in."
+	if not player.flags.get("ride", false):
+		return "Roy the Terrible is beaten, but he wasn't the one who called. The hooded figure at the dock wants to show you something."
+	for id in ["storm", "murr", "bones", "versions", "song"]:
+		if not done(id):
+			return "Roy the Terrible is beaten, but he wasn't the one who called. The answer is on the painted wall behind the waterfall." + (" Next: %s." % LIST[id]["title"] if active(id) else "")
+	return ""
+
 func objective(id: String) -> String:
+	if id == "murr" and done(id) and player.flags.get("murr_dead", false):
+		return "Nobody asked him in time. He burned fifty-seven towns, and there was no mark for a fifty-eighth. You never found out why."
 	return LIST[id]["steps"].get(stage(id), "")
 
 func advance(id: String, to: int) -> void:

@@ -8,6 +8,8 @@
 [ext_resource type="Shape2D" uid="uid://4d2vmh7tx45k" path="res://enemy_resources/enemy_collision/capsule_shape_15_50.tres" id="3_pu4to"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/roy_the_terrible_battle.tres" id="bf"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/roy_the_terrible_map.tres" id="mf"]
+[ext_resource type="Resource" path="res://Global/Abilities/drain_1.tres" id="new0"]
+[ext_resource type="Resource" path="res://Global/Abilities/Multistrike_1.tres" id="new1"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_u5otb"]
 atlas = ExtResource("2_ker8k")
@@ -58,3 +60,5 @@ catch_rate = 0.0
 battle_scale = 1.6
 min_group_size = 1
 max_group_size = 1
+winds_up = true
+_abilities = Array[ExtResource("1_upic7")]([ExtResource("new0"), ExtResource("new1")])

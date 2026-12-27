@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Potion"
-description = "Restores 50 HP."
+description = "Restores 50 HP, or a third of the HP of somebody strong."
 isConsume = true
 effects = {"Heal":50}
 isTargetSelf = true

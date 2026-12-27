@@ -10,6 +10,7 @@
 [ext_resource type="Resource" uid="uid://u1o0ton5m2bt" path="res://enemy_resources/enemy_identityfiles/birdman_evo3.tres" id="evo"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/birdman_Evo2_battle.tres" id="bf"]
 [ext_resource type="SpriteFrames" path="res://enemy_spriteframes/birdman_Evo2_map.tres" id="mf"]
+[ext_resource type="Resource" path="res://Global/Abilities/tailwind_1.tres" id="new0"]
 
 [resource]
 script = ExtResource("1")
@@ -23,7 +24,7 @@ map_frames = ExtResource("mf")
 evolution = ExtResource("evo")
 evo_lvl = 30
 health = 40.0
-damage = 14.0
+damage = 12.32
 armor = 15
 xp = 15
 catch_rate = 0.7
@@ -34,4 +35,6 @@ min_group_size = 1
 max_group_size = 2
 friends = Array[String](["birdman_evo1"])
 _class = ExtResource("3")
-_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1"), ExtResource("new0")])
+atb = 125
+instinct = "weakest"
