@@ -146,6 +146,15 @@ unless she is looking at it. She never asks for a monster, only to hear about th
 The hero wakes up beside a fire that somebody else lit, with wet boots and no river nearby. Joris knows about
 a boat, and takes it back at once. Nobody has explained that yet.
 
+## How people talk
+
+- Short and plain. Say it once, and don't explain the joke or the clue.
+- Nobody knows what they can't know. A note on a door doesn't know how long it has hung there, and the figure at the
+  dock has only heard shouting. If the player needs a fact, let them see it, or find somebody who was there.
+- The voice without a name only describes what the hero sees, hears or feels.
+- Leave a gap now and then. This page is for whoever writes quests, not for the player.
+- Puzzles are the exception: what to do has to be clear.
+
 ## What nobody knows
 
 - What the Caller was before it had one voice, and if there are more of them.

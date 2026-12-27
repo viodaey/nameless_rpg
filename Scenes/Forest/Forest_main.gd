@@ -143,6 +143,7 @@ func after_battle(result: String) -> void:
 	await dialog.backdrop(CRYSTAL)
 	await dialog.say("Fire Pixie", "The forest crystal is the heart of this forest. Without it every tree here would wither.", "red")
 	await dialog.say("Water Pixie", "We sing to it every morning. Sometimes it feels like it is listening.", "cyan")
+	Sfx.play("call")
 	await dialog.say("", "For a moment the light in the crystal moves. Then it is still again.")
 	await dialog.backdrop(null)
 	var pick := await dialog.choose("Fire Pixie", "Let one of us come with you. We owe you that.", ["Fire Pixie", "Water Pixie"], "red")

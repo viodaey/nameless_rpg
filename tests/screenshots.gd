@@ -1,7 +1,7 @@
 extends "res://tests/tests.gd"
 ## Saves pictures of the maps, menus and battles, to look at after a change.
 ## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
-## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above areas)
+## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above areas title blows depth lesson notes)
 
 var dir := ""
 
@@ -760,3 +760,41 @@ func shoot_lesson() -> void:
 	b._pick("Items", inv.itemInventory.list.map(b._item_option))
 	await sec(0.8)
 	await snap("lesson_4horseman")
+
+## The forest crystal, the note on the door, and Grandfather Ent turning orange
+func shoot_notes() -> void:
+	new_game(4)
+	dialog.auto = false
+	Engine.time_scale = 1
+	player.scene_progression["overworld"] = 4
+	player.scene_progression["forest"] = 2
+	var map := await go(MAPS["Forest"], Vector2(1100, 540))
+	map.player_body.disabled_spawn = true
+	player.scene_progression["forest"] = 2
+	map.after_battle("won")
+	for i in 7:
+		await sec(2.2)
+		await snap("notes_crystal%d" % i)
+		if i == 6:
+			break
+		await press("interact")
+	await talk_out()
+	new_game(9)
+	map = await go(MAPS["Forest2"])
+	map.player_body.disabled_spawn = true
+	var cam := Camera2D.new()
+	cam.position = map.sleeper.global_position
+	cam.zoom = Vector2.ONE * 5
+	map.add_child(cam)
+	cam.make_current()
+	await sec(0.5)
+	await snap("notes_ent0")
+	map._turn()
+	await sec(1.8)
+	await snap("notes_ent1")
+	await sec(2.5)
+	await snap("notes_ent2")
+	new_game(12)
+	sceneManager.start_battle({"enemies": ["elder_ent"], "lvl": 10})
+	await sec(3)
+	await snap("notes_ent3")
