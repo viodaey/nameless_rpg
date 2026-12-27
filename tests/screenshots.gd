@@ -1,7 +1,7 @@
 extends "res://tests/tests.gd"
 ## Saves pictures of the maps, menus and battles, to look at after a change.
 ## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
-## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above)
+## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above areas)
 
 var dir := ""
 
@@ -589,3 +589,25 @@ func shoot_text() -> void:
 		else:
 			dialog._picked.emit(0)
 		await sec(0.3)
+
+## The side quests in the older areas
+func shoot_areas() -> void:
+	after_storm_and_murr(14)
+	player.flags["deadland_seen"] = true
+	player.flags["q_toll"] = 1
+	player.flags["q_minutes"] = 1
+	for m in ["Forest", "Forest2", "cave_001", "Deadland", "river", "shore"]:
+		var map := await go(MAPS[m])
+		map.player_body.disabled_spawn = true
+		await whole("areas_0" + m)
+	for spot in [["Forest", Vector2(900, 270)], ["Forest2", Vector2(760, 590)], ["Forest2", Vector2(300, 830)], ["cave_001", Vector2(440, 330)],
+			["Deadland", Vector2(500, 930)], ["Deadland", Vector2(900, 500)], ["river", Vector2(390, 500)], ["shore", Vector2(640, 730)]]:
+		var map := await go(MAPS[spot[0]], spot[1])
+		map.player_body.disabled_spawn = true
+		await sec(0.4)
+		await snap("areas_1%s_%d" % [spot[0], spot[1].x])
+	player.flags["q_orchard"] = 2
+	player.flags["levers"] = 3
+	var map := await go(MAPS["Deadland"], Vector2(480, 380))
+	await whole("areas_2bloom")
+	await snap("areas_2tree")

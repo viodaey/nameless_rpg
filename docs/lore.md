@@ -113,6 +113,25 @@ Joris painted them. He knows more than he says while he rows past.
 | 4 | Three Versions of the Same Fight | Roy the hero; Wenna, who stood still; and an empty boat with three coins in it. One arrow broke the only thing that worked, and your guide rowed it there |
 | 5 | The Wrong Note | Each of the three has one part. Together they show that the wall is wrong in the exact spot where the arrow hit. Joris always knew. To correct the note he would have had to say why |
 
+Afterwards there is a sixth, **No Wood Needed**, in Saltmere, a burned town across the water. Three hearths are still
+burning there, and they call. The three people around each fire speak as one: that is what the Caller did, before Murr
+came to burn the place down. At the last house Murr knocked instead, and said "Run". Tilly ran, and lost a shoe, which
+he has kept ever since. Her brother was Roy. He was out on the water, saw the demon walk away, saw nobody run, and took
+a bow to the peace. Maud, who comes to the beach once a year with a bucket, is descended from Tilly.
+
+## The smaller quests
+
+Every older area has one. They all show a side of the same thing: what was taken, by whom, and what it takes to give back.
+
+| Where | Quest | What it is really about |
+| --- | --- | --- |
+| Forest | Morning Song | The youngest pixie has lost the song. You help her find it, and every time it is sung something far away gets a little greyer. If you know that already, she decides to skip a day |
+| Deep forest | Past Bedtime | Grandfather Ent has been awake for three hundred years, because the crystal keeps everything green and there is never an autumn |
+| Crypt | In Order of Arrival | Hanna buried Piet, and Jans was buried with Hanna's spade. The dead only want to be greeted in the right order |
+| Dead lands | The Last Orchard | Grakk's people sent armies for the crystal. There was a spring all along, behind three gates built by three brothers who weren't speaking |
+| River cave | The Toll | The ferryman's slate of the last night: three singers with a bell, and one more, alone, who paid triple. The ferryman has scratched out his own name |
+| Far shore | The Minutes | The sky people voted on warning the ground. Eleven against four, and then they talked about a leak |
+
 The chest by the water opens for whoever knows how many people were in the first picture.
 
 ## What nobody knows
@@ -125,21 +144,14 @@ The chest by the water opens for whoever knows how many people were in the first
 
 ## Ideas for later
 
-**The vote.** A quest with the flock. Someone has kept the minutes of the meeting in which the sky people decided to say
-nothing, and wants to know if they should be read out to the young ones.
-
-**The hearth.** One house still has a fire that never needed wood. The family is very happy with it.
+**The hearth.** One house in a town that was never burned still has a fire that needs no wood. The family is very happy
+with it.
 
 **Autumn.** The pixies are divided. One half wants to go back to singing every day. An orc and a pixie have to share out
 one spring between two countries, and the player carries the bucket.
 
-**The fifty-seven.** Ruins of the burned towns, each with one thing that Murr remembers about it. He asks you to put
-something back.
-
-**The two he warned.** Two of the marks have a circle around them. Somebody's great-grandmother lived because a demon
-knocked on the door and said "run".
-
-**The marks in the river.** Three posts of the old landing. A kabout fishing there hooks the last toll slate.
+**The other fifty-six.** Saltmere is one of them. Oldford and Three Chimneys are on Murr's tally as well, and the
+circle around Three Chimneys means that somebody there was warned too.
 
 **The shrine.** A ring of six stones in the order in which the elements beat each other, and a golem that changes
 element every round.

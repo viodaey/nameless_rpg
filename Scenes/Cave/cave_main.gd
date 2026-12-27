@@ -1,16 +1,30 @@
-extends MapScene
+extends StoryMap
 ## Used by both cave rooms: cave_001 (entrance) and cave_00b (Roy)
 
 const FIRST := "res://Scenes/Cave/cave_001.tscn"
 const ROY := "res://Scenes/Cave/cave_00b.tscn"
 
+const DIGGER := "Obe"
+## In Order of Arrival: three graves, left to right, and what is on them
+const GRAVES := [
+	["hanna", Vector2(288, 262), "\"Hanna. She dug Piet's grave, and dug it well.\""],
+	["jans", Vector2(416, 262), "\"Corporal Jans. There was nobody left to dig, so we gave him Hanna's spade.\""],
+	["piet", Vector2(545, 262), "\"Piet. It is very quiet here. You get used to it.\""],
+]
+const ORDER: Array[String] = ["piet", "hanna", "jans"]
+
 var _roy_spot: Vector2
+var _candles := {}
+var _burning: Array[String] = []
 
 func _setup() -> void:
 	if has_node("CaveRoyEntrance"):
 		add_exit($CaveExit, "res://Scenes/Overworld/overworld.tscn", Vector2(0, -34))
 		add_exit($CaveRoyEntrance, ROY, Vector2(-34, 0))
+		_graves()
 		return
+	chest("ChestBones", Vector2(236, 92), inv.item_id[4], 2)
+	chest("ChestShelf", Vector2(780, 580), inv.item_id[3], 2)
 	add_exit($CaveExit, FIRST, Vector2(34, 0))
 	_open_arches()
 	if player.scene_progression["crypt"] >= 2:
@@ -81,3 +95,70 @@ func _skull() -> void:
 		await dialog.say(WHO, "There's someone else in there with me. She'll have opinions.")
 	else:
 		await dialog.say(WHO, "Take your time. I'm not going anywhere. Clearly.")
+
+
+# --- In Order of Arrival -----------------------------------------------------
+
+func _graves() -> void:
+	y_sort_enabled = true
+	world_enemies = world_enemies.duplicate()
+	world_enemies.append(Enemy.by_id("cantor"))
+	chest("ChestNorth", Vector2(90, 90), inv.item_id[5], 1)
+	chest("ChestEast", Vector2(1100, 130), inv.item_id[0], 3)
+	actor("skellywarrior_evo1", Vector2(486, 590), true)
+	add_interactable(Vector2(486, 594), "Talk", _digger, 40)
+	if quests.stage("order") == 0:
+		mark(Vector2(486, 590))
+	for g in GRAVES:
+		var c := prop("candle_off", g[1])
+		var l := PointLight2D.new()
+		l.name = "Light"
+		l.texture = texture("light")
+		l.texture_scale = 1.6
+		l.color = Color("ffb870")
+		c.add_child(l)
+		_candles[g[0]] = c
+		add_interactable(g[1] + Vector2(0, 8), "Read", _grave.bind(g), 36)
+	_show_candles()
+
+func _show_candles() -> void:
+	for k in _candles:
+		var on: bool = quests.done("order") or quests.stage("order") == 2 or k in _burning
+		_candles[k].texture = texture("candle_on" if on else "candle_off")
+		_candles[k].get_node("Light").energy = 1.0 if on else 0.25
+
+func _grave(g: Array) -> void:
+	if quests.stage("order") != 1 or g[0] in _burning:
+		await narrate([g[2]])
+		return
+	if await dialog.choose("", g[2], ["Light the candle", "Leave it"]) == 1:
+		return
+	if ORDER[_burning.size()] != g[0]:
+		_burning.clear()
+		_show_candles()
+		await narrate(["The candle goes out, and so do the others. From the walls comes an indignant murmur: \"I was here FIRST.\""])
+		sceneManager.start_battle({"enemies": ["cantor", "skellywarrior_evo1"], "lvl": fair_lvl(6, 15, -1)})
+		return
+	_burning.append(g[0])
+	_show_candles()
+	if _burning.size() == ORDER.size():
+		quests.advance("order", 2)
+		await narrate(["The three flames bend towards each other, like people who are being polite. It becomes a different kind of quiet."])
+
+func _digger() -> void:
+	freeze()
+	match quests.stage("order"):
+		0:
+			await narrate(["Don't be alarmed. I'm not one of the loud ones. Obe, gravedigger. Well, former everything.",
+				"Since that racket began they all get up at night, and then they argue about who was here first. The dead are very particular about that."], DIGGER)
+			await narrate(["Three of them started it, in the room with the three slabs. If somebody lit their candles in the order in which they came, they would be satisfied. I'd do it, but I came later. They don't take it from me."], DIGGER)
+			quests.advance("order", 1)
+		1:
+			await narrate(["The one who was here first, first. It says so on the slabs, if you read them all. They won't say it outright. They think it's obvious."], DIGGER)
+		2:
+			await narrate(["Hear that? No, neither do I. Lovely.", "Take this. People put things in with you, and then you lie there for three hundred years thinking: what am I supposed to do with it?"], DIGGER)
+			quests.finish("order")
+			await gift([[4, 2], [5, 1]])
+		_:
+			await narrate(["Roy? He wasn't buried here first, he was buried here LOUDEST." if player.scene_progression["crypt"] < 2 else "So Roy has calmed down as well. He never could stand waiting for his turn."], DIGGER)
+	release()

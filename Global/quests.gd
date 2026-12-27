@@ -33,6 +33,29 @@ const LIST := {
 		2: "The girl in the last fire lost a shoe. You have seen it before, in Murr's den.",
 		3: "Take Tilly's shoe home. There is a doorpost with names on it in Saltmere, close to the beach.",
 		99: "Murr knocked before he burned Saltmere, and a girl called Tilly got away. Her brother Roy was out on the water, and never knew."}},
+	"morning": {"title": "Morning Song", "steps": {
+		1: "The little pixie in the forest has lost the morning song. Three flowers each know a piece: in the west, in the south, and near where the orcs were. Then go back to her.",
+		99: "She knows it again. When she sings, everything grows, and somewhere far away something gets a little greyer."}},
+	"bedtime": {"title": "Past Bedtime", "steps": {
+		1: "Grandfather Ent can't sleep. Light all five mushrooms in the ring, in the deep forest. Each one also switches the two next to it.",
+		2: "He is asleep. Tell Bartel, at the mushroom house.",
+		99: "The deep forest has seen its first autumn leaf in three hundred years."}},
+	"order": {"title": "In Order of Arrival", "steps": {
+		1: "Light the candles on the three graves in the crypt, in the order in which the dead arrived. It says on the slabs who was first.",
+		2: "It is quiet. Tell Obe, near the entrance of the crypt.",
+		99: "The dead in the crypt have agreed on who was here first."}},
+	"orchard": {"title": "The Last Orchard", "steps": {
+		1: "Get the water from the spring to the oldest tree in the dead lands. All three gates have to be open, and every lever moves more than one.",
+		2: "There are leaves on the trees. Tell Grakk, at the orcs' camp.",
+		99: "Something grows in the dead lands again. It didn't take a crystal, only water."}},
+	"toll": {"title": "The Toll", "steps": {
+		1: "Wim dropped the ferryman's slate. Three pieces lie along the river: close by, past the round floor on the lower bank, and at the end of the wall.",
+		2: "Take the three pieces back to Wim, by the old landing.",
+		99: "On the last night one more person was rowed across, and paid triple. The ferryman has scratched out his own name."}},
+	"minutes": {"title": "The Minutes", "steps": {
+		1: "Catch the three pages that blew away on the far shore: two in the meadow, one on the level above. They fly up twice, and then they are tired.",
+		2: "Take the pages back to Quill.",
+		99: "The sky people voted on warning the ground. Eleven against four. Then they talked about a leak."}},
 }
 
 ## The song. Every number is a key: 0 up, 1 left, 2 down, 3 right
@@ -49,6 +72,8 @@ const CHAPTERS := [
 	{"title": "4  Three Versions of the Same Fight", "lvl": 18, "scene": "river", "done": ["storm", "murr", "bones"]},
 	{"title": "5  The Wrong Note", "lvl": 19, "scene": "dock", "done": ["storm", "murr", "bones", "versions"]},
 	{"title": "+  No Wood Needed (Saltmere)", "lvl": 8, "scene": "saltmere", "done": ["storm", "murr"]},
+	{"title": "+  Deep forest", "lvl": 10, "scene": "Forest2", "done": ["storm", "murr"]},
+	{"title": "+  Dead lands", "lvl": 18, "scene": "Deadland", "done": ["storm", "murr"]},
 ]
 const SCENES := {
 	"river": "res://Scenes/Story/river.tscn",
@@ -56,6 +81,8 @@ const SCENES := {
 	"den": "res://Scenes/Story/den.tscn",
 	"crater": "res://Scenes/Story/crater.tscn",
 	"below": "res://Scenes/Story/below.tscn",
+	"Forest2": "res://Scenes/Forest2/Forest2.tscn",
+	"Deadland": "res://Scenes/Deadland/Deadland.tscn",
 	"saltmere": "res://Scenes/Story/saltmere.tscn",
 	"roy": "res://Scenes/Cave/cave_00b.tscn",
 	"dock": "res://Scenes/Overworld/overworld.tscn",
@@ -103,7 +130,9 @@ func jump(c: Dictionary) -> void:
 	for f in ["murr_dead", "song_0", "song_1", "song_2", "relic", "chest_river", "wall_picture", "clue_bell", "clue_shoe",
 			"clue_tally", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen",
 			"hearth_0", "hearth_1", "hearth_2", "hearth_lesson", "saltmere_seen", "roy_home", "murr_shoe",
-			"maud", "maud_tilly", "chimneys", "chimney_down"]:
+			"maud", "maud_tilly", "chimneys", "chimney_down",
+			"ring", "levers", "bear_chest", "morning_0", "morning_1", "morning_2", "shard_0", "shard_1", "shard_2", "drowned_down",
+			"page_0", "page_1", "page_2", "minutes_read"]:
 		player.flags.erase(f)
 	while player.lvl < c["lvl"]:
 		player.gain_xp(calc.xp_needed(player.lvl))

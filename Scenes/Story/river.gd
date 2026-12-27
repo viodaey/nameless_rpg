@@ -25,6 +25,9 @@ const RIDE := [
 	[2290, "Here the paint stops. I never... they never got any further than this."],
 ]
 
+const FISHER := Vector2(362, 478)
+const SHARDS: Array[Vector2] = [Vector2(250, 516), Vector2(880, 590), Vector2(2226, 300)]
+
 var ferry: Ferry
 var _skip := false
 var _riding := false
@@ -65,6 +68,7 @@ func _setup() -> void:
 		player_body.position = $Boat.position + Vector2(-54, -4)
 	elif sceneManager.last_scene in [BELOW, CRATER] and arrive_at == Vector2.INF:
 		player_body.position = $Shrine.position + Vector2(0, 40) if sceneManager.last_scene == BELOW else Vector2(_pictures[7].position.x, 300)
+	_toll()
 	_mark_quests()
 
 func _enter() -> void:
@@ -439,4 +443,78 @@ func _blank() -> void:
 	dialog.picture(null)
 	quests.finish("song")
 	AudioPlayer.play_music_level("river")
+	release()
+
+
+# --- The Toll ----------------------------------------------------------------
+
+func _toll() -> void:
+	min_lvl = 5
+	max_lvl = 18
+	chest("ChestLedge", Vector2(656, 636), inv.item_id[5], 1)
+	actor("kabout", FISHER)
+	add_interactable(FISHER + Vector2(0, 4), "Talk", _fisher, 38)
+	if quests.stage("toll") == 0:
+		mark(FISHER)
+	if quests.stage("toll") != 1:
+		return
+	for i in SHARDS.size():
+		if not player.flags.get("shard_%d" % i, false):
+			_add_shard(i)
+	# they come for the pieces as well
+	monster("drowned", Vector2(960, 500))
+	monster("drowned", Vector2(600, 590))
+
+func _add_shard(i: int) -> void:
+	var s := prop("shard", SHARDS[i])
+	var l := PointLight2D.new()
+	l.texture = texture("light")
+	l.texture_scale = 0.7
+	l.color = Color("a8c8ff")
+	s.add_child(l)
+	add_interactable(SHARDS[i], "Pick up", _shard.bind(i, s), 34)
+
+func _shards() -> int:
+	return range(3).filter(func(k): return player.flags.get("shard_%d" % k, false)).size()
+
+func _shard(i: int, s: Sprite2D) -> void:
+	if i == 1 and not player.flags.get("drowned_down", false):
+		await narrate(["You reach for the piece of slate. Out of the water, a hand reaches for it too."])
+		fight_then({"enemies": ["drowned", "drowned"], "lvl": fair_lvl(5, 17)}, func():
+			player.flags["drowned_down"] = true
+			await arrived()
+			await _shard(i, s))
+		return
+	player.flags["shard_%d" % i] = true
+	s.queue_free()
+	_remove_interactable(SHARDS[i])
+	await narrate([["A piece of slate. \"...of the white cloth. One boat.\"", "A piece of slate. \"Over: three singers, one with a bell. No weapons. Paid: nothing, it's for a good cause.\"",
+		"A piece of slate. \"Then one more, alone, in a long coat. Paid: triple.\" After that there is no line for the way back."][i]])
+	if _shards() < 3:
+		dialog.toast("%d of 3 pieces" % _shards())
+	else:
+		quests.advance("toll", 2)
+
+func _fisher() -> void:
+	const WIM := "Wim"
+	freeze()
+	match quests.stage("toll"):
+		0:
+			await narrate(["Shh. They're biting. Well, something is. Yesterday I had a helmet, with somebody still in it.",
+				"And this morning I hooked the ferryman's old toll slate! Everything was on it, who crossed and what they paid. I was so pleased that I dropped it."], WIM)
+			await narrate(["Three pieces. The river always leaves things on the bank: one close by, one past the round floor, and one all the way at the end of the wall. Mind the soldiers. They think it's theirs."], WIM)
+			quests.advance("toll", 1)
+			for i in SHARDS.size():
+				_add_shard(i)
+			monster("drowned", Vector2(960, 500))
+		1:
+			await narrate(["%d of the 3. One close by, one past the round floor on the lower bank, one at the end of the wall." % _shards()], WIM)
+		2:
+			await narrate(["Let me see... it fits! \"The night of the white cloth. One boat. Over: three singers, one with a bell. Then one more, alone, in a long coat. Paid: triple.\"",
+				"Underneath, where the ferryman signs, somebody has scratched the name out. They must have pressed very hard. The slate is almost through."], WIM)
+			await narrate(["Who scratches out his own name? You'd think he was ashamed of something." if not quests.done("versions") else "You know whose name it is, don't you? I can see it. Don't tell me. It's a good fish that you throw back."], WIM)
+			quests.finish("toll")
+			await gift([[5, 2], [0, 3]])
+		_:
+			await narrate(["I'm hanging the slate up by the posts. Somebody should be able to read it. It's a good spot, this. Very quiet, apart from the soldiers."], WIM)
 	release()

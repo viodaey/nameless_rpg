@@ -83,7 +83,8 @@ func full_heal() -> void:
 		m.full_heal()
 
 ## 2: new overworld, and the rescue of the hooded figure
-const SAVE_VERSION := 2
+## 3: redrawn deep forest and dead lands
+const SAVE_VERSION := 3
 const SAVED := ["_name", "max_health", "health", "damage", "armor", "lvl", "xp", "mp", "max_mp"]
 
 func save_game() -> bool:
@@ -130,5 +131,8 @@ func load_game() -> bool:
 		scene_progression["overworld"] = 4 if met else 0
 		if d["scene"] == START_SCENE:
 			pos = Vector2.INF
+	# these two were redrawn, and the old spot can be inside a wall now
+	if int(d.get("version", 1)) < 3 and d["scene"].get_file() in ["Forest2.tscn", "Deadland.tscn"]:
+		pos = Vector2.INF
 	sceneManager.goto_scene(d["scene"], pos)
 	return true

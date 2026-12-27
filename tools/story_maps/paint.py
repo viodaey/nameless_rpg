@@ -109,6 +109,8 @@ class Canvas:
         spots = np.argwhere(nd.binary_erosion(mask, iterations=6))
         for y, x in spots[self.rng.integers(0, len(spots), n)]:
             for dx in range(0, self.rng.integers(5, 12), 3):
+                if x + dx + 1 >= self.w:
+                    break
                 self.img[y - 1, x + dx, :3] = hexc("4f8248")
                 self.img[y, x + dx + 1, :3] = hexc("4f8248")
 

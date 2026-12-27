@@ -1,7 +1,13 @@
-extends MapScene
+extends StoryMap
 ## The forest, with the scene in which orcs try to rob the pixies.
+## Afterwards: Morning Song. The youngest pixie has lost the tune, and three flowers still know a piece of it.
 
 const PATH := "res://Scenes/Forest/Forest.tscn"
+
+const LITTLE := Vector2(928, 236)
+const FLOWERS: Array[Vector2] = [Vector2(112, 300), Vector2(560, 524), Vector2(432, 172)]
+const TUNE: Array[int] = [0, 3, 1, 0, 2, 3]
+const BEAR := Vector2(868, 46)
 
 @onready var scene1: Node2D = $Forest_subscene1
 @onready var scene_cam: Camera2D = $Forest_subscene1/dialogue/diaCamera2D
@@ -25,6 +31,7 @@ func _setup() -> void:
 	player_body.disabled_spawn = player.scene_progression["forest"] == 0
 	if player.scene_progression["forest"] >= 3:
 		_remove_orcs()
+		_settle()
 
 func _path_is_free() -> bool:
 	if player.scene_progression["forest"] >= 3:
@@ -91,6 +98,7 @@ func after_battle(result: String) -> void:
 	await dialog.say("", "%s (level %d) joined you! You can arrange your party in the menu." % [m.species._name, m.lvl], "green")
 	await dialog.say("Water Pixie", "The path in the west is open again. And someone at the dock was asking about you...", "cyan")
 	_remove_orcs()
+	_settle()
 	player_body.frozen = false
 
 func _remove_orcs(pixies_too := true) -> void:
@@ -123,3 +131,71 @@ func _give_back_camera() -> void:
 	scene_cam.enabled = false
 	player_body.get_node("Camera2D").make_current()
 	player_body.frozen = false
+
+
+# --- once it is quiet again --------------------------------------------------
+
+func _settle() -> void:
+	y_sort_enabled = true
+	chest("ChestPath", Vector2(160, 588), inv.item_id[0], 2)
+	chest("ChestEast", Vector2(1080, 204), inv.item_id[1], 3)
+	if not player.flags.get("bear_chest", false):
+		prop("../Tilesets/overworld/chest", BEAR + Vector2(18, 2))
+		actor("warbear_evo1", BEAR, true)
+		add_interactable(BEAR + Vector2(8, 6), "Look", _bear, 44)
+	actor("PixieWater", LITTLE, true)
+	add_interactable(LITTLE + Vector2(0, 6), "Talk", _little, 40)
+	if quests.stage("morning") == 0:
+		mark(LITTLE)
+	for i in FLOWERS.size():
+		var f := prop("singing_flower", FLOWERS[i])
+		var l := PointLight2D.new()
+		l.texture = texture("light")
+		l.texture_scale = 0.5
+		l.energy = 0.45
+		l.color = Color("a8f0c0")
+		f.add_child(l)
+		add_interactable(FLOWERS[i], "Listen", _flower.bind(i), 34)
+
+func _bear() -> void:
+	if await dialog.choose("", "A bear is asleep with its head on a chest. It looks comfortable.", ["Pull the chest out", "Let it sleep"]) == 1:
+		return
+	fight_then({"enemies": ["warbear_evo1", "warbear_evo1"], "lvl": fair_lvl(4, 11)}, func():
+		await arrived()
+		player.flags["bear_chest"] = true
+		await gift([[5, 1], [3, 1], [2, 3]])
+		reload_here())
+
+func _flower(i: int) -> void:
+	if quests.stage("morning") != 1:
+		await narrate(["A flower with a small light in it. If you hold still, it hums two notes."])
+		return
+	if await Lute.learn("A piece of the morning song", TUNE.slice(i * 2, i * 2 + 2)):
+		player.flags["morning_%d" % i] = true
+		var n := range(3).filter(func(k): return player.flags.get("morning_%d" % k, false)).size()
+		dialog.toast("You know %d of the 3 pieces" % n)
+
+func _little() -> void:
+	const WHO := "Little Pixie"
+	freeze()
+	if quests.done("morning"):
+		await narrate(["Mi, mi, miii... I still know it! Do you want to hear it again? You do, don't you."], WHO, "cyan")
+		player.full_heal()
+		await dialog.say("", "You are fully healed.", "green")
+	elif quests.stage("morning") == 0:
+		await narrate(["Don't tell anyone, please. Tomorrow I'm allowed to start the morning song, for the first time. And I've lost it. All of it.",
+			"There are three flowers in this forest that hum along every day. They each still know a piece. But I'm not allowed to go that far by myself."], WHO, "cyan")
+		quests.advance("morning", 1)
+	elif range(3).all(func(k): return player.flags.get("morning_%d" % k, false)):
+		await narrate(["You've got it? All of it? Do it with me, then I won't get stuck."], WHO, "cyan")
+		if await Lute.learn("The morning song", TUNE):
+			await narrate(["Around you the flowers open, one after the other. It is beautiful. Somewhere, very far away, something gets a little greyer."])
+			if player.flags.get("crystal_truth", false):
+				await narrate(["You're looking so sad. Is it true, then, what they say? That it comes from somewhere?", "Then I'll start tomorrow, and the day after I'll keep my mouth shut. Someone has to start with that as well."], WHO, "cyan")
+			else:
+				await narrate(["That was it! Every day, for ever! Where does it all come from, do you think?"], WHO, "cyan")
+			quests.finish("morning")
+			await gift([[3, 2], [2, 3]])
+	else:
+		await narrate(["Three flowers: one in the west, one in the south, and one not far from where the orcs were. Listen carefully!"], WHO, "cyan")
+	release()

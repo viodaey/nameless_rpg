@@ -12,6 +12,10 @@ const SALTMERE := "res://Scenes/Story/saltmere.tscn"
 const OVERWORLD := "res://Scenes/Overworld/overworld.tscn"
 const FIGURE := "res://enemy_spriteframes/hooded_figure_map.tres"
 
+## What happens after the fight that was started with fight_then
+var _if_won := Callable()
+var _if_not := Callable()
+
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var hero: AnimatedSprite2D = $Player/AnimatedSprite2D
 
@@ -72,6 +76,45 @@ func prop(file: String, pos: Vector2) -> Sprite2D:
 	s.position = pos
 	add_child(s)
 	return s
+
+## A chest that stays empty once it has been opened
+func chest(id: String, pos: Vector2, contents: item, amount := 1) -> void:
+	var s := Sprite2D.new()
+	s.name = id
+	s.texture = load("res://textures/Tilesets/overworld/chest.png")
+	s.texture_filter = TEXTURE_FILTER_NEAREST
+	s.centered = false
+	s.offset = Vector2(-10, -2)
+	s.position = pos
+	add_child(s)
+	add_chest(s, contents, amount)
+
+func gift(things: Array) -> void:
+	var words := []
+	for t in things:
+		inv.add_item(inv.item_id[t[0]], t[1])
+		words.append("%s x%d" % [inv.item_id[t[0]]._name, t[1]])
+	await dialog.say("", "Got %s!" % " and ".join(words), "green")
+
+## A monster that walks around, like the ones that appear by themselves
+func monster(id: String, pos: Vector2) -> void:
+	var n := preload("res://Global/globalNPC.tscn").instantiate()
+	n.enemy = Enemy.by_id(id)
+	n.position = pos
+	add_child(n)
+
+func fight_then(setup: Dictionary, won: Callable, not_won := Callable()) -> void:
+	_if_won = won
+	_if_not = not_won
+	sceneManager.start_battle(setup)
+
+func after_battle(result: String) -> void:
+	super(result)
+	var next := _if_won if result == "won" else _if_not
+	_if_won = Callable()
+	_if_not = Callable()
+	if next.is_valid():
+		next.call()
 
 func walk(who: AnimatedSprite2D, to: Vector2, speed := 60.0) -> void:
 	who.flip_h = to.x > who.position.x

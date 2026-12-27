@@ -28,8 +28,6 @@ var _low := AudioStreamPlayer.new()
 var _ruin_light: Color
 var _cast: Array[Node2D] = []
 var _knocked: Array[String] = []
-## What to do after winning the fight that was started here
-var _won := Callable()
 var _maud_mark: Label
 
 
@@ -198,22 +196,14 @@ func _touch(i: int) -> void:
 		return
 	if i == 2 and not player.flags.get("chimney_down", false):
 		await narrate(["You stay standing. The fire doesn't get any smaller. Behind it, the chimney takes a deep breath."])
-		_won = func():
+		player_body.frozen = false
+		fight_then({"enemies": ["hearth_golem"], "lvl": fair_lvl(7, 18), "can_escape": true, "rule": HearthRule.new()}, func():
 			player.flags["chimney_down"] = true
 			freeze()
 			await arrived()
-			await _put_out(2)
-		player_body.frozen = false
-		sceneManager.start_battle({"enemies": ["hearth_golem"], "lvl": fair_lvl(7, 18), "can_escape": true, "rule": HearthRule.new()})
+			await _put_out(2))
 		return
 	await _put_out(i)
-
-func after_battle(result: String) -> void:
-	super(result)
-	var next := _won
-	_won = Callable()
-	if result == "won" and next.is_valid():
-		next.call()
 
 func _put_out(i: int) -> void:
 	var fire: AnimatedSprite2D = fires[i]

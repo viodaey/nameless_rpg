@@ -1,7 +1,7 @@
 extends Node
 ## Run with:  godot --headless --path . res://tests/tests.tscn
 ## or only some parts, which can run side by side:  ... tests.tscn -- maps save
-## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song lute chapters crystal hearths hearthfights,
+## (parts: formulas species inventory statuses capture maps walking redrawn spawning save story rescue input ride storm murr bones versions song lute chapters crystal hearths hearthfights morning bedtime order orchard toll minutes areafights,
 ##  balance, or one row of it such as balance:Forest)
 ## Exit code is the number of failed checks.
 
@@ -45,11 +45,11 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "hearths", "hearthfights"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areafights"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
-		if p.begins_with("balance"):
-			await test_balance(p.get_slice(":", 1) if ":" in p else "")
+		if ":" in p:
+			await call("test_" + p.get_slice(":", 0), p.get_slice(":", 1))
 		else:
 			await call("test_" + p)
 		print("%s done in %.1f s" % [p, (Time.get_ticks_msec() - t) / 1000.0])
@@ -299,7 +299,10 @@ func test_walking() -> void:
 	# can you walk to everything?
 	player.flags["ride"] = true
 	player.flags["q_bones"] = 1
-	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "den", "below", "saltmere"]:
+	player.flags["q_storm"] = quests.DONE
+	player.flags["q_toll"] = 1
+	player.flags["q_minutes"] = 1
+	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "den", "below", "saltmere", "Deadland"]:
 		var map := await go(MAPS[name])
 		map.player_body.disabled_spawn = true
 		for n in map.get_children():
@@ -326,6 +329,28 @@ func test_walking() -> void:
 				else:
 					best = minf(best, p.distance_to(goals[g][0]))
 			check(best <= goals[g][1], "%s: can't walk to %s (closest %d)" % [name, g, best])
+
+## The deep forest and the dead lands were redrawn: whoever saved in the old ones starts at the entrance
+func test_redrawn() -> void:
+	new_game(10)
+	for m in ["Forest2", "Deadland"]:
+		var map := await go(MAPS[m])
+		var start := map.player_body.position
+		for version in [2, 3]:
+			map.player_body.position = start + Vector2(-20 if m == "Forest2" else 40, 0)
+			player.save_game()
+			var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(player.save_path))
+			check(int(d["version"]) == 3, "saves have the new version")
+			d["version"] = version
+			var f := FileAccess.open(player.save_path, FileAccess.WRITE)
+			f.store_string(JSON.stringify(d))
+			f.close()
+			var old := map.get_instance_id()
+			player.load_game()
+			check(await until(func(): return not sceneManager.busy and sceneManager.map() != null and sceneManager.map().get_instance_id() != old), "%s loads" % m)
+			map = sceneManager.map()
+			map.player_body.disabled_spawn = true
+			check((map.player_body.position.distance_to(start) < 6) == (version == 2), "%s, version %d: in the right place (%s)" % [m, version, map.player_body.position])
 
 func test_spawning() -> void:
 	new_game(10)
@@ -474,11 +499,12 @@ func test_story() -> void:
 	for i in 3:
 		inv.add_monster(monSlot.create(Enemy.by_id("wolffire_evo1"), 28))
 	map = await go(MAPS["cave_00b"])
+	var before := map.interactables.size()
 	map._meet_roy(map.player_body)
 	await real_fight()
 	check(player.scene_progression["crypt"] == 2, "Roy is beaten")
 	await get_tree().process_frame
-	check(map.interactables.size() == 2, "the passage opens, and the skull is there")
+	check(map.interactables.size() == before + 2, "the passage opens, and the skull is there")
 	# losing brings you back to the campfire, healed
 	new_game(1)
 	player.scene_progression["overworld"] = 4
@@ -885,7 +911,169 @@ func test_crystal() -> void:
 	check(not sceneManager.map()._pixie_news().is_empty(), "Joris has something to say about it")
 	player.flags["q_song"] = quests.DONE
 	var after := await go(MAPS["Deadland"])
-	check(after.interactables.size() == 2, "something grows after the finale")
+	check(after.interactables.any(func(i): return i["pos"].distance_to(after.STONE) < 60 and i["pos"] != after.interactables[0]["pos"]), "something grows after the finale")
+
+# --- the side quests in the older areas ---------------------------------------
+
+## A strong hero, so that the test is about the quest and not about the fights
+func hero() -> void:
+	after_storm_and_murr(14)
+	player.max_health = 9999
+	player.health = 9999
+	player.damage = 900
+
+## The fight that should start now, and back to the map
+func quest_fight(who: String) -> void:
+	check(await until(func(): return sceneManager.in_battle() and sceneManager.current_scene is Control), "%s fights" % who)
+	await real_fight()
+	check(await until(func(): return not sceneManager.in_battle() and not sceneManager.busy and not sceneManager.map().player_body.frozen), "after %s you can walk on" % who)
+
+func test_morning() -> void:
+	hero()
+	var map := await go(MAPS["Forest"])
+	await map._flower(0)
+	check(quests.stage("morning") == 0 and not player.flags.has("morning_0"), "a flower only teaches you once you have been asked")
+	await map._little()
+	check(quests.stage("morning") == 1, "the little pixie asks for help")
+	await map._little()
+	check(quests.stage("morning") == 1, "and needs all three pieces")
+	for i in 3:
+		await map._flower(i)
+	map = await go(MAPS["Forest"])
+	await map._little()
+	check(quests.done("morning"), "the morning song is complete")
+	var den: Vector2 = map.BEAR
+	await map._bear()
+	await quest_fight("the bear")
+	check(await until(func(): return player.flags.get("bear_chest", false) and not sceneManager.busy), "the chest is yours")
+	check(not sceneManager.map().interactables.any(func(i): return i["pos"].distance_to(den) < 20), "and the bear is gone")
+
+func test_bedtime() -> void:
+	hero()
+	var map := await go(MAPS["Forest2"])
+	await map._gnome()
+	check(quests.stage("bedtime") == 1, "Bartel asks for help")
+	# the ring can be solved from every position, so nobody can get stuck
+	for start in 32:
+		var ways := 0
+		for way in 32:
+			var now := start
+			for i in 5:
+				if way >> i & 1:
+					now ^= 1 << i | 1 << (i + 1) % 5 | 1 << (i + 4) % 5
+			ways += int(now == 31)
+		check(ways == 1, "the ring can be solved from %d" % start)
+	for way in 32:
+		var now: int = map.RING_START
+		for i in 5:
+			if way >> i & 1:
+				now ^= 1 << i | 1 << (i + 1) % 5 | 1 << (i + 4) % 5
+		if now == 31:
+			for i in 5:
+				if way >> i & 1:
+					await map._touch(i)
+	await quest_fight("Grandfather Ent")
+	check(await until(func(): return quests.stage("bedtime") == 2), "he falls asleep")
+	map = await go(MAPS["Forest2"])
+	check(map.lit() == 31, "the lights stay on")
+	await map._gnome()
+	check(quests.done("bedtime"), "Bartel is happy")
+
+func test_order() -> void:
+	hero()
+	var map := await go(MAPS["cave_001"])
+	await map._digger()
+	check(quests.stage("order") == 1, "Obe asks for help")
+	await map._grave(map.GRAVES[1])
+	await quest_fight("a wrong candle")
+	check(map._burning.is_empty() and quests.stage("order") == 1, "and you start again")
+	for who in map.ORDER:
+		await map._grave(map.GRAVES.filter(func(g): return g[0] == who)[0])
+	check(quests.stage("order") == 2, "the right order brings peace")
+	await map._digger()
+	check(quests.done("order"), "Obe is happy")
+
+func test_orchard() -> void:
+	hero()
+	var map := await go(MAPS["Deadland"])
+	check(await until(func(): return not map.player_body.frozen), "you can walk on")
+	await map._elder()
+	check(quests.stage("orchard") == 1, "Grakk asks for help")
+	check(map.get_node("Flow0").visible and not map.get_node("Flow1").visible, "the water stops at the first gate")
+	var good := 0
+	for way in 8:
+		var open: int = map.GATES_START
+		for i in 3:
+			if way >> i & 1:
+				open ^= map.LEVERS[i]
+		good += int(open == 7)
+	check(good == 1, "there is one right position of the levers (%d)" % good)
+	await map._pull(2)
+	check(map.get_node("Flow1").visible and not map.get_node("Flow2").visible, "one lever moves the water on")
+	await map._pull(2)
+	await map._pull(0)
+	await map._pull(1)
+	await quest_fight("the oldest tree")
+	check(await until(func(): return quests.stage("orchard") == 2 and not map.player_body.frozen), "the tree calms down")
+	check(map.get_node("Flow3").visible and map.get_node("Alive").visible and not map.get_node("Dead").visible, "the orchard has leaves")
+	map = await go(MAPS["Deadland"])
+	check(map.get_node("Green").visible and map.get_node("Flow3").visible, "and keeps them")
+	await until(func(): return not map.player_body.frozen)
+	await map._elder()
+	check(quests.done("orchard"), "Grakk is happy")
+
+func test_toll() -> void:
+	hero()
+	var map := await go(MAPS["river"])
+	await map._fisher()
+	check(quests.stage("toll") == 1, "Wim asks for help")
+	map = await go(MAPS["river"])
+	for i in 3:
+		var there: Array = map.interactables.filter(func(k): return k["pos"].distance_to(map.SHARDS[i]) < 1)
+		check(there.size() == 1, "piece %d is there" % i)
+		there[0]["action"].call()
+		if i == 1:
+			await quest_fight("the drowned")
+		check(await until(func(): return player.flags.get("shard_%d" % i, false)), "piece %d is picked up" % i)
+	check(await until(func(): return quests.stage("toll") == 2), "the slate is complete")
+	await map._fisher()
+	check(quests.done("toll"), "Wim is happy")
+
+func test_minutes() -> void:
+	hero()
+	var map := await go(MAPS["shore"])
+	map.player_body.disabled_spawn = true
+	await map._quill()
+	check(quests.stage("minutes") == 1 and map._pages.size() == 3, "three pages lie around")
+	for i in 3:
+		for spot in 2:
+			map.player_body.position = map.PAGES[i][spot]
+			check(await until(func(): return map._pages[i]["spot"] == spot + 1 and not map._pages[i]["flying"]), "page %d flies up" % i)
+		check(map._pages[i]["sprite"].position.distance_to(map.PAGES[i][2]) < 1, "and comes down in its last place")
+		await map._catch(i)
+	check(quests.stage("minutes") == 2, "all pages caught")
+	await map._quill()
+	check(quests.done("minutes") and player.flags.has("minutes_read"), "Quill has decided")
+
+## How hard the new fights are
+func test_areafights(only := "") -> void:
+	for f in [["elder_ent", [], [7, 10, 14]], ["old_orchard", [], [14, 18, 24]], ["warbear_evo1", ["warbear_evo1"], [4, 7, 10]],
+			["cantor", ["skellywarrior_evo1"], [6, 10, 15]], ["drowned", ["drowned"], [5, 10, 16]]]:
+		if only != "" and only != f[0]:
+			continue
+		var out := "%-13s" % f[0]
+		for lvl in f[2]:
+			var won := 0
+			for i in 30:
+				new_game(lvl)
+				for h in 2:
+					inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), lvl))
+				var b := await fight({"enemies": [f[0]] + f[1], "lvl": lvl})
+				won += int(b.result == "won")
+				b.free()
+			out += "  | lvl %2d: %2d of 30" % [lvl, won]
+			check(won >= 18, "%s can be won at level %d (%d of 30)" % [f[0], lvl, won])
+		print(out)
 
 ## No Wood Needed, walking up to the hearths with real keys, with Murr alive and dead, with and without Roy
 func test_hearths() -> void:

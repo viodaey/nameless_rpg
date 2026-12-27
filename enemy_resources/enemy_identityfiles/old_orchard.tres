@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Enemy" format=3]
+
+[ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" path="res://Global/Classes/Bruiser.tres" id="3"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/DeadTreeEnt_sf.tres" id="4"]
+[ext_resource type="Texture2D" path="res://textures/Tilesets/Deadtree.png" id="5"]
+[ext_resource type="Resource" path="res://Global/Abilities/thorns_1.tres" id="a0"]
+[ext_resource type="Resource" path="res://Global/Abilities/drain_1.tres" id="a1"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/old_orchard_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/old_orchard_map.tres" id="mf"]
+
+[resource]
+script = ExtResource("1")
+_name = "The Oldest Tree"
+element = "nature"
+texture = ExtResource("5")
+animatedSprite = ExtResource("4")
+battle_frames = ExtResource("bf")
+battle_height = 320.0
+map_frames = ExtResource("mf")
+evo_lvl = 9000
+health = 190.0
+damage = 15.5
+armor = 20
+xp = 26
+catch_rate = 0.0
+music = "battleBoss"
+map_scale = 0.8
+battle_scale = 1.1
+min_group_size = 1
+max_group_size = 1
+friends = Array[String]([])
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])

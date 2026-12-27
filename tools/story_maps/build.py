@@ -2,6 +2,7 @@
   python tools/story_maps/build.py [names]
 WARNING: this overwrites Scenes/Story/*.tscn and textures/story/*.png. Once a map has been changed by hand in Godot,
 don't run it for that map again."""
+import re
 import sys, os
 import numpy as np
 from PIL import Image, ImageDraw
@@ -120,7 +121,21 @@ class Scene:
         self.node(name, "PointLight2D", parent, position="Vector2(%g, %g)" % (x, y), color="Color(%.3f, %.3f, %.3f, 1)" % tuple(g),
                   energy=energy, texture=self.tex("story/light.png"), texture_scale=r / 64)
 
-    def write(self):
+    def foe(self, name, kind, x, y, chance=100):
+        """A monster with its own place. Below 100 some of them never wake up, so you can't tell which are real."""
+        self.node(name, "CharacterBody2D", motion_mode=1, position="Vector2(%g, %g)" % (x, y - 16), script=self.res("Script", "Global/static_npc.gd"),
+                  enemy=self.res("Resource", "enemy_resources/enemy_identityfiles/%s.tres" % kind), activation_chance=chance, detection_range=110.0)
+        im = Image.open(os.path.join(ROOT, "enemy_resources", "enemy_texturefiles", "natural", "map", kind + ".png"))
+        self.node("AnimatedSprite2D", "AnimatedSprite2D", name, texture_filter=1, position="Vector2(0, %g)" % (16 - im.height / 2),
+                  sprite_frames=self.res("SpriteFrames", "enemy_spriteframes/%s_map.tres" % kind), animation='&"idle"', autoplay='"idle"')
+        self.node("CollisionShape2D", "CollisionShape2D", name, position="Vector2(0, 11)", shape=self.subres("RectangleShape2D", size="Vector2(20, 10)"))
+
+    def enemies(self, ids):
+        t = self.res("Script", "enemy_resources/enemies.gd")
+        self.exports["world_enemies"] = "Array[%s]([%s])" % (t, ", ".join(self.res("Resource", "enemy_resources/enemy_identityfiles/%s.tres" % i) for i in ids))
+
+    def write(self, path=None):
+        """path: for scenes that don't live in Scenes/Story"""
         os.makedirs(SCN, exist_ok=True)
         o = ["[gd_scene format=3]\n"]
         for i, (k, p) in enumerate(self.ext):
@@ -137,7 +152,7 @@ class Scene:
             o.append('[node name="%s" type="%s" parent="%s"]' % (n, k, par))
             o += ["%s = %s" % kv for kv in pr.items()]
             o.append("")
-        with open(os.path.join(SCN, self.name + ".tscn"), "w", newline="\n") as f:
+        with open(os.path.join(ROOT, path) if path else os.path.join(SCN, self.name + ".tscn"), "w", newline="\n") as f:
             f.write("\n".join(o))
 
 
@@ -573,6 +588,213 @@ def saltmere():
     return cvs["now"]
 
 
+OVER = lambda f: Image.open(os.path.join(ROOT, "textures", "Tilesets", "overworld", f + ".png")).convert("RGBA")
+DUST = dict(CAVE, floor=ramp("6b5850 725e55 78645a 806b60"), floor_line="4e3f3b", face=ramp("2b2226 3f3236 554447 6b5757 866e69 a38a80"),
+            rim="b89d8e", top=ramp("181316 1b1518"), water=ramp("2a5a66 34707a 3f838a"), shore="9fd0cc")
+DEEP = dict(floor=ramp("2f5a55 33615a 38685e 3d7063"), floor_line="24453f", water=ramp("173e55 1d4c63 245a70"), shore="7fc4dc", bank=ramp("22302f 2c3d3a"))
+CHANNEL = [(1340, 200), (1340, 440), (430, 440), (430, 350)]
+GATES = [1180, 900, 620]
+
+
+def deadland():
+    """The old country of the orcs. The channel can be filled as far as the first gate that is shut."""
+    W, H = 1600, 1100
+    cv = Canvas(W, H, 44)
+    f = cv.rect(70, 130, W - 60, H - 60)
+    f = np.minimum(f, cv.rect(-40, 590, 120, 670))
+    for x, y, rx, ry in ((250, 330, 120, 60), (1560, 640, 120, 90), (760, 1060, 190, 60), (1010, 130, 160, 50)):
+        f = np.maximum(f, -cv.ellipse(x, y, rx, ry))
+    open_ = nd.binary_opening(cv.rough(f, 16, 46), iterations=4)
+    face = np.zeros_like(open_)
+    for i in range(1, 61):
+        face |= nd.shift(open_, (-i, 0), order=0, cval=0)
+    face &= ~open_
+    cv.ground(open_, DUST["floor"], DUST["floor_line"], True)
+    # the furrows of the old fields
+    for x0, y0, x1, y1 in ((640, 500, 1460, 720), (600, 230, 1240, 400), (620, 800, 860, 980)):
+        field = cv.rough(cv.rect(x0, y0, x1, y1), 10, 30) & open_
+        cv.fill(field & ((cv.yy + (cv.noise(30) * 6)).astype(int) % 13 < 2), "5c4a44")
+    cv.ground(cv.rough(np.minimum(cv.line([(-20, 632), (300, 640), (480, 840), (980, 880), (1360, 900)], 34), cv.line([(300, 640), (560, 470), (1340, 480)], 24)), 5, 18) & open_,
+              ramp("86736a 8c7970 927f75"), "6b5850")
+    bed = cv.rough(cv.line(CHANNEL, 20), 2, 12) & open_
+    wide = nd.binary_dilation(bed, iterations=3) & open_
+    cv.fill(wide, "a38a80")
+    cv.fill(bed, "4b3b3a")
+    cv.fill(bed & ~nd.shift(bed, (3, 0), order=0), "33282b")
+    cv.cliff(face, DUST)
+    cv.tops(~open_ & ~face, DUST)
+    pool = cv.rough(cv.ellipse(1340, 190, 62, 32), 4, 18)
+    cv.water(pool, DUST)
+    s = Scene("deadland", "Scenes/Deadland/Deadland_main.gd", W, H, min_lvl=16, max_lvl=25)
+    s.enemies(["wolfearth_evo2", "wolffire_evo2", "wolfice_evo2", "wolfelec_evo2", "wolfwind_evo2", "wolfwater_evo2", "skellywarrior_evo1", "skellymage_evo1", "Shadowwraith", "warbear_evo2"])
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/Deadland_painted.png")
+    s.background(cv, pool, "d8f0ec", "Vector2(3, 0)")
+    # green along the water, and the water itself in four pieces
+    near = nd.distance_transform_edt(~bed) + cv.noise(24) * 40
+    g = Canvas(W, H, 45)
+    green = (near < 88) & open_ & ~bed & ~nd.binary_dilation(pool, iterations=3)
+    g.ground(green, GRASS["floor"], GRASS["floor_line"])
+    g.grass_tufts(green, 260)
+    im = g.img.copy(); im[..., 3] = np.where(green, 255, 0)
+    Image.fromarray(im).save(os.path.join(TEX, "deadland_green.png"), optimize=True)
+    s.node("Green", "Sprite2D", z_index=-9, visible="false", texture_filter=1, texture=s.tex("story/deadland_green.png"), centered="false")
+    wv = Canvas(W, H, 46)
+    wv.water(bed, DUST)
+    after = (cv.yy < 425) & (cv.xx < 500)
+    for i in range(4):
+        hi = GATES[i - 1] if i else 9999
+        lo = GATES[i] if i < 3 else -1
+        part = bed & (cv.xx <= hi) & (cv.xx > lo)
+        if i < 3:
+            part &= ~after
+        im = wv.img.copy(); im[..., 3] = np.where(part, 255, 0)
+        ys, xs = np.nonzero(part)
+        box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+        Image.fromarray(im).crop(box).save(os.path.join(TEX, "deadland_flow%d.png" % i), optimize=True)
+        s.node("Flow%d" % i, "Sprite2D", z_index=-8, visible="false", texture_filter=1, position="Vector2(%d, %d)" % box[:2], texture=s.tex("story/deadland_flow%d.png" % i), centered="false")
+    s.solid(~open_ | pool)
+    s.node("Light", "CanvasModulate", color="Color(0.86, 0.82, 0.86, 1)")
+    s.node("Dead", "Node2D", y_sort_enabled="true")
+    s.node("Alive", "Node2D", y_sort_enabled="true", visible="false")
+    n = 0
+    rng = np.random.default_rng(3)
+    ents = {(2, 1), (5, 0), (8, 2), (10, 1), (3, 4), (6, 3), (1, 5)}
+    for r, (y, xs) in enumerate(((548, range(690, 1440, 72)), (622, range(690, 1440, 72)), (698, range(690, 1440, 72)), (290, range(650, 1230, 74)), (372, range(650, 1230, 74)), (850, range(640, 860, 70)), (950, range(640, 860, 70)))):
+        for q, x0 in enumerate(xs):
+            x, y1 = x0 + int(rng.integers(-5, 6)), y + int(rng.integers(-4, 5))
+            if (q, r) in ents:
+                s.foe("DeadEnt%d" % n, "DeadEnt", x, y1, 60)
+                n += 1
+                continue
+            if rng.random() < .16 or not open_[y1 - 8:y1 + 8, x - 14:x + 14].all():
+                continue
+            n += 1
+            s.sprite("Tree%d" % n, "story/orchard_dead.png", x, y1, "Dead")
+            s.sprite("Tree%d" % n, "story/orchard_%s.png" % ("alive" if near[y1, x] < 175 else "dead"), x, y1, "Alive")
+            s.body("TreeBody%d" % n, x, y1 - 5, 14, 8)
+    for i, x in enumerate(GATES):
+        s.marker("Gate%d" % i, x, 440)
+        s.marker("Lever%d" % i, x + 34, 486)
+    for i, (k, x, y) in enumerate((("tent", 400, 850), ("tent", 520, 940), ("tent", 330, 960))):
+        s.sprite("Tent%d" % i, "Tilesets/overworld/tent.png", x, y)
+        s.body("TentBody%d" % i, x, y - 8, 50, 16)
+    for i, (k, x, y) in enumerate((("shack1", 980, 850), ("shack3", 1160, 960), ("house1", 1330, 860), ("shack4", 1420, 990))):
+        s.sprite("Ruin%d" % i, "story/town_now_%s.png" % k, x, y)
+        s.body("RuinBody%d" % i, x, y - 10, 120 if "house" in k else 62, 20)
+    s.sprite("Barrel", "story/town_then_barrel.png", 452, 846)
+    s.sprite("Crates", "story/town_then_crates.png", 300, 850)
+    s.body("CratesBody", 300, 844, 32, 10)
+    s.marker("Fire", 440, 900)
+    s.light("FireLight", 440, 890, 150, "ff9a5a", 0.8)
+    s.marker("Elder", 480, 890)
+    s.marker("OldTree", 430, 330)
+    s.sprite("ChestCorner", "Tilesets/overworld/chest.png", 1470, 1010)
+    s.sprite("ChestSpring", "Tilesets/overworld/chest.png", 1470, 230)
+    s.sprite("ChestRock", "Tilesets/overworld/chest.png", 120, 300)
+    s.area("Cave_00bEntrance", 0, 600, 14, 664)
+    s.player(48, 616)
+    s.write("Scenes/Deadland/Deadland.tscn")
+    return cv
+
+
+def deep_forest():
+    W, H = 1500, 1000
+    cv = Canvas(W, H, 52)
+    clear = [(250, 790, 150, 84), (760, 540, 190, 130), (760, 300, 96, 62), (1190, 330, 150, 92), (330, 300, 170, 100), (1240, 760, 130, 84)]
+    ways = [[(1520, 880), (1360, 860), (1240, 760)], [(1240, 760), (1000, 800), (760, 640)], [(760, 640), (520, 800), (250, 790)], [(760, 420), (760, 300)],
+            [(940, 520), (1100, 460), (1190, 330)], [(1190, 330), (980, 180), (760, 150), (560, 200), (330, 300)], [(330, 300), (180, 480), (230, 640), (250, 790)],
+            [(1240, 760), (1390, 600), (1330, 440), (1190, 330)], [(560, 540), (400, 470), (330, 300)], [(1190, 330), (1400, 200), (1420, 110)], [(250, 790), (120, 900), (90, 940)]]
+    f = np.full((H, W), 1e9, np.float32)
+    for e in clear:
+        f = np.minimum(f, cv.ellipse(*e))
+    for w in ways:
+        f = np.minimum(f, cv.line(w, 64))
+    open_ = cv.rough(f, 9, 30)
+    pond = cv.rough(cv.ellipse(330, 270, 84, 40), 5, 20)
+    cv.ground(np.ones_like(open_), DEEP["floor"], DEEP["floor_line"])
+    cv.grass_tufts(open_, 520)
+    walk = np.full((H, W), 1e9, np.float32)
+    for w in ways[:4]:
+        walk = np.minimum(walk, cv.line(w, 24))
+    cv.ground(cv.rough(walk, 5, 16) & open_, ramp("4c5a56 52615c 586862"), "394743")
+    cv.water(pond, DEEP)
+    s = Scene("deep_forest", "Scenes/Forest2/Forest2_main.gd", W, H, min_lvl=7, max_lvl=14)
+    s.enemies(["Ent", "kabout", "wolfnature_evo2", "birdman_Evo2", "orc_evo2"])
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/Forest2_painted.png")
+    # trees: the ones that can cover the player are nodes, the rest is part of the picture
+    rng = np.random.default_rng(9)
+    props = OVER("props")
+    kinds = {"deep_pine": props.crop((0, 0, 32, 64)), "deep_pine2": props.crop((128, 0, 160, 48)), "deep_round": props.crop((160, 0, 192, 48))}
+    for k, v in kinds.items():
+        a = np.array(v).astype(float)
+        a[..., :3] = np.clip(a[..., :3] * ([.5, .68, .95] if "round" in k else [.72, .86, .98]), 0, 255)
+        kinds[k] = Image.fromarray(a.astype(np.uint8))
+        kinds[k].save(os.path.join(TEX, k + ".png"))
+    names = list(kinds)
+    ring = nd.binary_dilation(open_, iterations=5)
+    # trees below a path stand back, or their tops would hide it
+    for i in range(4, 34, 4):
+        ring |= nd.shift(open_, (i, 0), order=0, cval=0)
+    front = []
+    big = Image.new("RGBA", (W + 64, H + 192))
+    for ty in range(20, H + 60, 17):
+        for tx in range(-8 + (ty // 17 % 2) * 12, W + 16, 25):
+            x, y = tx + int(rng.integers(-3, 4)), ty + int(rng.integers(-3, 4))
+            if 0 <= y < H and 0 <= x < W and ring[y, x]:
+                continue
+            k = names[int(rng.choice(3, p=[.5, .32, .18]))]
+            v = kinds[k]
+            y0, x0 = max(0, y - v.height), max(0, x - 16)
+            if y0 < H and open_[y0:min(H, y), x0:max(1, x + 16)].any():
+                front.append((k, x, y))
+            else:
+                big.alpha_composite(v, (x + 16, y - v.height + 64))
+    cv.paste(big.crop((32, 64, W + 32, H + 64)), 0, 0)
+    s.background(cv, pond, "9fe0e8", "Vector2(2, 0)")
+    s.solid(~open_ | pond)
+    s.node("Light", "CanvasModulate", color="Color(0.72, 0.8, 0.94, 1)")
+    for i, (k, x, y) in enumerate(front):
+        s.sprite("Tree%d" % i, "story/%s.png" % k, x, y)
+    s.sprite("House", "story/shroomhouse.png", 210, 780)
+    s.body("HouseBody", 210, 774, 40, 14)
+    s.light("HouseLight", 210, 770, 110, "ffb070", 0.7)
+    s.marker("Gnome", 270, 806)
+    import math
+    for i in range(5):
+        a = -math.pi / 2 + i * 2 * math.pi / 5
+        s.marker("Ring%d" % i, round(760 + math.cos(a) * 112), round(548 + math.sin(a) * 74))
+    s.marker("Sleeper", 760, 290)
+    s.sprite("item_1", "Tilesets/overworld/chest.png", 1420, 130)
+    s.sprite("Item_2", "Tilesets/overworld/chest.png", 330, 356)
+    s.sprite("ChestDeep", "Tilesets/overworld/chest.png", 88, 944)
+    for i, (x, y, ch) in enumerate(((1130, 300, 100), (1240, 290, 0), (1270, 370, 60), (1120, 380, 0), (1190, 270, 60), (420, 350, 100), (560, 215, 60), (1330, 520, 60), (180, 560, 100))):
+        s.foe("Ent%d" % i, "Ent", x, y, ch)
+    for i, (x, y) in enumerate(((880, 650), (640, 470), (230, 860), (1290, 800), (1160, 720), (300, 370), (700, 330), (830, 330), (1000, 190))):
+        s.sprite("Shroom%d" % i, "story/mushrooms.png", x, y)
+        s.light("ShroomLight%d" % i, x, y - 8, 60, "4db4d6", 0.7)
+    s.area("Forest2Exit", 1486, 850, 1500, 912)
+    s.player(1452, 864)
+    s.write("Scenes/Forest2/Forest2.tscn")
+    return cv
+
+
+def area_things():
+    for k, v in P.new_things().items():
+        v.save(os.path.join(TEX, k + ".png"))
+    old = OVER("props").crop((69, 5, 123, 64))
+    P.fruit_tree(old, False).save(os.path.join(TEX, "orchard_dead.png"))
+    P.fruit_tree(old, True).save(os.path.join(TEX, "orchard_alive.png"))
+    with open(os.path.join(ROOT, "enemy_spriteframes", "old_orchard_map.tres")) as f:
+        x, y, w, h = (int(float(v)) for v in re.search(r"region = Rect2\((.*?)\)", f.read())[1].split(","))
+    sheet = Image.open(os.path.join(ROOT, "enemy_resources", "enemy_texturefiles", "natural", "map", "old_orchard.png")).convert("RGBA")
+    P.leaves_on(sheet.crop((x, y, x + w, y + h))).save(os.path.join(TEX, "old_tree_leaves.png"))
+    im = Image.open(os.path.join(ROOT, "textures", "Objects", "Shroomhouse.png")).convert("RGBA")
+    im = im.crop(im.getbbox())
+    im = im.resize((round(im.width * .4), round(im.height * .4)), Image.BOX)
+    a = np.array(im); a[..., 3] = np.where(a[..., 3] > 120, 255, 0)
+    Image.fromarray(a).save(os.path.join(TEX, "shroomhouse.png"))
+
+
 def small_things():
     os.makedirs(TEX, exist_ok=True)
     pal = hexs(CAVE["face"])
@@ -601,6 +823,6 @@ def small_things():
 
 if __name__ == "__main__":
     small_things()
-    for n in sys.argv[1:] or ["river", "shore", "den", "crater", "below", "saltmere"]:
+    for n in sys.argv[1:] or ["river", "shore", "den", "crater", "below", "saltmere", "deadland", "deep_forest"]:
         globals()[n]()
         print(n)

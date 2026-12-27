@@ -3,6 +3,13 @@ extends StoryMap
 
 const WHO := "Azuur"
 const BIRDS: Array[String] = ["birdman_evo1", "birdman_evo1", "wolfwind_evo1", "wolfelec_evo1"]
+const QUILL := Vector2(586, 692)
+## Where the wind takes each page: it flies up twice before you can catch it
+const PAGES := [
+	[Vector2(300, 690), Vector2(400, 780), Vector2(250, 790)],
+	[Vector2(1000, 620), Vector2(940, 720), Vector2(1050, 780)],
+	[Vector2(600, 410), Vector2(470, 470), Vector2(640, 340)],
+]
 ## How far a bolt reaches on the map
 const REACH := 26.0
 
@@ -14,6 +21,8 @@ var _trail: Array[Vector2] = []
 var _next_bolt := 3.0
 var _marker: Label
 var _talk := {}
+## page number: {sprite, spot}
+var _pages := {}
 
 
 func _setup() -> void:
@@ -36,6 +45,11 @@ func _setup() -> void:
 			c.z_index = 20
 			clouds.append(c)
 		_marker = mark(at + Vector2(0, -18))
+	chest("ChestCliff", Vector2(1056, 84), inv.item_id[3], 2)
+	chest("ChestWest", Vector2(236, 390), inv.item_id[0], 3)
+	chest("ChestBeach", Vector2(1060, 1050), inv.item_id[1], 3)
+	if quests.done("storm"):
+		_minutes()
 	_talk = add_interactable(at, "Talk", _azuur, 44)
 	$Gate1.body_entered.connect(_gate.bind(1))
 	$Gate2.body_entered.connect(_gate.bind(2))
@@ -116,6 +130,7 @@ func _start_walking() -> void:
 func _physics_process(delta: float) -> void:
 	for i in clouds.size():
 		clouds[i].offset.x = -clouds[i].texture.get_width() / 2.0 + sin(Time.get_ticks_msec() / 900.0 + i * 2.0) * 4.0
+	_blow()
 	if not following or not player_body.can_move():
 		return
 	var last: Vector2 = _trail.back() if not _trail.is_empty() else azuur.position
@@ -266,3 +281,78 @@ func _after() -> void:
 		await narrate(["The star stands still. It's the one in the Bear, exactly where the chart says. I went and told everyone, this time. The flock, the dock, some orcs. It took all day."], WHO)
 	else:
 		await narrate(["No thunder. I keep waiting for it. The young ones came to look at the charts today, and one of them asked about the vote. I told her."], WHO)
+
+
+# --- The Minutes -------------------------------------------------------------
+
+func _minutes() -> void:
+	actor("birdman_Evo2", QUILL)
+	add_interactable(QUILL + Vector2(0, 4), "Talk", _quill, 40)
+	if quests.stage("minutes") in [0, 2]:
+		mark(QUILL)
+	if quests.stage("minutes") == 1:
+		_scatter()
+
+func _scatter() -> void:
+	for i in PAGES.size():
+		if not player.flags.get("page_%d" % i, false) and not _pages.has(i):
+			_pages[i] = {"sprite": prop("page", PAGES[i][0]), "spot": 0, "flying": false}
+
+func _blow() -> void:
+	for i in _pages:
+		var p: Dictionary = _pages[i]
+		if p["flying"] or p["spot"] == 2 or not player_body.can_move() or player_body.position.distance_to(p["sprite"].position) > 46:
+			continue
+		p["flying"] = true
+		p["spot"] += 1
+		var to: Vector2 = PAGES[i][p["spot"]]
+		var s: Sprite2D = p["sprite"]
+		var t := create_tween()
+		t.tween_property(s, "position", (s.position + to) / 2 + Vector2(0, -50), 0.7).set_trans(Tween.TRANS_SINE)
+		t.tween_property(s, "position", to, 0.8).set_trans(Tween.TRANS_SINE)
+		t.parallel().tween_property(s, "rotation", 0.0, 0.8).from(0.6)
+		t.tween_callback(func():
+			p["flying"] = false
+			if p["spot"] == 2:
+				add_interactable(to, "Catch", _catch.bind(i), 34))
+
+func _catch(i: int) -> void:
+	player.flags["page_%d" % i] = true
+	_pages[i]["sprite"].queue_free()
+	_pages.erase(i)
+	_remove_interactable(PAGES[i][2])
+	await narrate([["\"Item one. The thing below the mountain. The astronomer says: it wakes up this winter. Do we tell the ground?\"",
+		"\"Azuur, captain of the guard: the ash is blowing the other way. Why would we bring bad news to people who can't do anything about it?\"",
+		"\"In favour of telling them: four. Against: eleven. Any other business: the leak in the east tower.\""][i]])
+	if _pages.is_empty():
+		quests.advance("minutes", 2)
+
+func _quill() -> void:
+	const WHO_Q := "Quill"
+	freeze()
+	match quests.stage("minutes"):
+		0:
+			await narrate(["Have you seen any paper? Three sheets? I'm the secretary. My mother was too, and hers.",
+				"We have the minutes of the meeting. THE meeting. Three hundred years in a box, and the first time I open it there's a gust of wind. I almost think it was on purpose."], WHO_Q)
+			await narrate(["They're somewhere on this level and the one above. They fly up when you get close, but they never manage it more than twice."], WHO_Q)
+			quests.advance("minutes", 1)
+			_scatter()
+		1:
+			await narrate(["Three sheets. Two here in the meadow, west and east, and one on the level above. Just keep walking, they get tired before you do."], WHO_Q)
+		2:
+			await narrate(["There they are. Eleven against four. And then they talked about a leak.",
+				"The young ones think that we were too late because the news was too late. Nobody has ever told them that we voted."], WHO_Q)
+			var read := await dialog.choose(WHO_Q, "What should a secretary do with that?", ["Read it out to everyone", "Put it back in the box"]) == 0
+			player.flags["minutes_read"] = read
+			if read:
+				await narrate(["All of it? Including the leak? ...Yes. Especially the leak."], WHO_Q)
+			else:
+				await narrate(["Then it goes back into the box. But I'm leaving the lid off. If somebody asks, I won't say that I don't know."], WHO_Q)
+			quests.finish("minutes")
+			await gift([[5, 2], [3, 2]])
+		_:
+			if player.flags.get("minutes_read", false):
+				await narrate(["I read it out. It was silent for an hour. Then the smallest one asked who the four were, and now they all want to be called after them."], WHO_Q)
+			else:
+				await narrate(["Nobody has asked yet. But they do walk past the box a lot."], WHO_Q)
+	release()

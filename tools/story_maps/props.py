@@ -365,6 +365,112 @@ def new_wall():
     return im
 
 
+def big_mushroom(lit):
+    im, d = new(30, 30)
+    d.rectangle([12, 15, 17, 27], fill=c("d8cdb8" if lit else "7d7a80"))
+    d.line([(12, 16), (12, 27)], fill=c("a99f90" if lit else "5e5b66"))
+    d.pieslice([2, 2, 27, 28], 180, 360, fill=c("35b8c8" if lit else "3c4a5c"))
+    d.rectangle([3, 15, 26, 16], fill=c("1f7f94" if lit else "2a3444"))
+    for x, y, r in ((8, 9, 2), (15, 5, 2), (21, 10, 2), (13, 11, 1)):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=c("d8fff8" if lit else "566478"))
+    return outline(im)
+
+
+def lever(up):
+    im, d = new(20, 24)
+    d.rectangle([4, 16, 15, 21], fill=c("6d6480"))
+    d.line([(4, 16), (15, 16)], fill=c("8a829a"))
+    x = 15 if up else 4
+    d.line([(10, 16), (x, 5)], fill=c("976f4e"), width=2)
+    d.ellipse([x - 2, 2, x + 2, 6], fill=c("c95536"))
+    return outline(im)
+
+
+def sluice(is_open):
+    im, d = new(18, 44)
+    for y in (6, 38):
+        d.rectangle([4, y - 5, 13, y + 4], fill=c("776862"))
+        d.line([(4, y - 5), (13, y - 5)], fill=c("a99686"))
+    if not is_open:
+        d.rectangle([7, 9, 10, 34], fill=c("735040"))
+        for y in range(12, 34, 6):
+            d.line([(7, y), (10, y)], fill=c("4f372f"))
+    return outline(im)
+
+
+def page():
+    im, d = new(14, 12)
+    d.polygon([(2, 3), (11, 1), (12, 9), (3, 10)], fill=c("f0e6cc"))
+    for y in (4, 6, 8):
+        d.line([(4, y), (10, y - 1)], fill=c("8a7a66"))
+    return outline(im)
+
+
+def shard():
+    im, d = new(14, 12)
+    d.polygon([(2, 9), (4, 3), (9, 2), (12, 7), (8, 10)], fill=c("5a6480"))
+    d.line([(4, 3), (9, 2)], fill=c("a8b4d0"))
+    d.line([(5, 6), (9, 5)], fill=c("e6dccb"))
+    return outline(im)
+
+
+def candle(lit):
+    im, d = new(10, 20)
+    d.rectangle([3, 9, 6, 17], fill=c("e6dccb" if lit else "9a9088"))
+    d.line([(2, 18), (7, 18)], fill=c("6d6480"))
+    if lit:
+        d.polygon([(4, 8), (2, 6), (4, 1), (6, 4), (6, 7)], fill=c("ff9a35"))
+        d.line([(4, 5), (4, 7)], fill=c("fff3c0"))
+    return outline(im)
+
+
+def fruit_tree(old, bloom):
+    """The dead tree of the overworld, browner. With bloom it has its first leaves and a few fruits."""
+    a = np.array(old).astype(float)
+    a[..., :3] = np.clip(a[..., :3] * [1.12, 1.12, 1.05] + 8, 0, 255)
+    a = a.astype(np.uint8)
+    if bloom:
+        rng = np.random.default_rng(6)
+        ys, xs = np.nonzero(a[:34, :, 3])
+        for i in rng.integers(0, len(ys), 95):
+            y, x = ys[i], xs[i]
+            col = ["58a866", "7bc06a", "3f8a52"][int(rng.integers(0, 3))]
+            a[max(0, y - 1):y + 1, x:x + 2] = c(col)
+        for i in rng.integers(0, len(ys), 9):
+            a[ys[i]:ys[i] + 2, xs[i]:xs[i] + 2] = c("e0663a")
+    return Image.fromarray(a)
+
+
+def singing_flower():
+    im, d = new(18, 24)
+    d.line([(9, 12), (9, 22)], fill=c("3f8a52"), width=2)
+    d.line([(9, 19), (4, 16)], fill=c("58a866"))
+    d.line([(9, 20), (14, 17)], fill=c("58a866"))
+    for x, y in ((9, 3), (4, 7), (14, 7), (6, 12), (12, 12)):
+        d.ellipse([x - 3, y - 2, x + 3, y + 3], fill=c("e88ac8"))
+        d.point((x, y - 1), fill=c("ffd0f0"))
+    d.ellipse([7, 6, 11, 10], fill=c("ffe88a"))
+    return outline(im)
+
+
+def leaves_on(frame):
+    """Only the leaves, to lay over a bare tree"""
+    a = np.array(frame)
+    out = np.zeros_like(a)
+    rng = np.random.default_rng(8)
+    ys, xs = np.nonzero(a[:int(a.shape[0] * .5), :, 3])
+    for i in rng.integers(0, len(ys), 90):
+        out[max(0, ys[i] - 1):ys[i] + 1, xs[i]:xs[i] + 2] = c(["58a866", "7bc06a", "3f8a52"][int(rng.integers(0, 3))])
+    for i in rng.integers(0, len(ys), 7):
+        out[ys[i]:ys[i] + 2, xs[i]:xs[i] + 2] = c("e0663a")
+    return Image.fromarray(out)
+
+
+def new_things():
+    return dict(singing_flower=singing_flower(), shroom_on=big_mushroom(True), shroom_off=big_mushroom(False), lever_up=lever(True), lever_down=lever(False),
+                sluice_open=sluice(True), sluice_shut=sluice(False), page=page(), shard=shard(), candle_on=candle(True), candle_off=candle(False))
+
+
 def egg(open_eye=False):
     im, d = new(96, 108)
     for i in range(12):

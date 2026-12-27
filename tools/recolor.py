@@ -51,7 +51,48 @@ def cinder_wraith(a):
     return out
 
 
+def elder_ent(a):
+    """Half autumn: the needles turn, the bark stays"""
+    rgb, v, r, g, b = parts(a)
+    out = rgb.copy()
+    leaf = (g > r * 1.04) | ((b > r) & (v > .15))
+    out[leaf] = ramp(v * 1.35, ["2a1420", "6e2a1e", "b8541f", "e89a35", "ffd36a"])[leaf]
+    return out
+
+
+def old_orchard(a):
+    """The oldest fruit tree: pale bark, and eyes the colour of the spring"""
+    rgb, v, r, g, b = parts(a)
+    out = ramp(v * 1.25, ["1c1614", "4a3a34", "8a7262", "c4ab90", "efe0c4"])
+    eyes = (b > r * 1.1) & (v > .45)
+    out[eyes] = hexc("7fe0e8")
+    return out
+
+
+def cantor(a):
+    """The mage from the crypt in the robe of a choir"""
+    rgb, v, r, g, b = parts(a)
+    out = rgb.copy()
+    robe = (b > g * 1.12) & (r > g * 1.02)
+    out[robe] = ramp(v * 1.7, ["2a1512", "7a2420", "b8402f", "e8b45a", "fff0c8"])[robe]
+    glow = (g > r * 1.25) & (g > b * 1.25)
+    out[glow] = ramp(v, ["6e4a10", "e8c14d", "fff6d0"])[glow]
+    return out
+
+
+def drowned(a):
+    rgb, v, r, g, b = parts(a)
+    out = ramp(v * 1.05, ["0c1c26", "1f4a55", "3f8a86", "8cc9b4", "e0f8e4"])
+    warm = (r > g * 1.3) & (v > .2)
+    out[warm] = ramp(v, ["10242c", "2c5a50", "6a8a5a", "b0b87a"])[warm]
+    return out
+
+
 NEW = {
+    "elder_ent": ("Ent", "natural", elder_ent),
+    "old_orchard": ("DeadEnt", "natural", old_orchard),
+    "cantor": ("skellymage_evo1", "humanoid", cantor),
+    "drowned": ("skellywarrior_evo1", "humanoid", drowned),
     "cinderwraith": ("Shadowwraith", "humanoid", cinder_wraith),
     "hearth_golem": ("golem", "golem", hearth_golem),
 }
