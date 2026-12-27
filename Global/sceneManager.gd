@@ -11,6 +11,8 @@ var held_map: Node
 var held_npc: Node
 var busy := false
 ## Set this to run a scripted fight: {"enemies": [ids], "lvl": n, "can_escape": bool}
+## More for the story: "guests": [species that fight beside you], "as": species you play instead
+## of the hero, "rule": a BattleRule, "quiet": no rewards, "no_defeat": losing doesn't send you to the camp
 var battle_setup: Dictionary = {}
 
 var _fade := ColorRect.new()
@@ -45,10 +47,11 @@ func fade(to: float, time := 0.3) -> void:
 	await t.finished
 
 ## Go to another map. Give a position to put the player somewhere specific
-func goto_scene(path: String, pos: Vector2 = Vector2.INF) -> void:
+func goto_scene(path: String, pos: Vector2 = Vector2.INF, color := Color.BLACK) -> void:
 	if busy:
 		return
 	busy = true
+	_fade.color = Color(color, _fade.color.a)
 	await fade(1.0)
 	last_scene = current_scene.scene_file_path if current_scene else ""
 	if held_map:
@@ -101,7 +104,7 @@ func end_battle(result: String) -> void:
 		held_npc.queue_free()
 	held_npc = null
 	current_scene.after_battle(result)
-	if result == "lost":
+	if result == "lost" and not battle_setup.get("no_defeat", false):
 		player.full_heal()
 		busy = false
 		goto_scene(player.START_SCENE)

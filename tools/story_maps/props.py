@@ -1,0 +1,318 @@
+"""Small things that stand on the story maps, drawn at game size."""
+import numpy as np
+from PIL import Image, ImageDraw
+from paint import hexc
+
+OUT = "1c2028"
+
+
+def c(s, a=255):
+    return tuple(int(v) for v in hexc(s)) + (a,)
+
+
+def new(w, h):
+    im = Image.new("RGBA", (w, h))
+    return im, ImageDraw.Draw(im)
+
+
+def outline(im, color=OUT):
+    a = np.array(im)
+    m = a[..., 3] > 0
+    p = np.pad(m, 1)
+    n = p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+    a[n & ~m] = c(color)
+    return Image.fromarray(a)
+
+
+def boat_with_oar(rowboat):
+    """The rowboat of the overworld, seen from the side the video shows, without its own oar."""
+    im, d = new(64, 26)
+    d.polygon([(3, 5), (10, 18), (20, 22), (44, 22), (54, 18), (61, 5), (52, 9), (12, 9)], fill=c("735040"))
+    d.line([(3, 5), (12, 9), (52, 9), (61, 5)], fill=c("d8b984"), width=1)
+    d.line([(8, 12), (56, 12)], fill=c("976f4e"))
+    d.line([(10, 15), (54, 15)], fill=c("4f372f"))
+    d.line([(13, 18), (51, 18)], fill=c("976f4e"))
+    d.line([(20, 21), (44, 21)], fill=c("4f372f"))
+    return outline(im)
+
+
+def oar():
+    im, d = new(12, 40)
+    d.line([(5, 1), (5, 28)], fill=c("8a2b28"), width=2)
+    d.line([(5, 1), (5, 28)], fill=c("b84a3c"), width=1)
+    d.polygon([(3, 27), (8, 27), (9, 37), (6, 39), (2, 37)], fill=c("6e1f22"))
+    d.line([(4, 29), (4, 36)], fill=c("a63a2c"))
+    return outline(im)
+
+
+def lantern():
+    im, d = new(12, 16)
+    d.rectangle([3, 4, 8, 12], fill=c("f3c660"))
+    d.rectangle([5, 6, 6, 11], fill=c("fff3c0"))
+    d.line([(2, 3), (9, 3)], fill=c("735040"))
+    d.line([(2, 13), (9, 13)], fill=c("735040"))
+    d.arc([3, 0, 8, 5], 180, 360, fill=c("735040"))
+    return outline(im)
+
+
+def post(h=26, cut=False):
+    im, d = new(12, h)
+    d.rectangle([3, 2, 8, h - 3], fill=c("4f372f"))
+    d.line([(4, 3), (4, h - 4)], fill=c("735040"))
+    d.line([(3, 2), (8, 2)], fill=c("976f4e" if not cut else "bb9464"))
+    d.line([(1, h - 3), (10, h - 3)], fill=c("4d93b0"))
+    return outline(im)
+
+
+def stalagmite(h, w, pal):
+    im, d = new(w, h)
+    cx = w // 2
+    for i in range(h - 2):
+        t = i / h
+        r = max(1, int((w / 2 - 1) * t ** 1.4))
+        y = i + 1
+        d.line([(cx - r, y), (cx + r, y)], fill=c(pal[1]))
+        d.line([(cx - r, y), (cx - r // 3, y)], fill=c(pal[2]))
+        d.point((cx - r + 1, y), fill=c(pal[3]))
+        if i % 7 == 3 and r > 2:
+            d.line([(cx - r + 1, y), (cx + r - 1, y)], fill=c(pal[0]))
+    return outline(im)
+
+
+def crystal(color=("2a6f8f", "4db4d6", "b8f0ff"), h=30):
+    im, d = new(28, h + 2)
+    for x, top, w in ((13, 1, 5), (6, h * 0.42, 4), (21, h * 0.32, 4)):
+        d.polygon([(x - w, top + w + 2), (x, top), (x + w, top + w + 2), (x + w - 1, h), (x - w + 1, h)], fill=c(color[1]))
+        d.polygon([(x, top), (x + w, top + w + 2), (x + w - 1, h), (x, h)], fill=c(color[0]))
+        d.line([(x - w + 1, top + w + 3), (x - w + 2, h - 2)], fill=c(color[2]))
+    return outline(im)
+
+
+def mushrooms(col="4db4d6", hi="b8f0ff"):
+    im, d = new(24, 16)
+    for x, y, r in ((7, 6, 5), (16, 9, 4), (12, 3, 3)):
+        d.line([(x, y), (x, 14)], fill=c("a8a0b8"), width=2)
+        d.pieslice([x - r, y - r + 1, x + r, y + r - 1], 180, 360, fill=c(col))
+        d.point((x - 1, y - 2), fill=c(hi))
+        d.point((x + 2, y - 1), fill=c(hi))
+    return outline(im)
+
+
+def bell(cracked=True):
+    im, d = new(30, 36)
+    d.rectangle([2, 2, 27, 4], fill=c("735040"))
+    d.rectangle([2, 4, 4, 34], fill=c("4f372f"))
+    d.rectangle([25, 4, 27, 34], fill=c("4f372f"))
+    d.polygon([(12, 7), (18, 7), (20, 17), (23, 23), (7, 23), (10, 17)], fill=c("b8863a"))
+    d.line([(12, 9), (10, 20)], fill=c("f0cf78"))
+    d.line([(7, 23), (23, 23)], fill=c("7a5424"))
+    d.rectangle([14, 24, 16, 26], fill=c("4a4a55"))
+    if cracked:
+        d.line([(18, 22), (16, 18), (18, 14)], fill=c("2e2226"))
+    return outline(im)
+
+
+def shoe():
+    im, d = new(16, 11)
+    d.polygon([(3, 2), (7, 2), (7, 5), (12, 6), (13, 8), (3, 8)], fill=c("5a4036"))
+    d.line([(3, 8), (13, 8)], fill=c("2e2226"))
+    d.point((8, 5), fill=c("d8b984"))
+    d.line([(3, 2), (4, 4)], fill=c("2a2026"))
+    return outline(im)
+
+
+def tally():
+    im, d = new(58, 26)
+    for i in range(5):
+        for r in range(2):
+            x, y = 2 + i * 11, 2 + r * 12
+            for k in range(4):
+                d.line([(x + k * 2, y), (x + k * 2, y + 7)], fill=c("e6dccb"))
+            d.line([(x - 1, y + 6), (x + 7, y + 1)], fill=c("e6dccb"))
+    d.ellipse([44, 12, 57, 25], outline=c("a63a2c"))
+    return im
+
+
+def bed():
+    im, d = new(70, 34)
+    d.ellipse([2, 6, 67, 32], fill=c("5a4036"))
+    d.ellipse([7, 9, 62, 28], fill=c("8a6a4a"))
+    rng = np.random.default_rng(4)
+    for _ in range(46):
+        x, y = rng.integers(8, 58), rng.integers(10, 27)
+        d.line([(x, y), (x + rng.integers(3, 9), y + rng.integers(-2, 3))], fill=c(["bb9464", "976f4e", "6e1f22"][rng.integers(0, 3)]))
+    return outline(im)
+
+
+def grave_goods(kind):
+    """The six things from the shared grave, and the two hands."""
+    im, d = new(20, 20)
+    bone, dark = c("e6dccb"), c("a89c8c")
+    if kind == "finger":
+        d.line([(4, 15), (14, 5)], fill=bone, width=3)
+        d.line([(8, 12), (10, 10)], fill=dark)
+    elif kind == "palm":
+        d.ellipse([5, 9, 14, 17], fill=bone)
+        for i in range(4):
+            d.line([(6 + i * 2, 10), (5 + i * 3, 3)], fill=bone)
+        d.line([(6, 13), (13, 12)], fill=c("a63a2c"))
+    elif kind == "boot":
+        d.polygon([(6, 3), (11, 3), (11, 11), (16, 13), (16, 16), (6, 16)], fill=c("5a4036"))
+        d.point((8, 15), fill=c("f0cf78"))
+        d.point((9, 15), fill=c("f0cf78"))
+    elif kind == "ankle":
+        d.line([(9, 3), (9, 11)], fill=bone, width=3)
+        d.line([(9, 11), (15, 15)], fill=bone, width=3)
+        d.line([(7, 8), (12, 6)], fill=dark)
+    elif kind == "rib":
+        d.arc([3, 3, 17, 18], 120, 320, fill=bone, width=2)
+        d.line([(9, 3), (12, 7)], fill=c("a63a2c"))
+    elif kind == "shawl":
+        d.polygon([(3, 5), (17, 4), (14, 11), (10, 17), (6, 11)], fill=c("3f86c4"))
+        d.line([(4, 6), (16, 5)], fill=c("a9c9e8"))
+        d.line([(7, 12), (13, 11)], fill=c("2a3858"))
+    elif kind == "hands":
+        d.line([(1, 14), (9, 10)], fill=bone, width=3)
+        d.line([(18, 5), (10, 10)], fill=c("d8cbb4"), width=3)
+        d.ellipse([6, 7, 14, 14], fill=bone)
+        d.line([(7, 9), (12, 13)], fill=dark)
+        d.line([(9, 8), (13, 11)], fill=dark)
+    return outline(im)
+
+
+def skull():
+    im, d = new(18, 18)
+    d.ellipse([2, 2, 15, 13], fill=c("e6dccb"))
+    d.rectangle([5, 11, 12, 15], fill=c("d8cbb4"))
+    d.rectangle([4, 7, 7, 10], fill=c("2a2026"))
+    d.rectangle([10, 7, 13, 10], fill=c("2a2026"))
+    d.point((5, 8), fill=c("ff8a3d"))
+    d.point((11, 8), fill=c("ff8a3d"))
+    for x in (6, 8, 10):
+        d.line([(x, 13), (x, 15)], fill=c("8a7e70"))
+    return outline(im)
+
+
+def cloud():
+    im, d = new(76, 38)
+    for x, y, r, col in ((16, 22, 13, "2b2f42"), (34, 16, 15, "2b2f42"), (54, 20, 14, "2b2f42"), (38, 26, 11, "2b2f42"),
+                         (18, 18, 10, "3c4158"), (34, 12, 11, "4b5270"), (52, 16, 10, "3c4158")):
+        d.ellipse([x - r, y - r * .8, x + r, y + r * .8], fill=c(col))
+    return outline(im, "161824")
+
+
+def bolt():
+    im, d = new(18, 64)
+    p = [(11, 0), (5, 20), (10, 21), (4, 42), (9, 43), (6, 63), (15, 38), (10, 37), (15, 17), (10, 16), (15, 0)]
+    d.polygon(p, fill=c("ffe95c"))
+    d.line([(12, 2), (8, 18), (12, 19), (7, 40), (11, 41)], fill=c("fffbe0"))
+    return im
+
+
+def door(pal):
+    """The way in on foot, in a cliff."""
+    im, d = new(36, 36)
+    d.pieslice([2, 2, 33, 40], 180, 360, fill=c(pal[4]))
+    d.rectangle([2, 21, 33, 35], fill=c(pal[4]))
+    for x, y in ((3, 22), (5, 10), (14, 3), (24, 5), (29, 14), (30, 27)):
+        d.rectangle([x, y, x + 3, y + 4], fill=c(pal[2]))
+    d.pieslice([7, 7, 28, 38], 180, 360, fill=c("0d0c14"))
+    d.rectangle([7, 22, 28, 35], fill=c("0d0c14"))
+    d.arc([7, 7, 28, 38], 190, 300, fill=c("2a6f8f"))
+    return outline(im)
+
+
+def crack():
+    im, d = new(26, 44)
+    d.polygon([(12, 0), (18, 8), (16, 18), (22, 30), (21, 43), (4, 43), (6, 28), (3, 18), (9, 10)], fill=c("0d0c14"))
+    d.line([(12, 0), (9, 10), (3, 18), (6, 28), (4, 43)], fill=c("8f8aa6"))
+    return im
+
+
+def tuft():
+    im, d = new(12, 8)
+    for x0, y0, x1, y1 in ((1, 6, 5, 2), (3, 7, 8, 3), (5, 6, 10, 4), (2, 4, 7, 6)):
+        d.line([(x0, y0), (x1, y1)], fill=c("a63a2c"))
+    d.line([(3, 6), (8, 5)], fill=c("6e1f22"))
+    return im
+
+
+def egg(open_eye=False):
+    im, d = new(96, 108)
+    for i in range(12):
+        col = ["4a1518", "5c1a1c", "6e1f22", "842a26", "9a3529", "a63a2c", "b9452f", "c95536", "d96a3e", "e8854c", "f0a562", "f6c47e"][i]
+        k = i / 12
+        d.ellipse([4 + 34 * k * .9, 4 + 30 * k * .8, 91 - 46 * k, 103 - 58 * k], fill=c(col))
+    for pts in ([(20, 60), (34, 52), (40, 64), (54, 58), (62, 70), (80, 62)], [(40, 64), (36, 80), (46, 92)], [(62, 70), (66, 88)]):
+        d.line(pts, fill=c("ffe9a0"), width=2)
+    rng = np.random.default_rng(7)
+    for _ in range(26):
+        x, y = rng.integers(16, 80), rng.integers(18, 94)
+        if ((x - 48) / 40) ** 2 + ((y - 54) / 46) ** 2 < 0.8:
+            d.point((int(x), int(y)), fill=c("fff3c0"))
+    if open_eye:
+        d.ellipse([52, 30, 70, 44], fill=c("ffe9a0"))
+        d.ellipse([59, 31, 63, 43], fill=c("1c2028"))
+    else:
+        d.arc([50, 26, 72, 44], 20, 160, fill=c("4a1518"), width=2)
+    return outline(im)
+
+
+def bridge():
+    """A natural arch of rock. The boat goes underneath."""
+    im, d = new(58, 128)
+    from paint import CAVE
+    floor = ["%02x%02x%02x" % tuple(v) for v in CAVE["floor"]]
+    face = ["%02x%02x%02x" % tuple(v) for v in CAVE["face"]]
+    rng = np.random.default_rng(9)
+    for y in range(128):
+        l = 5 + int(3 * np.sin(y / 9)) + (rng.random() < .3)
+        r = 52 + int(2 * np.sin(y / 7 + 2)) + (rng.random() < .3)
+        d.line([(l, y), (r, y)], fill=c(floor[2]))
+        d.line([(l, y), (l + 2, y)], fill=c(face[5]))
+        d.line([(r - 4, y), (r, y)], fill=c(face[2]))
+        d.point((r, y), fill=c(face[0]))
+    for _ in range(26):
+        x, y = rng.integers(12, 44), rng.integers(4, 122)
+        d.line([(x, y), (x + rng.integers(2, 6), y)], fill=c(floor[int(rng.integers(0, 4))]))
+    return im
+
+
+def pup():
+    im, d = new(22, 16)
+    d.ellipse([5, 6, 16, 13], fill=c("e8c14d"))
+    d.ellipse([1, 3, 9, 10], fill=c("f3d873"))
+    d.polygon([(2, 4), (3, 0), (5, 3)], fill=c("e8c14d"))
+    d.polygon([(6, 3), (8, 0), (9, 4)], fill=c("e8c14d"))
+    d.line([(16, 8), (20, 4)], fill=c("f3d873"), width=2)
+    for x in (6, 9, 12, 15):
+        d.line([(x, 12), (x, 14)], fill=c("a8842c"))
+    d.point((3, 6), fill=c("1c2028"))
+    d.point((1, 7), fill=c("1c2028"))
+    return outline(im)
+
+
+def stairs(pal, w=48, h=44):
+    """Steps in a cliff."""
+    im, d = new(w, h)
+    for i in range(h // 5 + 1):
+        y = i * 5
+        d.rectangle([0, y, w, y + 3], fill=c(pal[4]))
+        d.line([(0, y), (w, y)], fill=c(pal[5]))
+        d.line([(0, y + 4), (w, y + 4)], fill=c(pal[1]))
+    d.rectangle([0, 0, 2, h], fill=c(pal[2]))
+    d.rectangle([w - 3, 0, w, h], fill=c(pal[1]))
+    return im
+
+
+def nest_ring():
+    im, d = new(180, 96)
+    rng = np.random.default_rng(3)
+    for k in np.linspace(0, 2 * np.pi, 34, endpoint=False):
+        if 0.32 * np.pi < k < 0.68 * np.pi:
+            continue
+        x, y = 90 + np.cos(k) * 76, 46 + np.sin(k) * 34
+        r = rng.integers(7, 11)
+        d.ellipse([x - r, y - r * .8, x + r, y + r * .8], fill=c("512f36"), outline=c("271820"))
+        d.arc([x - r + 1, y - r * .8 + 1, x + r - 1, y + r * .8], 190, 290, fill=c("a87860"))
+    return im

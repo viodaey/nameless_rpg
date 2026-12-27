@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Enemy" format=3]
+
+[ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/azuur_battle.tres" id="3"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/azuur_map.tres" id="4"]
+[ext_resource type="Resource" path="res://Global/Abilities/gale_1.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+_name = "Azuur"
+element = "wind"
+animatedSprite = ExtResource("4")
+battle_frames = ExtResource("3")
+map_frames = ExtResource("4")
+battle_height = 225.0
+health = 80.0
+damage = 12.0
+armor = 10
+atb = 105
+xp = 30
+mp = 12
+catch_rate = 0.0
+music = "battleBoss"
+min_group_size = 1
+max_group_size = 1
+_abilities = Array[ExtResource("2")]([ExtResource("5")])

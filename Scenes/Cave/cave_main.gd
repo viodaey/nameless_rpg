@@ -4,6 +4,8 @@ extends MapScene
 const FIRST := "res://Scenes/Cave/cave_001.tscn"
 const ROY := "res://Scenes/Cave/cave_00b.tscn"
 
+var _roy_spot: Vector2
+
 func _setup() -> void:
 	if has_node("CaveRoyEntrance"):
 		add_exit($CaveExit, "res://Scenes/Overworld/overworld.tscn", Vector2(0, -34))
@@ -47,8 +49,35 @@ func after_battle(result: String) -> void:
 		await dialog.say("", "Behind Roy, a passage leads further down. Cold air blows out of it.", "blue")
 
 func _open_passage() -> void:
-	var spot: Vector2 = $Boss_R.position + Vector2(0, 24)
+	_roy_spot = $Boss_R.position
+	var spot: Vector2 = _roy_spot + Vector2(0, 24)
 	$Boss_R.queue_free()
 	add_interactable(spot, "Enter the passage", func(): sceneManager.goto_scene("res://Scenes/Deadland/Deadland.tscn"), 60)
 	if sceneManager.last_scene == "res://Scenes/Deadland/Deadland.tscn" and arrive_at == Vector2.INF:
 		player_body.position = spot
+	_add_skull()
+
+## What is left of Roy still talks. Starts Whose Bones
+func _add_skull() -> void:
+	if quests.stage("bones") >= 2:
+		return
+	var skull := Sprite2D.new()
+	skull.texture = load("res://textures/story/skull.png")
+	skull.texture_filter = TEXTURE_FILTER_NEAREST
+	skull.position = _roy_spot + Vector2(-74, 40)
+	add_child(skull)
+	add_interactable(skull.position, "Talk", _skull, 40)
+
+func _skull() -> void:
+	const WHO := "Roy's skull"
+	if quests.stage("bones") == 1:
+		await dialog.say(WHO, "The graveyard. Outside. The stone with two hollows. I would come along, but you see how it is.")
+		return
+	await dialog.say(WHO, "Hey. HEY. Down here.")
+	await dialog.say(WHO, "Well fought and all that. I was Terrible, you were slightly more terrible, no hard feelings. But something is bothering me.")
+	await dialog.say(WHO, "That wasn't my elbow. The whole fight I had somebody else's elbow. I've been put together wrong, and nobody said a word.")
+	if await dialog.choose(WHO, "The rest of me is in the graveyard by the entrance, under a stone with two hollows. Will you get it?", ["I'll dig you up", "I'm not touching that"]) == 0:
+		quests.advance("bones", 1)
+		await dialog.say(WHO, "There's someone else in there with me. She'll have opinions.")
+	else:
+		await dialog.say(WHO, "Take your time. I'm not going anywhere. Clearly.")

@@ -4,6 +4,8 @@ class_name Enemy
 ## lives in monSlot or Combatant, never in here: these resources are shared.
 
 const DIR := "res://enemy_resources/enemy_identityfiles/"
+## People from the story, who can't be met in the wild
+const PEOPLE := "res://enemy_resources/npcs/"
 const normy = preload("res://Global/Classes/Normy.tres")
 
 @export var _name: String = "Enemy"
@@ -54,7 +56,8 @@ const normy = preload("res://Global/Classes/Normy.tres")
 
 
 static func by_id(id: String) -> Enemy:
-	return load(DIR + id + ".tres")
+	var path := DIR + id + ".tres"
+	return load(path if ResourceLoader.exists(path) else PEOPLE + id + ".tres")
 
 func id() -> String:
 	return resource_path.get_file().get_basename()

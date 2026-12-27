@@ -3,8 +3,13 @@ extends MapScene
 ## 0 start, 1 fighting beside the hooded figure, 2 rescued, 3 knows your name,
 ## 4 agreed to help
 
-const WHO := "Hooded Figure"
+## His name, once you know it
+var WHO: String:
+	get:
+		return quests.ferryman()
 const HOODED: Enemy = preload("res://enemy_resources/npcs/hooded_figure.tres")
+## The stone with two hollows, in the graveyard
+const GRAVE := Vector2(440, 204)
 ## In the clearing with the broken cart, next to the hooded figure
 const RESCUE_SPOT := Vector2(1042, 624)
 
@@ -37,6 +42,19 @@ func _setup() -> void:
 	_show_rescue(player.scene_progression["overworld"] < 2)
 	if player.scene_progression["overworld"] >= 2:
 		add_interactable(_figure.position, "Talk", _hooded_figure, 40)
+
+	# behind the waterfall, once you have been there
+	if player.flags.get("ride", false):
+		var door := Sprite2D.new()
+		door.texture = load("res://textures/story/cave_door.png")
+		door.texture_filter = TEXTURE_FILTER_NEAREST
+		door.position = Vector2(200, 78)
+		door.z_index = -1
+		add_child(door)
+		add_interactable(Vector2(200, 100), "Behind the waterfall", func(): sceneManager.goto_scene(StoryMap.RIVER), 32)
+		add_interactable(Vector2(208, 306), "Boat", _boat, 30)
+	if quests.stage("bones") == 1:
+		add_interactable(GRAVE, "Dig", _dig, 34)
 
 func _enter() -> void:
 	if player.scene_progression["overworld"] >= 2:
@@ -108,6 +126,11 @@ func _look(dir: String) -> void:
 
 func after_battle(result: String) -> void:
 	super(result)
+	if player.flags.get("digging", false):
+		player.flags.erase("digging")
+		if result == "won":
+			_dug()
+		return
 	if player.scene_progression["overworld"] != 1:
 		return
 	if result == "won":
@@ -158,6 +181,9 @@ func _stone() -> void:
 	await dialog.say("", "\"...laid to rest below the mountain, and may no one wake them.\"")
 
 func _hooded_figure() -> void:
+	if quests.stage("versions") == 4:
+		await _confession()
+		return
 	if player.scene_progression["overworld"] == 2:
 		await _introduce()
 	if player.scene_progression["forest"] < 3:
@@ -166,6 +192,7 @@ func _hooded_figure() -> void:
 		else:
 			await dialog.say(WHO, "You should check the forest, southwest of here. The pixies will not last without help.")
 			await _offer_healing()
+		await _offer_ride()
 		return
 	player.scene_progression["overworld"] = 4
 	if player.scene_progression["crypt"] == 0:
@@ -181,6 +208,90 @@ func _hooded_figure() -> void:
 	else:
 		await dialog.say(WHO, "Roy is gone, yet the dead lands beyond him still stir. This is not over.")
 		await _offer_healing()
+	await _offer_ride()
+
+# --- the boat ----------------------------------------------------------------
+
+func _offer_ride() -> void:
+	if player.flags.get("ride", false) or player.scene_progression["overworld"] < 4:
+		return
+	await dialog.say(WHO, "There is one more thing. If you are going to stick your neck out for this place, you should know what happened to it.")
+	if await dialog.choose(WHO, "It is painted on a wall, behind the waterfall. I can row you there. It won't take long.", ["Get in the boat", "Another time"]) == 1:
+		await dialog.say(WHO, "It has been there for a while. It can wait.")
+		return
+	_ride()
+
+## Into the waterfall. The rest of the trip is in river.gd
+func _ride() -> void:
+	player_body.frozen = true
+	player_body.disabled_spawn = true
+	await sceneManager.fade(1.0, 0.5)
+	var ferry := Ferry.new()
+	ferry.position = Vector2(212, 262)
+	add_child(ferry)
+	ferry.z_index = 0
+	player_body.hide()
+	player_body.position = ferry.position
+	_camera.reset_smoothing()
+	_figure.hide()
+	$Rowboat.hide()
+	ferry.head(Vector2.LEFT)
+	await sceneManager.fade(0.0, 0.5)
+	var t := create_tween()
+	t.tween_property(ferry, "position", Vector2(150, 190), 2.2)
+	t.parallel().tween_property(player_body, "position", Vector2(150, 190), 2.2)
+	t.tween_callback(ferry.head.bind(Vector2.UP))
+	t.tween_property(ferry, "position", Vector2(144, 138), 1.6)
+	t.parallel().tween_property(player_body, "position", Vector2(144, 138), 1.6)
+	dialog.caption(WHO, "Sit still, and keep your hands inside. The boat is older than it looks.", 3.4)
+	await t.finished
+	create_tween().tween_property(ferry, "modulate:a", 0.0, 0.4)
+	await get_tree().create_timer(0.3).timeout
+	player.flags["ride_now"] = true
+	sceneManager.goto_scene(StoryMap.RIVER)
+
+func _boat() -> void:
+	match await dialog.choose("", "Where do you want to go?", ["The painted river", "The far shore", "Stay here"]):
+		0: sceneManager.goto_scene(StoryMap.RIVER, Vector2(2300, 322))
+		1: sceneManager.goto_scene(StoryMap.SHORE)
+
+# --- Whose Bones, and what the ferryman did ----------------------------------
+
+func _dig() -> void:
+	await dialog.say("", "One stone, two hollows. There are no names on it, only a very small painted boat.")
+	await dialog.say("", "You start to dig. Somebody else starts to dig too, from below.", "red")
+	player.flags["digging"] = true
+	sceneManager.start_battle({"enemies": ["skellywarrior_evo1", "skellywarrior_evo1"], "lvl": clampi(player.lvl - 2, 8, 20)})
+
+func _dug() -> void:
+	player_body.frozen = true
+	while sceneManager.busy:
+		await get_tree().process_frame
+	_remove_interactable(GRAVE)
+	quests.advance("bones", 2)
+	await dialog.say("", "Under the stone you find a heap of bones, a boot and a shawl. Far too many bones for one person.", "blue")
+	await dialog.say("Roy's skull", "Wenna's in there too. Same grave. Nobody asked us. Take it all to the wall, to the picture of the two of us, then I can see what I'm doing.")
+	player_body.frozen = false
+
+func _confession() -> void:
+	player_body.frozen = true
+	await dialog.say(WHO, "You have that look. The look of someone who has counted to three.")
+	await dialog.choose(WHO, "Go on, then.", ["You rowed him there.", "Three coins. One man, one bow."])
+	await dialog.say(WHO, "...Yes.")
+	await dialog.say(WHO, "I saw the bow. I said \"nice bow\". He paid triple, and I thought: that's triple.")
+	await dialog.say(WHO, "I waited in the boat. I heard all of it. And then I rowed him back, and we didn't talk, and then the mountain went.")
+	await dialog.say(WHO, "I painted it all down so that nobody would forget. And I left out one boat.")
+	await dialog.say(WHO, "I opened that crypt, too. I wanted to tell him I was sorry. He woke up before I got to that part.")
+	match await dialog.choose(WHO, "Well. Say something.", ["You didn't shoot the bow.", "You should have asked him what it was for.", "What is your name?"]):
+		0: await dialog.say(WHO, "No. I only brought it. I've been saying that to myself for a long time, and it doesn't get any better.")
+		1: await dialog.say(WHO, "Yes. That's the whole thing, isn't it. One question.")
+		2: await dialog.say(WHO, "Nobody has asked me that since. That one is on me, too.")
+	quests.finish("versions")
+	await dialog.say("Joris", "Joris. My name is Joris. Pleased to meet you, %s. Properly, this time." % player._name)
+	await dialog.say("Joris", "There's one more lie on that wall, and it's the worst one. It is in the song. Learn it from the ones who really know it, and you'll hear it for yourself.")
+	quests.advance("song", 1)
+	await dialog.say("Joris", "Azuur has the beginning. The middle is in a bell, in Murr's den. And Roy has the end, I'm afraid.")
+	player_body.frozen = false
 
 func _introduce() -> void:
 	await dialog.say(WHO, "Ah, there you are. Glad you could make it.")

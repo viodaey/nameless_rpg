@@ -1,7 +1,7 @@
 extends "res://tests/tests.gd"
 ## Saves pictures of the maps, menus and battles, to look at after a change.
 ## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
-## (parts: maps menus battles species forest overworld rescue walkable)
+## (parts: maps menus battles species forest overworld rescue walkable ride shore quests)
 
 var dir := ""
 
@@ -269,3 +269,82 @@ func shoot_rescue() -> void:
 		await press("interact")
 	await sec(1.6)
 	await snap("rescue_5name")
+
+func shoot_ride() -> void:
+	new_game(3)
+	player.scene_progression["overworld"] = 4
+	var map := await go(MAPS["overworld"], Vector2(160, 300))
+	map._ride()
+	await sec(2.6)
+	await snap("ride_00dock")
+	await until(on_map.bind("river"))
+	map = sceneManager.map()
+	for x in [150, 330, 520, 700, 985, 1100, 1310, 1640, 1965, 2130, 2300, 2425]:
+		while map.ferry.position.x < x:
+			await get_tree().process_frame
+		await snap("ride_%04d" % x)
+	await until(on_map.bind("shore"))
+	for i in 4:
+		await sec(1.5)
+		await snap("ride_9shore%d" % i)
+		await press("interact")
+		await press("interact")
+	await talk_out()
+
+## Presses E until nobody is talking and you can walk
+func talk_out() -> void:
+	for i in 200:
+		await press("interact")
+		if not dialog.is_open and (sceneManager.map() == null or not sceneManager.map().player_body.frozen):
+			return
+
+func whole(name: String) -> void:
+	var map: MapScene = sceneManager.map()
+	var cam := Camera2D.new()
+	cam.position = map.bounds().get_center()
+	cam.zoom = Vector2.ONE * minf(1600 / map.bounds().size.x, 900 / map.bounds().size.y)
+	map.add_child(cam)
+	cam.make_current()
+	await sec(0.3)
+	await snap(name)
+	cam.queue_free()
+
+func shoot_shore() -> void:
+	new_game(6)
+	player.scene_progression["overworld"] = 4
+	player.flags["ride"] = true
+	party_of(["wolffire_evo1"], 6)
+	var map := await go(MAPS["overworld"], Vector2(200, 130))
+	await sec(0.5)
+	await snap("shore_0door")
+	map = await go(MAPS["shore"])
+	map.player_body.disabled_spawn = true
+	await sec(0.3)
+	await whole("shore_1all")
+	map.player_body.position = Vector2(480, 1020)
+	await sec(0.3)
+	await snap("shore_2azuur")
+	quests.advance("storm", 1)
+	map._start_walking()
+	map._bolt(map.player_body.position + Vector2(50, 0))
+	await sec(0.8)
+	await snap("shore_3circle")
+	await sec(0.28)
+	await snap("shore_4bolt")
+	map.player_body.position = Vector2(880, 780)
+	await sec(0.2)
+	map._gate(map.player_body, 1)
+	await sec(2.0)
+	await snap("shore_5flock")
+	for i in 80:
+		await press("interact")
+		if sceneManager.in_battle():
+			break
+	await until(func(): return sceneManager.current_scene is Control and not sceneManager.busy)
+	var b = sceneManager.current_scene
+	await until(func(): return b.menu.visible)
+	await sec(0.3)
+	await snap("shore_6battle")
+	b.rule._strike(b.foes[0])
+	await sec(0.12)
+	await snap("shore_7strike")

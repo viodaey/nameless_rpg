@@ -24,6 +24,7 @@ var is_open := false
 ## Skips waiting for the player; the tests use this
 var auto := false
 var _typing: Tween
+var _picture: TextureRect
 
 signal _advance
 signal _picked(index: int)
@@ -40,6 +41,44 @@ func say(who: String, text: String, color := "black") -> void:
 	if not auto:
 		await _advance
 	_close()
+
+## For cutscenes: goes away by itself. E makes it go away sooner.
+func caption(who: String, text: String, seconds: float, color := "black") -> void:
+	await _show(who, text, color)
+	if not auto:
+		var t := get_tree().create_timer(maxf(0.1, seconds - text.length() * 0.025))
+		var over := [false]
+		var stop := func(): over[0] = true
+		t.timeout.connect(stop, CONNECT_ONE_SHOT)
+		_advance.connect(stop, CONNECT_ONE_SHOT)
+		while not over[0]:
+			await get_tree().process_frame
+		if _advance.is_connected(stop):
+			_advance.disconnect(stop)
+	_close()
+
+## Ends whatever is being said now, for when a cutscene is skipped
+func hurry() -> void:
+	if not is_open:
+		return
+	if _typing and _typing.is_running():
+		_typing.custom_step(999)
+	_advance.emit()
+
+## Shows something large above the text, until it is called with null
+func picture(texture: Texture2D, zoom := 5.0) -> void:
+	if _picture:
+		_picture.queue_free()
+		_picture = null
+	if texture == null:
+		return
+	_picture = TextureRect.new()
+	_picture.texture = texture
+	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_picture.size = texture.get_size()
+	_picture.scale = Vector2.ONE * zoom
+	_picture.position = Vector2(800, 320) - texture.get_size() * zoom * 0.5
+	add_child(_picture)
 
 func choose(who: String, text: String, choices: Array, color := "black") -> int:
 	await _show(who, text, color)

@@ -10,9 +10,19 @@ const tracks := {
 	"res://musig/Battle_-_No_Way_Out.ogg": preload("res://musig/Battle_-_No_Way_Out.ogg"),
 }
 
+## Written for the painted river. The "true" one has the right note in it
+const own := {
+	"river": preload("res://musig/Painted_River.ogg"),
+	"river_true": preload("res://musig/Painted_River_true.ogg"),
+}
+
 func play_music_level(track: String) -> void:
-	var music: AudioStream = tracks.get(track)
+	if track == "river" and quests.done("song"):
+		track = "river_true"
+	var music: AudioStream = tracks.get(track, own.get(track))
 	if music == null or stream == music:
 		return
 	stream = music
+	if track in own:
+		music.loop = true
 	play()

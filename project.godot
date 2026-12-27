@@ -23,6 +23,7 @@ AudioPlayer="*res://Global/audio_player.tscn"
 calc="*res://Global/globalCalc.gd"
 inv="*res://Global/invManager.gd"
 dialog="*res://Global/dialog.tscn"
+quests="*res://Global/quests.gd"
 MainMenu="*res://Global/mainMenu.tscn"
 
 [display]

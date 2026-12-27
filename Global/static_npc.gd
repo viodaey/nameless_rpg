@@ -25,7 +25,7 @@ func _physics_process(delta: float) -> void:
 	var to_player := _player_body.position - position
 	match state:
 		State.IDLE:
-			if to_player.length() < detection_range and not _player_body.is_safe():
+			if to_player.length() < detection_range and not _player_body.is_safe() and not _calm():
 				if _animated_sprite.sprite_frames.has_animation("initiate"):
 					state = State.WAKING
 					_animated_sprite.play("initiate")
@@ -45,6 +45,10 @@ func _physics_process(delta: float) -> void:
 			_animated_sprite.play("run")
 			_animated_sprite.flip_h = velocity.x > 0
 			_move(delta)
+
+## Once the song is right again, wolves leave you alone unless you walk into them
+func _calm() -> bool:
+	return quests.done("song") and enemy.id().begins_with("wolf")
 
 func _wake() -> void:
 	if state == State.WAKING or state == State.IDLE:

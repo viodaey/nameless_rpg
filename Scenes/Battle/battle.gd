@@ -40,6 +40,8 @@ var defeated: Array[Combatant] = []
 var result := ""
 var can_escape := true
 var escape_attempts := 0
+## Changes how this one fight works, see battle_rule.gd
+var rule: BattleRule
 ## Tests set this to choose for the party: func(combatant, battle) -> action
 var decider := Callable()
 ## Tests set this to skip every animation and pause
@@ -68,15 +70,27 @@ func _ready() -> void:
 	_create_party(setup)
 	_create_foes(setup, map)
 	_place()
+	rule = setup.get("rule")
+	if rule:
+		rule.battle = self
+		rule.begin()
 	if not instant:
 		AudioPlayer.play_music_level(foes[0].species.music)
 	_run.call_deferred()
 
 func _create_party(setup: Dictionary) -> void:
+	if setup.has("as"):
+		# a memory: you are someone else for a moment
+		var c := Combatant.from_species(setup["as"], setup.get("lvl", player.lvl))
+		c.is_foe = false
+		party.append(c)
+		return
 	party.append(Combatant.from_hero())
+	for g in setup.get("guests", []):
+		party.append(Combatant.from_guest(g, setup.get("guest_lvl", player.lvl), 1.0))
 	if setup.has("guest"):
 		party.append(Combatant.from_guest(setup["guest"], setup.get("guest_lvl", player.lvl), setup.get("guest_hp", 1.0)))
-	for m in inv.party():
+	for m in inv.party().slice(0, PARTY_SPOTS.size() - party.size()):
 		party.append(Combatant.from_slot(m))
 
 func _create_foes(setup: Dictionary, map: MapScene) -> void:
@@ -222,6 +236,8 @@ func _take_turn(c: Combatant) -> void:
 		await perform(c, action)
 	c.end_turn()
 	_refresh(c)
+	if rule and result == "":
+		await rule.after_turn(c)
 
 ## action: {"type": "attack"|"ability"|"item"|"escape", "ability", "item", "targets"}
 func perform(c: Combatant, action: Dictionary) -> void:
@@ -230,6 +246,7 @@ func perform(c: Combatant, action: Dictionary) -> void:
 		"ability": await _use_ability(c, action["ability"], action["targets"])
 		"item": await _use_item(c, action["item"], action["targets"][0])
 		"escape": await _escape(c)
+		"rule": await rule.perform(c, action["value"])
 
 func _attack(c: Combatant, target: Combatant) -> void:
 	say("%s attacks %s." % [c.name, target.name])
@@ -283,6 +300,8 @@ func _deal(by: Combatant, target: Combatant, raw: float, element: String) -> int
 		say("It's not very effective.")
 	if crit:
 		say("Critical hit!")
+	if rule and rule.takes_hit(by, target, dmg):
+		return dmg
 	_hurt(target, dmg, color, crit or mult > 1.0)
 	return dmg
 
@@ -353,6 +372,8 @@ func _capture(card: item, target: Combatant) -> void:
 	await wait(0.9)
 
 func escape_chance() -> int:
+	if rule and rule.free_to_leave:
+		return 100
 	var top := 0
 	for f in living(foes):
 		top = maxi(top, f.lvl)
@@ -373,6 +394,11 @@ func _escape(c: Combatant) -> void:
 ## Enemies and guests decide for themselves
 func _own_choice(c: Combatant) -> Dictionary:
 	var enemies := living(party if c.is_foe else foes)
+	if rule:
+		var own := rule.own_choice(c)
+		if not own.is_empty():
+			return own
+		enemies = enemies.filter(rule.can_target)
 	var taunter := c.taunted_by()
 	var options := [{"type": "attack", "weight": 2}]
 	for a in c.known:
@@ -408,7 +434,12 @@ func _ask(c: Combatant) -> Dictionary:
 			{"text": "Escape", "value": "escape", "disabled": not can_escape,
 				"hint": "Run away. Chance: %d%%" % escape_chance() if can_escape else "There is no way out of this fight."},
 		]
-		match await _pick("%s's turn" % c.name, main, false):
+		if rule:
+			main = rule.options(c, main)
+		var picked = await _pick("%s's turn" % c.name, main, false)
+		if picked is Dictionary:
+			return {"type": "rule", "value": picked}
+		match picked:
 			"attack":
 				var t = await _pick_target(living(foes))
 				if t != null:
@@ -630,15 +661,16 @@ func _finish() -> void:
 	for c in party:
 		c.write_back()
 	var lines: Array[String] = []
-	if result == "won":
+	var quiet: bool = sceneManager.battle_setup.get("quiet", false)
+	if result == "won" and not quiet:
 		if not instant:
 			AudioPlayer.play_music_level("victory")
 		lines = _rewards()
 		# the hero always gets up again; monsters need a herb, or some rest
 		player.health = maxi(player.health, maxi(1, player.max_health / 10))
-	if result != "escaped" and not instant:
+	if result != "escaped" and not instant and not quiet:
 		await _show_result(lines)
-	if result == "won":
+	if result == "won" and not quiet:
 		await _evolutions()
 	finished.emit(result)
 	if report_result:

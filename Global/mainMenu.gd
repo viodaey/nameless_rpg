@@ -17,6 +17,7 @@ func _ready() -> void:
 	main.get_node("Resume").pressed.connect(close)
 	main.get_node("Items").pressed.connect(_open.bind(show_items))
 	main.get_node("Monsters").pressed.connect(_open.bind(show_monsters))
+	main.get_node("Journal").pressed.connect(_open.bind(show_journal))
 	main.get_node("Save").pressed.connect(_save)
 	main.get_node("Load").pressed.connect(_open.bind(_ask_load))
 	main.get_node("Quit").pressed.connect(_open.bind(_ask_quit))
@@ -196,6 +197,32 @@ func show_monsters() -> void:
 			inv.swap_monsters(i, i + 1)
 			_again(), i == list.size() - 1))
 		row.add_child(_button("Release", _ask_release.bind(i)))
+
+func show_journal() -> void:
+	_clear("Journal", "What people have asked of you.")
+	var any := false
+	for id in quests.LIST:
+		if quests.stage(id) == 0:
+			continue
+		any = true
+		var l := _label(quests.LIST[id]["title"] + ("  (done)" if quests.done(id) else ""), 21)
+		l.modulate = Color("8cf07a") if quests.done(id) else Color("ffd76b")
+		page.add_child(l)
+		var t := _label(quests.objective(id), 16)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		page.add_child(t)
+	if not any:
+		page.add_child(_label("Nothing yet. The hooded figure at the dock may know something."))
+	if OS.is_debug_build():
+		# only when started from the editor, to try a part of the story without playing up to it
+		page.add_child(_button("Jump to a chapter (testing)", _open.bind(_chapters)))
+
+func _chapters() -> void:
+	_clear("Jump to a chapter", "Changes this game. Load your save to undo it.")
+	for c in quests.CHAPTERS:
+		page.add_child(_button(c["title"], func():
+			close()
+			quests.jump(c)))
 
 func _confirm(question: String, text: String, yes: Callable, no: Callable) -> void:
 	_clear(question, text)

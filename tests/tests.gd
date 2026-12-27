@@ -1,7 +1,7 @@
 extends Node
 ## Run with:  godot --headless --path . res://tests/tests.tscn
 ## or only some parts, which can run side by side:  ... tests.tscn -- maps save
-## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input,
+## (parts: formulas species inventory statuses capture maps walking spawning save story rescue input ride storm murr bones versions song,
 ##  balance, or one row of it such as balance:Forest)
 ## Exit code is the number of failed checks.
 
@@ -14,6 +14,11 @@ const MAPS := {
 	"cave_001": "res://Scenes/Cave/cave_001.tscn",
 	"cave_00b": "res://Scenes/Cave/cave_00b.tscn",
 	"Deadland": "res://Scenes/Deadland/Deadland.tscn",
+	"river": "res://Scenes/Story/river.tscn",
+	"shore": "res://Scenes/Story/shore.tscn",
+	"den": "res://Scenes/Story/den.tscn",
+	"crater": "res://Scenes/Story/crater.tscn",
+	"below": "res://Scenes/Story/below.tscn",
 }
 
 const MAP_EXITS := ["H1Entranceback", "H1Exitback"]
@@ -39,7 +44,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if p.begins_with("balance"):
@@ -63,6 +68,7 @@ func new_game(level := 1) -> void:
 		player.set(k, _hero_start[k])
 	inv.reset()
 	player.flags = {}
+	player.forget_all()
 	player.engagement = 0
 	for k in player.scene_progression:
 		player.scene_progression[k] = 0
@@ -290,7 +296,9 @@ func test_walking() -> void:
 	for s in player.scene_progression:
 		player.scene_progression[s] = 3
 	# can you walk to everything?
-	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b"]:
+	player.flags["ride"] = true
+	player.flags["q_bones"] = 1
+	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "den", "below"]:
 		var map := await go(MAPS[name])
 		map.player_body.disabled_spawn = true
 		for n in map.get_children():
@@ -469,7 +477,7 @@ func test_story() -> void:
 	await real_fight()
 	check(player.scene_progression["crypt"] == 2, "Roy is beaten")
 	await get_tree().process_frame
-	check(map.interactables.size() == 1, "the passage opens")
+	check(map.interactables.size() == 2, "the passage opens, and the skull is there")
 	# losing brings you back to the campfire, healed
 	new_game(1)
 	player.scene_progression["overworld"] = 4
@@ -565,3 +573,278 @@ func test_input() -> void:
 	await tap("interact")
 	check(not dialog.is_open, "E picks an answer")
 	dialog.auto = true
+
+## Waits until something is true, or gives up after a while
+func until(what: Callable, frames := 6000) -> bool:
+	for i in frames:
+		if what.call():
+			return true
+		await get_tree().process_frame
+	return false
+
+func on_map(name: String) -> bool:
+	var m = sceneManager.map()
+	return m != null and m.scene_file_path == MAPS[name] and not sceneManager.busy and not sceneManager.in_battle()
+
+## From the dock through the waterfall, past the wall, into the light
+func test_ride() -> void:
+	new_game(3)
+	player.scene_progression["overworld"] = 4
+	var map := await go(MAPS["overworld"], Vector2(160, 300))
+	var volume := AudioPlayer.volume_db
+	map._offer_ride()
+	check(await until(on_map.bind("river"), 9000), "the boat goes behind the waterfall")
+	map = sceneManager.map()
+	check(map.ferry != null and not map.player_body.visible, "you are in the boat")
+	check(await until(on_map.bind("shore"), 60000), "and comes out at the far shore")
+	map = sceneManager.map()
+	check(await until(func(): return not map.player_body.frozen), "where you can walk around")
+	check(player.flags.get("ride", false) and not player.flags.has("ride_now"), "the ride is only shown once")
+	check(is_equal_approx(AudioPlayer.volume_db, volume), "the music is back to normal (%s)" % AudioPlayer.volume_db)
+	# skipping it
+	player.flags["ride_now"] = true
+	map = await go(MAPS["river"])
+	map._skip = true
+	check(await until(on_map.bind("shore"), 3000), "the ride can be skipped")
+
+## Weather Permitting, from start to finish
+func test_storm() -> void:
+	for keep in [true, false]:
+		new_game(5)
+		player.scene_progression["overworld"] = 4
+		player.flags["ride"] = true
+		inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), 5))
+		var map := await go(MAPS["shore"])
+		await map._azuur()
+		check(quests.stage("storm") == 1 and map.following, "Azuur comes along")
+		map.player_body.disabled_spawn = true
+		for gate in ["Gate1", "Gate2", "Top"]:
+			if gate == "Gate2":
+				await until(func(): return not map.player_body.frozen and not dialog.is_open)
+			map._gate(map.player_body, {"Gate1": 1, "Gate2": 2, "Top": 3}[gate])
+			if gate == "Gate2":
+				await until(func(): return not map.player_body.frozen)
+				continue
+			await until(func(): return sceneManager.in_battle())
+			await until(func(): return sceneManager.current_scene is Control)
+			player.max_health = 9999
+			sceneManager.current_scene.party[0].max_hp = 9999
+			sceneManager.current_scene.party[0].hp = 9999
+			check(sceneManager.current_scene.rule is StormRule, "there is a storm")
+			await real_fight()
+		if not keep:
+			player.flags["pup_stays"] = false
+		check(await until(func(): return quests.done("storm")), "the storm is over")
+	# how hard is it?
+	for lvl in [2, 4, 8, 12]:
+		for f in [[["birdman_evo1", "birdman_evo1"], 0], [["birdman_Evo2", "birdman_evo1", "birdman_evo1"], 1]]:
+			var won := 0
+			for i in 40:
+				new_game(lvl)
+				if lvl > 3:
+					inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), lvl - 1))
+				var r := await fight({"enemies": f[0], "lvl": clampi(lvl + f[1], 2, 14), "guest": Enemy.by_id("azuur"), "rule": StormRule.new()})
+				won += int(r.result == "won")
+				r.free()
+			print("storm lvl %d, fight %d: %d of 40 won" % [lvl, 1 + f[1], won])
+			check(won > 26, "the storm can be won at level %d" % lvl)
+
+## Plays the current fight through sceneManager with these choices
+func rule_fight(choose: Callable) -> void:
+	await until(func(): return sceneManager.in_battle() and sceneManager.current_scene is Control)
+	var b = sceneManager.current_scene
+	b.instant = true
+	b.decider = choose
+	await until(func(): return not sceneManager.in_battle() and not sceneManager.busy, 60000)
+
+## Nobody Asked Him: talking, fighting, and not having looked around
+func test_murr() -> void:
+	for way in ["talk", "fight"]:
+		new_game(8)
+		player.scene_progression["overworld"] = 4
+		player.flags["ride"] = true
+		var map := await go(MAPS["river"])
+		await map._look_at(2)
+		check(quests.stage("murr") == 1, "the painting of the demon starts the quest")
+		await map._to_den()
+		await until(on_map.bind("den"))
+		map = sceneManager.map()
+		check(quests.stage("murr") == 2 and map.murr != null, "Murr is at home")
+		await map._bell()
+		await map._shoe()
+		await map._tally()
+		check(player.flags.get("clue_bell", false) and player.flags.get("clue_shoe", false) and player.flags.get("clue_tally", false), "there are three things to find")
+		if way == "fight":
+			player.damage = 5000
+		map._murr()
+		var lines := ["bell", "wrong0", "shoe", "tally"]
+		await rule_fight(func(_c, b):
+			if way == "talk" and not lines.is_empty():
+				return {"type": "rule", "value": {"say": lines.pop_front()}}
+			return {"type": "attack", "targets": [b.living(b.foes)[0]]})
+		await until(func(): return quests.done("murr") and not map.player_body.frozen)
+		check(quests.done("murr"), "the quest ends (%s)" % way)
+		check(player.flags.get("murr_dead", false) == (way == "fight"), "Murr lives if you talk (%s)" % way)
+		check(player._abilities.size() == (4 if way == "talk" else 3), "and then he teaches you something (%s)" % way)
+	# what you learned is still there after loading
+	new_game(8)
+	player.learn("keepWarm_1")
+	await go(MAPS["overworld"], Vector2(900, 500))
+	player.save_game()
+	player.forget_all()
+	player.load_game()
+	await until(func(): return not sceneManager.busy)
+	check(player._abilities.size() == 4, "learned abilities are saved")
+	var talked := 0
+	for lvl in [5, 8, 12, 18]:
+		var won := [0, 0]
+		for way in 2:
+			for i in 30:
+				new_game(lvl)
+				inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), lvl))
+				var todo := ["bell", "shoe", "tally"]
+				var r := await fight({"enemies": ["murr"], "lvl": clampi(lvl, 5, 18), "rule": SpeakRule.new()}, func(c, b):
+					if way == 0 and c.is_hero and not todo.is_empty():
+						return {"type": "rule", "value": {"say": todo.pop_front()}}
+					return smart(c, b) if way == 1 else {"type": "rule", "value": {"wait": true}})
+				won[way] += int(r.result == "won")
+				r.free()
+		print("murr lvl %d: talking %d, fighting %d of 30" % [lvl, won[0], won[1]])
+		check(won[0] >= 28, "talking to Murr nearly always works at level %d" % lvl)
+
+func after_storm_and_murr(lvl: int) -> void:
+	new_game(lvl)
+	for i in 3:
+		inv.add_monster(monSlot.create(Enemy.by_id("wolfwater_evo2"), lvl))
+	for s in player.scene_progression:
+		player.scene_progression[s] = 3
+	player.scene_progression["overworld"] = 4
+	player.scene_progression["crypt"] = 2
+	player.flags["ride"] = true
+	player.flags["q_storm"] = quests.DONE
+	player.flags["q_murr"] = quests.DONE
+
+## Whose Bones
+func test_bones() -> void:
+	after_storm_and_murr(17)
+	var map := await go(MAPS["cave_00b"])
+	await map._skull()
+	check(quests.stage("bones") == 1, "the skull asks for help")
+	map = await go(MAPS["overworld"], Vector2(440, 230))
+	check(map.interactables.any(func(i): return i["prompt"] == "Dig"), "you can dig in the graveyard")
+	map._dig()
+	await rule_fight(smart)
+	check(await until(func(): return quests.stage("bones") == 2 and not map.player_body.frozen), "the bones are found")
+	map = await go(MAPS["river"])
+	await map._look_at(5)
+	check(quests.done("bones"), "everyone has their own bones back")
+	# a mistake: a fight, and then you can go on
+	quests.jump({"lvl": 17, "done": ["storm", "murr"], "scene": "river"})
+	await until(on_map.bind("river"))
+	player.flags["q_bones"] = 2
+	player.flags["bones_wrong"] = true
+	map = sceneManager.map()
+	sceneManager.start_battle({"enemies": ["skellywarrior_evo1"], "lvl": 12, "can_escape": false})
+	await rule_fight(smart)
+	check(await until(func(): return quests.done("bones")), "a mistake can be put right")
+
+## Three Versions of the Same Fight
+func test_versions() -> void:
+	after_storm_and_murr(18)
+	player.flags["q_bones"] = quests.DONE
+	var map := await go(MAPS["river"])
+	map._look_at(7)
+	await until(on_map.bind("crater"))
+	check(quests.stage("versions") == 1, "Roy's version")
+	map = sceneManager.map()
+	await until(func(): return not map.player_body.frozen)
+	map._fight("roy")
+	await rule_fight(func(_c, b): return {"type": "attack", "targets": [b.living(b.foes)[0]]})
+	await until(on_map.bind("river"))
+	check(quests.stage("versions") == 2 and on_map("river"), "Roy wins, of course")
+	map = sceneManager.map()
+	map._look_at(7)
+	await until(on_map.bind("crater"))
+	map = sceneManager.map()
+	await until(func(): return not map.player_body.frozen)
+	var hp := player.health
+	map._fight("wenna")
+	await rule_fight(func(_c, b): return {"type": "attack", "targets": [b.living(b.foes)[0]]})
+	await until(func(): return not map.player_body.frozen)
+	check(quests.stage("versions") == 2 and on_map("crater") and player.health == hp, "attacking is not what happened")
+	map._fight("wenna")
+	await rule_fight(func(_c, _b): return {"type": "rule", "value": {"stand": true}})
+	await until(on_map.bind("river"))
+	check(quests.stage("versions") == 3 and on_map("river"), "standing still is")
+	map = sceneManager.map()
+	map._look_at(7)
+	await until(on_map.bind("crater"))
+	map = sceneManager.map()
+	await until(func(): return not map.player_body.frozen)
+	map._boat()
+	await until(on_map.bind("river"))
+	check(quests.stage("versions") == 4, "three people stood at the crossing")
+	map = await go(MAPS["overworld"], Vector2(150, 300))
+	await map._hooded_figure()
+	check(quests.done("versions") and quests.stage("song") == 1 and quests.ferryman() == "Joris", "Joris tells the truth")
+
+## The Wrong Note, up to the last picture on the wall
+func test_song() -> void:
+	after_storm_and_murr(19)
+	for q in ["bones", "versions"]:
+		player.flags["q_" + q] = quests.DONE
+	player.flags["q_song"] = 1
+	var map := await go(MAPS["shore"])
+	await map._azuur()
+	map = await go(MAPS["den"])
+	await map._bell()
+	map = await go(MAPS["river"])
+	await map._look_at(5)
+	check(quests.stage("song") == 2, "the three parts are learned (%s)" % [player.flags])
+	check(map.painted_song() != Array(quests.SONG), "the painted song is wrong")
+	await map._look_at(9)
+	check(quests.stage("song") == 3, "the wrong note is found")
+	await map._shrine()
+	await until(on_map.bind("below"))
+	map = sceneManager.map()
+	await until(func(): return not map.player_body.frozen)
+	map._sing()
+	await rule_fight(func(c, _b): return {"type": "rule", "value": {"play": true, "score": 1.0} if c.is_hero else {"hum": true}})
+	check(await until(func(): return quests.stage("song") == 4 and not map.player_body.frozen), "the Sleeper sleeps")
+	check(player.lvl >= 19 and "lullaby_1" in player.flags["learned"], "you learn the lullaby")
+	map = await go(MAPS["river"])
+	await map._blank()
+	check(quests.done("song") and map.get_node("Murals/Last") != null, "the last picture is painted")
+	check(map.painted_song() == Array(quests.SONG), "and the song on the wall is right")
+	map = await go(MAPS["overworld"], Vector2(900, 500))
+	var wolf = load("res://Global/globalNPC.tscn").instantiate()
+	wolf.enemy = Enemy.by_id("wolffire_evo1")
+	wolf.position = map.player_body.position + Vector2(60, 0)
+	map.add_child(wolf)
+	map.player_body.grace(0)
+	for i in 30:
+		await get_tree().physics_frame
+	check(wolf._calm() and wolf.state == 0, "wolves leave you alone")
+	for lvl in [16, 20, 24]:
+		for score in [0.5, 1.0]:
+			var won := 0
+			var below: MapScene = load(MAPS["below"]).instantiate()
+			for i in 30:
+				new_game(lvl)
+				for h in 2:
+					inv.add_monster(monSlot.create(Enemy.by_id("wolfwater_evo2"), lvl - 1))
+				inv.add_item(inv.item_id[0], 3)
+				var r := await fight(below.setup_fight(), func(c, b):
+					if c.is_hero and c.hp > c.max_hp * 0.35:
+						return {"type": "rule", "value": {"play": true, "score": score}}
+					b = b
+					var todo := smart(c, b)
+					if todo.has("targets") and todo["targets"][0] == b.rule.sleeper():
+						return {"type": "rule", "value": {"hum": true}}
+					return todo)
+				won += int(r.result == "won")
+				r.free()
+			below.free()
+			print("sleeper lvl %d, %d%% of the notes right: %d of 30 won" % [lvl, score * 100, won])
+			if score == 1.0:
+				check(won >= 22, "the finale can be won at level %d" % lvl)

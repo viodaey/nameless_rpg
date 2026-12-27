@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Enemy" format=3]
+
+[ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/sleeper_battle.tres" id="3"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/wenna_map.tres" id="4"]
+
+
+[resource]
+script = ExtResource("1")
+_name = "The Sleeper"
+element = "none"
+animatedSprite = ExtResource("4")
+battle_frames = ExtResource("3")
+map_frames = ExtResource("4")
+battle_height = 230.0
+health = 200.0
+damage = 13.0
+armor = 0
+atb = 75
+xp = 30
+mp = 12
+catch_rate = 0.0
+music = "battleBoss"
+min_group_size = 1
+max_group_size = 1
+

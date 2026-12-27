@@ -38,6 +38,17 @@ var scene_progression: Dictionary[String, int] = {
 	"forest": 0,
 	"crypt": 0,
 }
+## Abilities learned in the story. Kept in the flags, so they are saved too
+func learn(file: String) -> void:
+	var a: abilities = load("res://Global/Abilities/%s.tres" % file)
+	if not a in _abilities:
+		_abilities.append(a)
+	if not file in flags.get("learned", []):
+		flags["learned"] = flags.get("learned", []) + [file]
+
+func forget_all() -> void:
+	_abilities = _abilities.slice(0, 3)
+
 ## Things that happened once, such as opened chests
 var flags: Dictionary = {}
 
@@ -108,6 +119,9 @@ func load_game() -> bool:
 	for k in d["scene_progression"]:
 		scene_progression[k] = int(d["scene_progression"][k])
 	flags = d["flags"]
+	forget_all()
+	for file in flags.get("learned", []):
+		learn(file)
 	inv.from_dict(d["inventory"])
 	var pos := Vector2(d["pos"][0], d["pos"][1])
 	if int(d.get("version", 1)) < 2:

@@ -1,0 +1,56 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://textures/npc/hooded_figure_map.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="55mfw"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 30, 38)
+
+[sub_resource type="AtlasTexture" id="s0vc6"]
+atlas = ExtResource("1")
+region = Rect2(30, 0, 30, 38)
+
+[sub_resource type="AtlasTexture" id="jhm1l"]
+atlas = ExtResource("1")
+region = Rect2(60, 0, 30, 38)
+
+[sub_resource type="AtlasTexture" id="gqxbg"]
+atlas = ExtResource("1")
+region = Rect2(90, 0, 30, 38)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("55mfw")
+}, {
+"duration": 1.0,
+"texture": SubResource("s0vc6")
+}, {
+"duration": 1.0,
+"texture": SubResource("jhm1l")
+}, {
+"duration": 1.0,
+"texture": SubResource("gqxbg")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 3.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("55mfw")
+}, {
+"duration": 1.0,
+"texture": SubResource("s0vc6")
+}, {
+"duration": 1.0,
+"texture": SubResource("jhm1l")
+}, {
+"duration": 1.0,
+"texture": SubResource("gqxbg")
+}],
+"loop": 1,
+"name": &"run",
+"speed": 6.0
+}]

@@ -1,0 +1,481 @@
+"""Draws the story maps and writes their scenes.
+  python tools/story_maps/build.py [names]
+WARNING: this overwrites Scenes/Story/*.tscn and textures/story/*.png. Once a map has been changed by hand in Godot,
+don't run it for that map again."""
+import sys, os
+import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+sys.path.insert(0, os.path.dirname(__file__))
+from paint import *
+import props as P
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+TEX = os.path.join(ROOT, "textures", "story")
+SCN = os.path.join(ROOT, "Scenes", "Story")
+
+
+def hexs(pal):
+    return ["%02x%02x%02x" % tuple(v) for v in pal]
+
+
+class Scene:
+    def __init__(self, name, script, w, h, **exports):
+        self.name, self.w, self.h = name, w, h
+        self.ext, self.sub, self.nodes = [], [], []
+        self.exports = exports
+        self.script = self.res("Script", script)
+
+    def res(self, kind, path):
+        path = "res://" + path
+        for i, (k, p) in enumerate(self.ext):
+            if p == path:
+                return 'ExtResource("%d")' % (i + 1)
+        self.ext.append((kind, path))
+        return 'ExtResource("%d")' % len(self.ext)
+
+    def subres(self, kind, **props):
+        self.sub.append((kind, props))
+        return 'SubResource("s%d")' % len(self.sub)
+
+    def node(self, name, kind, parent=".", **props):
+        self.nodes.append((name, kind, parent, props))
+        return name
+
+    def tex(self, file):
+        return self.res("Texture2D", "textures/" + file)
+
+    def sprite(self, name, file, x, y, parent=".", **props):
+        """x, y is where it touches the ground, so that it sorts with the characters."""
+        im = Image.open(os.path.join(ROOT, "textures", file))
+        # people stand 16 pixels above their feet, so things sort at the same height
+        off = "Vector2(%d, %d)" % (-(im.width // 2), 16 - im.height)
+        self.node(name, "Sprite2D", parent, texture_filter=1, position="Vector2(%g, %g)" % (x, y - 16), texture=self.tex(file),
+                  centered="false", offset=off, **props)
+
+    def marker(self, name, x, y, parent="."):
+        self.node(name, "Marker2D", parent, position="Vector2(%g, %g)" % (x, y))
+
+    def area(self, name, x0, y0, x1, y1):
+        self.node(name, "Area2D", position="Vector2(%g, %g)" % ((x0 + x1) / 2, (y0 + y1) / 2))
+        self.node("Shape", "CollisionShape2D", name, shape=self.subres("RectangleShape2D", size="Vector2(%g, %g)" % (x1 - x0, y1 - y0)))
+
+    def body(self, name, x, y, w, h):
+        """Something solid with its middle at x, y."""
+        self.node(name, "StaticBody2D", position="Vector2(%g, %g)" % (x, y))
+        self.node("Shape", "CollisionShape2D", name, shape=self.subres("RectangleShape2D", size="Vector2(%g, %g)" % (w, h)))
+
+    def solid(self, mask, cell=8):
+        """Merges the solid parts of the map into rectangles."""
+        h, w = self.h // cell, self.w // cell
+        g = mask[:h * cell, :w * cell].reshape(h, cell, w, cell).mean((1, 3)) > 0.45
+        self.node("Walls", "StaticBody2D")
+        n = 0
+        g = g.copy()
+        for y in range(h):
+            x = 0
+            while x < w:
+                if not g[y, x]:
+                    x += 1
+                    continue
+                x1 = x
+                while x1 < w and g[y, x1]:
+                    x1 += 1
+                y1 = y + 1
+                while y1 < h and g[y1, x:x1].all():
+                    y1 += 1
+                g[y:y1, x:x1] = False
+                n += 1
+                self.node("W%d" % n, "CollisionShape2D", "Walls", position="Vector2(%g, %g)" % ((x + x1) * cell / 2, (y + y1) * cell / 2),
+                          shape=self.subres("RectangleShape2D", size="Vector2(%g, %g)" % ((x1 - x) * cell, (y1 - y) * cell)))
+                x = x1
+        return n
+
+    def background(self, cv, water=None, glint="a8d4d8", flow="Vector2(6, 0)"):
+        os.makedirs(TEX, exist_ok=True)
+        cv.save(os.path.join(TEX, self.name + ".png"))
+        self.node("Background", "Sprite2D", z_index=-10, texture_filter=1, texture=self.tex("story/%s.png" % self.name), centered="false")
+        if water is not None:
+            m = np.zeros((self.h, self.w, 4), np.uint8)
+            m[..., :3] = 255
+            m[water, 3] = 255
+            Image.fromarray(m).save(os.path.join(TEX, self.name + "_water.png"), optimize=True)
+            g = hexc(glint) / 255
+            mat = self.subres("ShaderMaterial", shader=self.res("Shader", "Scenes/Story/water.gdshader"),
+                              **{"shader_parameter/glint": "Color(%.3f, %.3f, %.3f, 1)" % tuple(g), "shader_parameter/flow": flow,
+                                 "shader_parameter/size": "Vector2(%d, %d)" % (self.w, self.h)})
+            self.node("Water", "Sprite2D", z_index=-9, texture_filter=1, material=mat, texture=self.tex("story/%s_water.png" % self.name), centered="false")
+
+    def player(self, x, y):
+        self.node("Player", "CharacterBody2D", y_sort_enabled="true", position="Vector2(%g, %g)" % (x, y), motion_mode=1,
+                  script=self.res("Script", "src/ow_player_body.gd"))
+        self.node("AnimatedSprite2D", "AnimatedSprite2D", "Player", sprite_frames=self.res("SpriteFrames", "textures/player/hero_map_frames.tres"),
+                  animation='&"idle down"')
+        self.node("CollisionPolygon2D", "CollisionPolygon2D", "Player", polygon="PackedVector2Array(-3, 7, 3, 7, 6, 10, 6, 13, 3, 16, -3, 16, -6, 13, -6, 10)")
+        self.node("Camera2D", "Camera2D", "Player", zoom="Vector2(2, 2)", limit_left=0, limit_top=0, limit_right=self.w, limit_bottom=self.h,
+                  position_smoothing_enabled="true", position_smoothing_speed=8.0)
+
+    def light(self, name, x, y, r, color, energy=1.0, parent="."):
+        g = hexc(color) / 255
+        self.node(name, "PointLight2D", parent, position="Vector2(%g, %g)" % (x, y), color="Color(%.3f, %.3f, %.3f, 1)" % tuple(g),
+                  energy=energy, texture=self.tex("story/light.png"), texture_scale=r / 64)
+
+    def write(self):
+        os.makedirs(SCN, exist_ok=True)
+        o = ["[gd_scene format=3]\n"]
+        for i, (k, p) in enumerate(self.ext):
+            o.append('[ext_resource type="%s" path="%s" id="%d"]' % (k, p, i + 1))
+        o.append("")
+        for i, (k, pr) in enumerate(self.sub):
+            o.append('[sub_resource type="%s" id="s%d"]' % (k, i + 1))
+            o += ["%s = %s" % kv for kv in pr.items()]
+            o.append("")
+        o.append('[node name="%s" type="Node2D"]\ny_sort_enabled = true\nscript = %s' % (self.name.title().replace("_", ""), self.script))
+        o += ["%s = %s" % kv for kv in self.exports.items()]
+        o.append("")
+        for n, k, par, pr in self.nodes:
+            o.append('[node name="%s" type="%s" parent="%s"]' % (n, k, par))
+            o += ["%s = %s" % kv for kv in pr.items()]
+            o.append("")
+        with open(os.path.join(SCN, self.name + ".tscn"), "w", newline="\n") as f:
+            f.write("\n".join(o))
+
+
+def face_of(rock, height):
+    """The wall that you see below the edge of high rock."""
+    out = np.zeros_like(rock)
+    for i in range(1, height + 1):
+        out |= nd.shift(rock, (i, 0), order=0, cval=0)
+    return out & ~rock
+
+
+# -----------------------------------------------------------------------------
+
+MURAL_X = [470 + i * 166 for i in range(11)]
+WALL_TOP, WALL_BOTTOM = 148, 264
+
+
+def river():
+    W, H = 2624, 720
+    cv = Canvas(W, H, 5)
+    path = [(116, 760), (116, 610), (136, 510), (214, 412), (350, 372), (700, 388), (1200, 402), (1750, 388), (2140, 402), (2330, 372), (2410, 262), (2436, 120), (2440, -20)]
+    wet = np.minimum(cv.line(path, [120, 124, 104, 100, 96, 92, 96, 92, 96, 104, 112, 130, 150]), cv.ellipse(116, 640, 92, 60))
+    water = cv.rough(wet, 5, 26)
+    land = cv.rect(385, WALL_BOTTOM - 14, 2340, 350)                       # ledge under the paintings
+    land = np.minimum(land, cv.ellipse(2296, 318, 60, 52))
+    land = np.minimum(land, cv.line([(270, 500), (420, 520), (760, 540), (1080, 500)], [120, 190, 250, 110]))
+    land = np.minimum(land, cv.ellipse(735, 560, 175, 128))                # around the shrine
+    land = np.minimum(land, cv.rect(440, 560, 520, 760))                   # the way in on foot
+    land = np.minimum(land, cv.line([(1080, 520), (1080, 440)], [110, 110]))
+    open_ = cv.rough(land, 7, 30) | water
+    # straight wall where the paintings are
+    open_[:WALL_BOTTOM, 385:2352] = water[:WALL_BOTTOM, 385:2352]
+    open_ = nd.binary_opening(open_, iterations=3) | water
+    rock = ~open_
+    # the wall itself is as high as the paintings need, everywhere else lower
+    face = np.zeros_like(rock)
+    high = np.zeros_like(rock)
+    high[:, 385:2352] = True
+    face |= rock & nd.shift(open_, (-(WALL_BOTTOM - WALL_TOP), 0), order=0, cval=0) & high & (cv.yy < WALL_BOTTOM + 4)
+    low = np.zeros_like(rock)
+    for i in range(1, 47):
+        low |= nd.shift(open_, (-i, 0), order=0, cval=0)
+    face |= rock & low
+    top = rock & ~face
+    ground = open_ & ~water
+    cv.ground(ground, CAVE["floor"], CAVE["floor_line"], True)
+    cv.water(water, CAVE)
+    cv.cliff(face, CAVE)
+    # pale, smooth rock where Joris painted
+    plaster = cv.rough(np.maximum(cv.rect(400, WALL_TOP + 9, 2342, WALL_BOTTOM - 9), -1e9), 4, 18) & face
+    pale = ramp("71665f 7f7369 8d8175 998c7f a69a8b")
+    val, e, rx, ry = cv.stones(46, 34)
+    v = 0.55 + (cv.noise(26, 2) - 0.5) * 0.9 - (rx + ry) * 0.12
+    v[e < 0.035] -= 0.4
+    cv.shade(plaster, pale, np.clip(v, 0, 0.99))
+    cv.fill(plaster & ~nd.binary_erosion(plaster), "5a4f55")
+    cv.tops(top, CAVE)
+    # the shrine: a big round floor of stones
+    sh = np.hypot((cv.xx - 740) / 1.0, (cv.yy - 566) / 0.62)
+    inside = ground & (sh < 104)
+    cv.fill(inside, "565273")
+    ang = np.arctan2((cv.yy - 566) / 0.62, cv.xx - 740)
+    for r, n, off in ((104, 26, 0), (82, 20, .4), (58, 14, .1), (34, 8, .3)):
+        ringm = inside & (sh < r) & (sh > r - 22)
+        cv.fill(ringm & (np.floor(ang * n / 6.2832 + off) % 2 == 0), "605c80")
+        cv.fill(inside & (np.abs(sh - r) < 1.3), "2b2940")
+        cv.fill(ringm & (np.abs(((ang * n / 6.2832 + off) % 1) - 0.0) < 0.035 * 60 / r), "2b2940")
+    cv.fill(inside & (sh < 12), "8f3a30")
+    cv.fill(inside & (sh < 7), "c95536")
+    cv.fill(ground & (np.abs(sh - 105) < 2), "8f8aa6")
+    # daylight behind the falls, and at the end of the river
+    lit = open_ | face
+    cv.glow(116, 740, 190, 210, "8fd0e0", 0.55, 6, lit)
+    cv.glow(2440, -10, 330, 330, "2f7fd0", 0.45, 7, lit)
+    cv.glow(2440, -20, 170, 210, "f4fbff", 0.95, 7, lit)
+    s = Scene("river", "Scenes/Story/river.gd", W, H, music='"river"', min_spawn_range=300)
+    s.exports.pop("min_spawn_range")
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/RiverCave_painted.png")
+    s.background(cv, water, "7fc4dc", "Vector2(9, 0)")
+    solid = rock | water
+    bridge_x = 1080
+    solid[330:470, bridge_x - 22:bridge_x + 22] = False
+    s.solid(solid)
+    s.node("Dark", "CanvasModulate", color="Color(0.62, 0.64, 0.8, 1)")
+    keys = ["01_archer", "02_demon", "03_volcano", "04_village", "05_two", "06_storm", "07_friends", "08_crystal", "09_song", "10_world", "11_stars"]
+    s.node("Murals", "Node2D", z_index=-8)
+    for k, x in zip(keys, MURAL_X):
+        s.node("M" + k, "Sprite2D", "Murals", texture_filter=1, position="Vector2(%d, 206)" % x, texture=s.tex("story/mural_%s.png" % k))
+    s.sprite("Bridge", "story/bridge.png", bridge_x, 462, z_index=-7)
+    for i, (x, y, k) in enumerate(((236, 392, "post"), (262, 410, "post"), (250, 430, "post"), (280, 400, "post_cut"))):
+        s.sprite("Post%d" % i, "story/%s.png" % k, x, y)
+    s.sprite("Chest", "Tilesets/overworld/chest.png", 330, 540)
+    s.body("ChestBody", 330, 534, 20, 12)
+    for i, (x, y, k) in enumerate(((566, 486, "stal_a"), (930, 512, "stal_b"), (420, 292, "crystal"), (1216, 292, "stal_a"), (2262, 292, "crystal"),
+                                   (600, 660, "stal_b"), (884, 640, "crystal"), (250, 556, "stal_b"), (1000, 560, "crystal"))):
+        s.sprite("Prop%d" % i, "story/%s.png" % k, x, y)
+        s.body("PropBody%d" % i, x, y - 4, 14, 8)
+    for i, (x, y) in enumerate(((395, 476), (545, 640), (820, 470), (1140, 480), (1560, 340), (1990, 340), (700, 470))):
+        s.sprite("Shroom%d" % i, "story/mushrooms.png", x, y)
+        s.light("ShroomLight%d" % i, x, y - 8, 60, "4db4d6", 0.8)
+    for i, x in enumerate((600, 960, 1400, 1720, 2060)):
+        s.light("WallLight%d" % i, x, 300, 190, "5a78b8", 0.35)
+    s.light("ShrineLight", 740, 566, 150, "ff8a5a", 0.6)
+    s.light("FallsLight", 116, 700, 210, "a8e4f0", 0.9)
+    s.light("GrottoLight", 2440, 40, 330, "9cc8ff", 1.2)
+    s.sprite("Crack", "story/crack.png", 400, 268)
+    s.marker("DenDoor", 400, 274)
+    s.sprite("Tufts1", "story/tuft.png", 560, 288)
+    s.sprite("Tufts2", "story/tuft.png", 486, 300)
+    s.sprite("Tufts3", "story/tuft.png", 432, 290)
+    s.sprite("Boat", "story/boat.png", 2362, 330)
+    s.marker("Shrine", 740, 566)
+    s.marker("Blank", 2290, 270)
+    s.area("FootExit", 450, 700, 510, 716)
+    s.player(480, 660)
+    s.write()
+    return cv
+
+
+def outside_cliffs(cv, lines, height, ramps):
+    """Terraces: a cliff below each line, with stairs in it. Returns the solid part."""
+    face = np.zeros((cv.h, cv.w), bool)
+    for pts in lines:
+        xs = np.arange(cv.w)
+        ys = np.interp(xs, [p[0] for p in pts], [p[1] for p in pts], left=-999, right=-999)
+        ys = ys + (nd.gaussian_filter1d(cv.rng.random(cv.w), 9) - .5) * 14
+        f = (cv.yy > ys[None, :]) & (cv.yy < ys[None, :] + height) & (ys[None, :] > -500)
+        face |= f
+    solid = face.copy()
+    for x0, x1, y in ramps:
+        solid[y - 14:y + height + 16, x0:x1] = False
+    return face, solid
+
+
+def shore():
+    W, H = 1120, 1200
+    cv = Canvas(W, H, 8)
+    sea = cv.rough(np.minimum(cv.rect(-50, -50, 150, H + 50), np.minimum(cv.ellipse(120, 1090, 250, 190), cv.rect(-50, 1120, W + 50, H + 50))), 13, 60)
+    sand = cv.rough(np.minimum(cv.rect(-50, 850, W + 50, H + 50), cv.line([(150, -50), (165, 600), (190, 900)], [70, 70, 160])), 12, 50) & ~sea
+    grass = ~sea & ~sand
+    cv.ground(grass, GRASS["floor"], GRASS["floor_line"])
+    cv.ground(sand, SAND, "b09468")
+    cv.grass_tufts(grass, 420)
+    path = cv.rough(np.minimum(cv.line([(470, 1040), (700, 960), (860, 900), (880, 780), (800, 680), (420, 640), (350, 560)], 34),
+                               cv.line([(350, 560), (360, 430), (560, 380), (820, 340), (850, 240), (760, 150)], 32)), 5, 18) & grass
+    cv.ground(path, PATH, "6b6055")
+    lines = [[(0, 852), (170, 850), (420, 830), (760, 840), (1119, 815)], [(0, 548), (168, 545), (500, 530), (820, 545), (1119, 520)], [(0, 262), (165, 262), (600, 250), (1119, 240)]]
+    ramps = [(856, 904, 836), (326, 374, 538), (826, 874, 246)]
+    face, solid = outside_cliffs(cv, lines, 50, ramps)
+    face &= ~sea
+    solid &= ~sea
+    cv.cliff(face, GRASS)
+    for x0, x1, y in ramps:
+        st = P.stairs(hexs(GRASS["face"]), x1 - x0, 66)
+        cv.paste(st, x0, y - 8)
+    cv.water(sea, GRASS)
+    # foam
+    d = nd.distance_transform_edt(sea)
+    cv.fill(sea & (d > 7) & (d < 9) & (cv.noise(14) > .5), "a8d4d8")
+    # the cliff with the way back into the dark
+    s = Scene("shore", "Scenes/Story/shore.gd", W, H, music='"fieldOverworld"', min_lvl=2, max_lvl=9)
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/StormCliff_painted.png")
+    s.background(cv, sea, "e8f8f4", "Vector2(4, 0)")
+    s.solid(solid | sea)
+    s.sprite("Boat", "story/boat.png", 318, 1010)
+    s.marker("BoatSpot", 352, 1004)
+    ts = s.res("TileSet", "Scenes/Overworld/tileset_overworld.tres")
+    import base64, struct
+    cells = []
+    trees = {"pine": (0, 0), "round": (10, 0)}
+    rng = np.random.default_rng(5)
+    placed = []
+    bad = nd.binary_dilation(sea | sand | face | path | nd.shift(face, (40, 0), order=0), iterations=14)
+    tries = 0
+    while len(placed) < 74 and tries < 6000:
+        tries += 1
+        tx, ty = int(rng.integers(12, W // 16 - 2)), int(rng.integers(4, H // 16 - 2))
+        x, y = tx * 16 + 8, ty * 16 + 8
+        if bad[min(H - 1, y), x] or any(abs(tx - a) < 3 and abs(ty - b) < 3 for a, b in placed):
+            continue
+        if 700 < x < 960 and y < 235:
+            continue
+        placed.append((tx, ty))
+        ax, ay = [(0, 0), (2, 0), (0, 0), (10, 0), (8, 0)][rng.integers(0, 5)]
+        cells.append((tx, ty, 1, ax, ay, 0))
+    data = struct.pack("<H", 0) + b"".join(struct.pack("<hhHHHH", *c) for c in cells)
+    s.node("Trees", "TileMapLayer", y_sort_enabled="true", texture_filter=1, tile_map_data='PackedByteArray("%s")' % base64.b64encode(data).decode(), tile_set=ts)
+    s.marker("AzuurBeach", 520, 1010)
+    s.marker("AzuurMeadow", 880, 770)
+    s.marker("AzuurLedge", 366, 480)
+    s.marker("AzuurTop", 800, 168)
+    s.marker("KnightTop1", 740, 120)
+    s.marker("KnightTop2", 850, 122)
+    s.area("Gate1", 850, 760, 910, 800)
+    s.area("Gate2", 320, 452, 380, 500)
+    s.area("Top", 820, 180, 880, 226)
+    s.player(380, 1010)
+    s.write()
+    return cv
+
+
+def den():
+    W, H = 800, 460
+    cv = Canvas(W, H, 12)
+    f = np.minimum(cv.ellipse(400, 240, 250, 128), cv.ellipse(230, 280, 110, 78))
+    f = np.minimum(f, cv.ellipse(590, 270, 110, 84))
+    f = np.minimum(f, cv.rect(366, 300, 434, 520))
+    open_ = cv.rough(f, 9, 34)
+    face = np.zeros_like(open_)
+    for i in range(1, 61):
+        face |= nd.shift(open_, (-i, 0), order=0, cval=0)
+    face &= ~open_
+    cv.ground(open_, EMBER["floor"], EMBER["floor_line"], True)
+    cv.cliff(face, EMBER)
+    cv.tops(~open_ & ~face, EMBER)
+    cv.glow(400, 190, 230, 130, "d96a3e", 0.22, 4, open_ | face)
+    s = Scene("den", "Scenes/Story/den.gd", W, H, music='"river"')
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/RiverCave_painted.png")
+    s.background(cv)
+    s.solid(~open_)
+    s.node("Dark", "CanvasModulate", color="Color(0.72, 0.62, 0.66, 1)")
+    s.sprite("Bed", "story/bed.png", 400, 202, z_index=-5)
+    s.sprite("Bell", "story/bell.png", 212, 270)
+    s.body("BellBody", 212, 266, 26, 8)
+    s.sprite("Shoe", "story/shoe.png", 610, 300)
+    s.sprite("Tally", "story/tally.png", 540, 142, z_index=-5)
+    s.marker("TallySpot", 540, 170)
+    s.marker("Murr", 400, 190)
+    s.body("MurrBody", 400, 190, 40, 14)
+    s.light("Fire", 400, 190, 230, "ff9a5a", 1.0)
+    s.light("BellLight", 212, 250, 90, "ffb070", 0.6)
+    s.light("ShoeLight", 610, 292, 90, "ffb070", 0.6)
+    s.area("Exit", 366, 440, 434, 456)
+    s.player(400, 400)
+    s.write()
+    return cv
+
+
+def crater():
+    W, H = 960, 560
+    cv = Canvas(W, H, 15)
+    lake = cv.rough(cv.rect(-50, 456, W + 50, H + 50), 10, 50)
+    pit = cv.rough(cv.ellipse(760, 180, 170, 82), 8, 30)
+    open_ = ~lake & ~pit
+    cliff_top = cv.rough(cv.rect(-50, -50, W + 50, 60), 10, 50)
+    cv.ground(open_, SNOW["floor"], SNOW["floor_line"])
+    face = face_of(cliff_top, 46)
+    cv.cliff(face, SNOW)
+    cv.tops(cliff_top, SNOW)
+    # inside the crater
+    d = nd.distance_transform_edt(pit)
+    cv.shade(pit, ramp("f0a562 d96a3e a63a2c 6e1f22 3a1a22"), np.clip(1 - d / 62, 0, 0.99))
+    inner = pit & nd.shift(~pit, (26, 0), order=0, cval=0) & ~nd.shift(pit, (26, 0), order=0, cval=0)
+    cv.cliff(inner, EMBER)
+    cv.glow(760, 180, 280, 170, "ff8a5a", 0.2, 4, open_)
+    cv.water(lake, SNOW)
+    s = Scene("crater", "Scenes/Story/crater.gd", W, H, music='"dungeon"')
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/SnowCrater_painted.png")
+    s.background(cv, lake, "cfe6f2", "Vector2(5, 0)")
+    s.solid(lake | pit | cliff_top | face)
+    s.node("Tint", "CanvasModulate", color="Color(0.8, 0.82, 1, 1)")
+    s.node("Snow", "CPUParticles2D", position="Vector2(480, -20)", z_index=20, amount=160, lifetime=9.0, preprocess=9.0, emission_shape=3,
+           emission_rect_extents="Vector2(560, 4)", direction="Vector2(-0.3, 1)", spread=12.0, gravity="Vector2(0, 0)",
+           initial_velocity_min=45.0, initial_velocity_max=80.0, scale_amount_min=1.0, scale_amount_max=2.0)
+    s.sprite("Boat", "story/boat.png", 236, 486)
+    s.marker("BoatSpot", 236, 446)
+    s.marker("Murr", 640, 270)
+    s.marker("Roy", 400, 300)
+    s.marker("Wenna", 560, 290)
+    s.player(300, 330)
+    s.write()
+    return cv
+
+
+def below():
+    W, H = 960, 720
+    cv = Canvas(W, H, 21)
+    f = np.minimum(cv.ellipse(480, 340, 330, 210), cv.rect(440, 420, 520, 800))
+    open_ = cv.rough(f, 11, 40)
+    face = np.zeros_like(open_)
+    for i in range(1, 79):
+        face |= nd.shift(open_, (-i, 0), order=0, cval=0)
+    face &= ~open_
+    cv.ground(open_, EMBER["floor"], EMBER["floor_line"], True)
+    cv.cliff(face, EMBER, (20, 17))
+    cv.tops(~open_ & ~face, EMBER)
+    cv.glow(480, 300, 330, 220, "e8653a", 0.35, 6, open_ | face)
+    # the crack that runs through the world
+    pts = [(480, 300), (420, 340), (380, 330), (320, 372), (270, 366), (190, 400)]
+    pts2 = [(480, 300), (548, 330), (600, 316), (660, 352), (720, 340), (780, 372)]
+    for p in (pts, pts2):
+        k = cv.line(p, [16, 12, 11, 8, 6, 2])
+        m = open_ & (k + (cv.noise(9) - .5) * 7 < 0)
+        cv.fill(m, "f0a562")
+        cv.fill(m & (k < -2.5), "ffe9a0")
+        cv.fill(nd.binary_dilation(m, iterations=2) & ~m & open_, "6e1f22")
+    s = Scene("below", "Scenes/Story/below.gd", W, H, music='"river"')
+    s.exports["battle_bg"] = s.res("Texture2D", "bg_art/EggChamber_painted.png")
+    s.background(cv)
+    s.solid(~open_)
+    s.node("Dark", "CanvasModulate", color="Color(0.74, 0.62, 0.64, 1)")
+    s.sprite("Nest", "story/nest.png", 480, 340, z_index=-5)
+    s.sprite("Egg", "story/egg.png", 480, 318)
+    s.body("EggBody", 480, 300, 130, 40)
+    s.light("EggLight", 480, 280, 380, "ff8a4a", 1.1)
+    s.marker("Sing", 480, 356)
+    s.marker("AzuurSpot", 352, 372)
+    s.marker("MurrSpot", 610, 360)
+    s.marker("RoySpot", 402, 412)
+    s.marker("JorisSpot", 566, 412)
+    s.area("Exit", 440, 700, 520, 716)
+    s.player(480, 640)
+    s.write()
+    return cv
+
+
+def small_things():
+    os.makedirs(TEX, exist_ok=True)
+    pal = hexs(CAVE["face"])
+    sp = dict(boat=P.boat_with_oar(None), oar=P.oar(), lantern=P.lantern(), post=P.post(), post_cut=P.post(18, True), stal_a=P.stalagmite(44, 20, pal[1:]),
+              stal_b=P.stalagmite(28, 18, pal[1:]), crystal=P.crystal(), mushrooms=P.mushrooms(), bell=P.bell(), shoe=P.shoe(), tally=P.tally(),
+              bed=P.bed(), skull=P.skull(), cloud=P.cloud(), bolt=P.bolt(), cave_door=P.door(hexs(GRASS["face"])), crack=P.crack(), tuft=P.tuft(),
+              egg=P.egg(), egg_awake=P.egg(True), bridge=P.bridge(), pup=P.pup(), nest=P.nest_ring())
+    for k in ("finger", "palm", "boot", "ankle", "rib", "shawl", "hands"):
+        sp["relic_" + k] = P.grave_goods(k)
+    for k, v in murals().items():
+        sp["mural_" + k] = v
+    y, x = np.mgrid[0:128, 0:128]
+    d = np.clip(1 - np.hypot(x - 63.5, y - 63.5) / 64, 0, 1)
+    k = np.ceil(d ** 1.3 * 7) / 7 * 0.35 + d ** 1.5 * 0.65
+    sp["light"] = Image.fromarray((np.dstack([k, k, k, np.ones_like(k)]) * 255).astype(np.uint8))
+    for k, v in sp.items():
+        v.save(os.path.join(TEX, k + ".png"), optimize=True)
+    return sp
+
+
+if __name__ == "__main__":
+    small_things()
+    for n in sys.argv[1:] or ["river", "shore", "den", "crater", "below"]:
+        globals()[n]()
+        print(n)

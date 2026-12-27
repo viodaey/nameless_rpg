@@ -57,6 +57,11 @@ custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 text = "Monsters"
 
+[node name="Journal" type="Button" parent="Root/Panel/HBox/Main"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+text = "Journal"
+
 [node name="Save" type="Button" parent="Root/Panel/HBox/Main"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
