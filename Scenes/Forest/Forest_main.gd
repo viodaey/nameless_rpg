@@ -7,6 +7,7 @@ const PATH := "res://Scenes/Forest/Forest.tscn"
 const LITTLE := Vector2(928, 236)
 const FLOWERS: Array[Vector2] = [Vector2(112, 300), Vector2(560, 524), Vector2(432, 172)]
 const TUNE: Array[int] = [0, 3, 1, 0, 2, 3]
+const CRYSTAL := preload("res://bg_art/ForestCrystal_painted.png")
 const BEAR := Vector2(868, 46)
 ## From tools/story_maps/forest_path.py. The pixies light them
 const HANNE_AT := Vector2(792, 376)
@@ -119,10 +120,11 @@ func _on_subscene1_trigger_2_body_entered(body: Node2D) -> void:
 		_give_back_camera()
 		sceneManager.start_battle({
 			"enemies": ["orc_evo2", "orc_evo1", "orc_evo1"],
-			"lvl": clampi(player.lvl + 1, 4, 10),
+			"lvls": Areas.STORY["orcs"],
 			"can_escape": false,
 			# they have had enough of it
 			"guests": [Enemy.by_id("PixieFire"), Enemy.by_id("PixieWater")],
+			"guest_lvl": Areas.STORY["pixies"],
 		})
 
 func after_battle(result: String) -> void:
@@ -136,23 +138,26 @@ func after_battle(result: String) -> void:
 	_remove_orcs(false)
 	player_body.frozen = true
 	await get_tree().create_timer(0.8).timeout
-	await dialog.say("Water Pixie", "You did it! They ran so fast, the little one lost its club!", "cyan")
-	await dialog.say("Fire Pixie", "They wanted the forest crystal. Without it every tree here would wither.", "red")
-	await dialog.say("Water Pixie", "We sing to it every morning, and then everything grows. It never runs out! I once asked where it gets it all from.", "cyan")
-	await dialog.say("Fire Pixie", "It's HOLY. You don't ask that.", "red")
-	var pick := await dialog.choose("Fire Pixie", "One of us will travel with you, as thanks. Who shall it be?", ["Fire Pixie", "Water Pixie"], "red")
+	await dialog.say("Water Pixie", "They're gone! You really did it!", "cyan")
+	await dialog.say("Fire Pixie", "They were after the forest crystal...", "red")
+	await dialog.backdrop(CRYSTAL)
+	await dialog.say("Fire Pixie", "The forest crystal is the heart of this forest. Without it every tree here would wither.", "red")
+	await dialog.say("Water Pixie", "We sing to it every morning. Sometimes it feels like it is listening.", "cyan")
+	await dialog.say("", "For a moment the light in the crystal moves. Then it is still again.")
+	await dialog.backdrop(null)
+	var pick := await dialog.choose("Fire Pixie", "Let one of us come with you. We owe you that.", ["Fire Pixie", "Water Pixie"], "red")
 	var friend: String = ["PixieFire", "PixieWater"][pick]
-	var m := monSlot.create(Enemy.by_id(friend), maxi(4, player.lvl - 1))
+	var m := monSlot.create(Enemy.by_id(friend), Areas.STORY["pixies"])
 	inv.add_monster(m)
 	await dialog.say("", "%s (level %d) joined you! You can arrange your party in the menu." % [m.species._name, m.lvl], "green")
 	if not "Fireball_1" in player.flags.get("learned", []):
-		await dialog.say("Fire Pixie", "And you get this from me. Hold your hand like this. Think of somebody who annoys you. Don't look at it!", "red")
+		await dialog.say("Fire Pixie", "And I'll teach you something. Hold out your hand. Don't look at it!", "red")
 		player.learn("Fireball_1")
 		await dialog.say("", "You learned Fireball!", "green")
 	if quests.stage("hanne") < 2:
-		await dialog.say("Water Pixie", "There is an old woman in the middle of the forest, too, with two wolves. She says she's fine. She has been saying it since yesterday.", "cyan")
+		await dialog.say("Water Pixie", "There is an old woman in the middle of the forest. There were wolves all around her. Can you help her?", "cyan")
 		quests.advance("hanne", 1)
-	await dialog.say("Water Pixie", "The path in the west is open again. And someone at the dock was asking about you...", "cyan")
+	await dialog.say("Water Pixie", "The path to the west is free again. Be careful, it gets dark there.", "cyan")
 	_remove_orcs()
 	_settle()
 	player_body.frozen = false
@@ -228,19 +233,19 @@ func _put_hanne() -> void:
 func _hanne() -> void:
 	const WHO := "Hanne"
 	if player.can_capture():
-		await narrate(["It is still there, behind that tree. It wants to come along, you can see it from the ears. Items, then the card."], WHO)
+		await narrate(["It's still there, behind that tree. Try again. Choose Items, then the card."], WHO)
 		if inv.count(inv.item_id[1]) == 0:
 			await gift([[1, 2]])
 		_first_catch()
 		return
 	freeze()
-	await narrate(["Don't mind me, I'm drawing.",
-		"I came for an orc, and I got wolves. They have been sitting there since yesterday, looking at my sandwiches. I could walk home, but my knees don't hurry, and those two do."], WHO)
-	if await dialog.choose(WHO, "Would you mind?", ["Chase them off", "In a moment"]) == 1:
+	await narrate(["Careful. They haven't moved since last night.",
+		"I came here to draw, and then these two showed up. I can't outrun a wolf."], WHO)
+	if await dialog.choose(WHO, "Can you chase them away?", ["Yes", "Not yet"]) == 1:
 		release()
 		return
 	release()
-	fight_then({"enemies": ["wolfnature_evo1", "wolfnature_evo1"], "lvl": fair_lvl(4, 9, -1)}, _wolves_gone)
+	fight_then({"enemies": ["wolfnature_evo1", "wolfnature_evo1"], "lvl": Areas.STORY["hanne"]}, _wolves_gone)
 
 func _wolves_gone() -> void:
 	const WHO := "Hanne"
@@ -248,19 +253,19 @@ func _wolves_gone() -> void:
 	await arrived()
 	for w in _hanne_here.slice(1, 3):
 		w.hide()
-	await narrate(["Much better. Hanne, from the house by the road. I'm writing a book about every creature there is, and... wait. Don't move."], WHO)
+	await narrate(["Thank you. I'm Hanne, from the house by the road. I... wait. Don't move."], WHO)
 	_hanne_here[2].show()
-	await narrate(["One of the wolves has come back. It is limping, and it doesn't look angry any more."])
-	await narrate(["You could hit it again. Or you could ask it to come along.",
-		"This is a capture card. Wait until a creature is tired, hold up the card, and try to look like somebody worth following. If it says no, it says no. Then you try again."], WHO)
+	await narrate(["One of the wolves has come back. It is limping."])
+	await narrate(["It isn't angry any more. I think it wants to come with you.",
+		"Take these cards. When a monster is weak, hold one up. If it trusts you, it will follow you."], WHO)
 	player.flags["capture"] = true
 	await gift([[1, 5]])
-	await dialog.say("", "Choose Items, and then the capture card. The more tired a monster is, the better it works.", "blue")
+	await dialog.say("", "Choose Items, then the capture card. The weaker the monster, the better the chance. Strong monsters are harder to capture.", "blue")
 	release()
 	_first_catch()
 
 func _first_catch() -> void:
-	fight_then({"enemies": ["wolfnature_evo1"], "lvl": fair_lvl(4, 8, -1), "foe_hp": 0.3, "sure_catch": true}, _hanne_goes)
+	fight_then({"enemies": ["wolfnature_evo1"], "lvl": Areas.STORY["hanne"], "foe_hp": 0.3, "sure_catch": true}, _hanne_goes)
 
 func _hanne_goes() -> void:
 	const WHO := "Hanne"
@@ -268,10 +273,10 @@ func _hanne_goes() -> void:
 	await arrived()
 	_hanne_here[2 if _hanne_here.size() > 2 else 0].visible = _hanne_here.size() <= 2
 	if inv.itemInventory.monsterlist.any(func(m): return m.species.id() == "wolfnature_evo1"):
-		await narrate(["Look at that! It likes you. Be good to it. They remember everything, except where they left their bones."], WHO)
+		await narrate(["Look at that. It likes you."], WHO)
 	else:
-		await narrate(["Well. Or like that. There are plenty more who might like to come along."], WHO)
-	await narrate(["I'm going home. My supper has been on the table since yesterday. No, no fire, I always put the fire out.", "Come by when you're in the valley. I have a book to show you."], WHO)
+		await narrate(["Oh well. There will be others."], WHO)
+	await narrate(["I'm going home. My supper must be cold by now.", "Come and visit me. I have a book you might like."], WHO)
 	await sceneManager.fade(1.0, 0.6)
 	for n in _hanne_here:
 		n.queue_free()
@@ -282,9 +287,9 @@ func _hanne_goes() -> void:
 	release()
 
 func _bear() -> void:
-	if await dialog.choose("", "A bear is asleep with its head on a chest. It looks comfortable.", ["Pull the chest out", "Let it sleep"]) == 1:
+	if await dialog.choose("", "A bear is asleep with its head on a chest.", ["Pull the chest out", "Let it sleep"]) == 1:
 		return
-	fight_then({"enemies": ["warbear_evo1", "warbear_evo1"], "lvl": fair_lvl(4, 11)}, func():
+	fight_then({"enemies": ["warbear_evo1", "warbear_evo1"], "lvl": Areas.STORY["bear"]}, func():
 		await arrived()
 		player.flags["bear_chest"] = true
 		await gift([[5, 1], [3, 1], [2, 3]])
@@ -292,7 +297,7 @@ func _bear() -> void:
 
 func _flower(i: int) -> void:
 	if quests.stage("morning") != 1:
-		await narrate(["A flower with a small light in it. If you hold still, it hums two notes."])
+		await narrate(["There is a small light in this flower. If you hold still, it hums two notes."])
 		return
 	if await Lute.learn("A piece of the morning song", TUNE.slice(i * 2, i * 2 + 2)):
 		player.flags["morning_%d" % i] = true
@@ -303,25 +308,25 @@ func _little() -> void:
 	const WHO := "Little Pixie"
 	freeze()
 	if quests.done("morning"):
-		await narrate(["Mi, mi, miii... I still know it! Do you want to hear it again? You do, don't you."], WHO, "cyan")
+		await narrate(["Mi, mi, miii... I still know it! Do you want to hear it?"], WHO, "cyan")
 		player.full_heal()
 		await dialog.say("", "You are fully healed.", "green")
 	elif quests.stage("morning") == 0:
-		await narrate(["Don't tell anyone, please. Tomorrow I'm allowed to start the morning song, for the first time. And I've lost it. All of it.",
-			"There are three flowers in this forest that hum along every day. They each still know a piece. But I'm not allowed to go that far by myself."], WHO, "cyan")
+		await narrate(["Please don't tell anyone. Tomorrow I have to start the morning song, and I've forgotten how it goes.",
+			"The flowers know it. Three of them each hum a piece. But I'm not allowed to go that far."], WHO, "cyan")
 		quests.advance("morning", 1)
 	elif range(3).all(func(k): return player.flags.get("morning_%d" % k, false)):
-		await narrate(["You've got it? All of it? Do it with me, then I won't get stuck."], WHO, "cyan")
+		await narrate(["You know all of it? Sing it with me!"], WHO, "cyan")
 		if await Lute.learn("The morning song", TUNE):
-			await narrate(["Around you the flowers open, one after the other. It is beautiful. Somewhere, very far away, something gets a little greyer."])
+			await narrate(["All around you the flowers open. For a moment you feel cold."])
 			if player.flags.get("crystal_truth", false):
-				await narrate(["You're looking so sad. Is it true, then, what they say? That it comes from somewhere?", "Then I'll start tomorrow, and the day after I'll keep my mouth shut. Someone has to start with that as well."], WHO, "cyan")
+				await narrate(["You look sad. Is it true, what they say about the crystal?", "Then I'll only sing every other day."], WHO, "cyan")
 			else:
-				await narrate(["That was it! Every day, for ever! Where does it all come from, do you think?"], WHO, "cyan")
+				await narrate(["That was it! Thank you!"], WHO, "cyan")
 			quests.finish("morning")
 			player.learn("morningSong_1")
 			await dialog.say("", "You learned Morning Song! Your whole side gets going faster.", "green")
 			await gift([[3, 2], [2, 3]])
 	else:
-		await narrate(["Three flowers: one in the west, one in the south, and one not far from where the orcs were. Listen carefully!"], WHO, "cyan")
+		await narrate(["One is in the west, one in the south, and one is close to where the orcs were."], WHO, "cyan")
 	release()

@@ -23,9 +23,9 @@ func begin() -> void:
 	sleeper().max_hp = 999999
 	sleeper().hp = 999999
 	sleeper().unit.hp_bar.hide()
-	battle.say("\"COME,\" says the little thing in the shell, and the wolves come. It can only be sung to sleep. Every blow makes it stronger.")
+	battle.say("\"COME,\" says the little thing in the shell, and the wolves come. Every blow makes it stronger. Sing it to sleep.")
 	if murr_helps:
-		battle.say("[color=#ffb07a]Murr puts his back against the crack and holds it. You take half the damage.[/color]")
+		battle.say("[color=#ffb07a]Murr holds the crack. You take half the damage.[/color]")
 	_tell()
 
 func _tell() -> void:
@@ -39,7 +39,7 @@ func _change(by: float) -> void:
 		s.unit.popup(("+%d zzz" if by > 0 else "%d zzz") % roundi(by), Color("8cf07a") if by > 0 else Color("ff9d6b"), by > 0)
 	_tell()
 	if sleep >= 100 and battle.result == "":
-		battle.say("[color=#8cf07a]Several voices, and not one of them gives an order. It doesn't know what to do with that. It falls asleep.[/color]")
+		battle.say("[color=#8cf07a]The voices come together. The little thing closes its eyes.[/color]")
 		await battle.wait(2.0)
 		make_peace()
 

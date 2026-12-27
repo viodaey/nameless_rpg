@@ -3,12 +3,9 @@ class_name MapScene
 ## Base for every walkable map. A map script only has to say which exits it
 ## has and what there is to interact with; the rest is handled here.
 
-@export var min_lvl: int = 1
-@export var max_lvl: int = 8
-@export var world_enemies: Array[Enemy]
 @export var battle_bg: Texture2D
 ## Item number (see invManager) : chance in percent, rolled per defeated enemy
-@export var drops: Dictionary = {0: 25, 1: 20, 2: 20, 3: 8, 4: 4}
+@export var drops: Dictionary = {0: 7, 1: 14, 2: 12, 3: 5, 4: 3}
 @export var min_spawn_range: int = 350
 @export var max_spawn_range: int = 450
 @export var music: String = "dungeon"
@@ -152,7 +149,9 @@ func mark(pos: Vector2, when := Callable()) -> Label:
 
 ## Where you are, and a warning if you are early
 func _say_where() -> void:
-	var early: bool = player.lvl < min_lvl - 1 and not world_enemies.is_empty() and not player_body.disabled_spawn
+	var here := zone()
+	var min_lvl: int = here["lvl"][0] if here else 0
+	var early: bool = here and player.lvl < min_lvl - 1 and not here["who"].is_empty() and not player_body.disabled_spawn
 	dialog.where(quests.place(scene_file_path) + (". Monsters here are level %d and up. You are level %d." % [min_lvl, player.lvl] if early else ""))
 
 func _remove_interactable(pos: Vector2) -> void:
@@ -166,5 +165,10 @@ func bounds() -> Rect2:
 	var c: Camera2D = player_body.get_node("Camera2D")
 	return Rect2(c.limit_left, c.limit_top, c.limit_right - c.limit_left, c.limit_bottom - c.limit_top)
 
+## What lives around a spot on this map, see areas.gd. Without a spot: around the player
+func zone(pos := Vector2.INF) -> Dictionary:
+	return Areas.zone_at(scene_file_path.get_file().get_basename(), player_body.position if pos == Vector2.INF else pos)
+
 func random_encounter_level() -> int:
-	return randi_range(min_lvl, clampi(player.lvl + 1, min_lvl, max_lvl))
+	var here := zone()
+	return randi_range(here["lvl"][0], here["lvl"][1]) if here else player.lvl

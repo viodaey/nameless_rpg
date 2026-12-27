@@ -7,9 +7,9 @@ const ROY := "res://Scenes/Cave/cave_00b.tscn"
 const DIGGER := "Obe"
 ## In Order of Arrival: three graves, left to right, and what is on them
 const GRAVES := [
-	["hanna", Vector2(288, 262), "\"Hanna. She dug Piet's grave, and dug it well.\""],
-	["jans", Vector2(416, 262), "\"Corporal Jans. There was nobody left to dig, so we gave him Hanna's spade.\""],
-	["piet", Vector2(545, 262), "\"Piet. It is very quiet here. You get used to it.\""],
+	["hanna", Vector2(288, 262), "\"Hanna. She dug Piet's grave.\""],
+	["jans", Vector2(416, 262), "\"Jans. Buried with Hanna's spade.\""],
+	["piet", Vector2(545, 262), "\"Piet. It is very quiet here.\""],
 ]
 const ORDER: Array[String] = ["piet", "hanna", "jans"]
 
@@ -52,16 +52,16 @@ func _meet_roy(body: Node2D) -> void:
 	if body != player_body or player_body.is_safe():
 		return
 	await dialog.say("ROY THE TERRIBLE", "WHO DARES?! I AM ROY! ROY THE TERRIBLE!", "red")
-	if player.lvl < 15 and inv.party().filter(func(m): return m.hp > 0).size() < 2:
-		if await dialog.choose("", "He is a great deal stronger than you are, and there is no way back once this starts.", ["Fight him", "Step back"], "red") == 1:
+	if player.lvl < 13 and inv.party().filter(func(m): return m.hp > 0).size() < 2:
+		if await dialog.choose("", "He looks much stronger than you. There is no way back once the fight starts.", ["Fight him", "Step back"], "red") == 1:
 			player_body.position += Vector2(0, 40)
 			player_body.grace(3.0)
 			return
 	var rule := BossRule.new("Roy", {
-		0.75: ["HOLD STILL! I USED TO BE GOOD AT THIS!"],
-		0.5: ["MY ELBOW! THAT ISN'T EVEN MY ELBOW!", "ENOUGH! SOMETHING IS CALLING, AND YOU ARE IN THE WAY!"],
-		0.2: ["WHY DOES IT KEEP SAYING COME? I'M HERE! I'VE BEEN HERE THE WHOLE TIME!"]}, 1.07)
-	sceneManager.start_battle({"enemies": ["roy_the_terrible"], "lvl": max_lvl, "can_escape": false, "rule": rule}, $Boss_R)
+		0.75: ["HOLD STILL!"],
+		0.5: ["MY ELBOW! THAT ISN'T MY ELBOW!", "ENOUGH! IT IS CALLING ME, AND YOU ARE IN THE WAY!"],
+		0.2: ["WHY DOES IT KEEP SAYING COME? I AM HERE!"]}, 1.07)
+	sceneManager.start_battle({"enemies": ["roy_the_terrible"], "lvl": Areas.STORY["roy"], "can_escape": false, "rule": rule}, $Boss_R)
 
 func after_battle(result: String) -> void:
 	super(result)
@@ -69,7 +69,7 @@ func after_battle(result: String) -> void:
 		player.scene_progression["crypt"] = 2
 		_open_passage()
 		await get_tree().create_timer(0.6).timeout
-		await dialog.say("", "Behind Roy, a passage leads further down. Cold air blows out of it.", "blue")
+		await dialog.say("", "Behind Roy a passage leads further down. The air is cold.", "blue")
 
 func _open_passage() -> void:
 	_roy_spot = $Boss_R.position
@@ -94,24 +94,22 @@ func _add_skull() -> void:
 func _skull() -> void:
 	const WHO := "Roy's skull"
 	if quests.stage("bones") == 1:
-		await dialog.say(WHO, "The graveyard. Outside. The stone with two hollows. I would come along, but you see how it is.")
+		await dialog.say(WHO, "The graveyard, outside. The stone with two hollows. I'd come along, but I'm a skull.")
 		return
 	await dialog.say(WHO, "Hey. HEY. Down here.")
-	await dialog.say(WHO, "Well fought and all that. You do know who I am? Roy! The archer! I ended the great war! I was only Terrible because something woke me up. No hard feelings. But something is bothering me.")
-	await dialog.say(WHO, "That wasn't my elbow. The whole fight I had somebody else's elbow. I've been put together wrong, and nobody said a word.")
-	if await dialog.choose(WHO, "The rest of me is in the graveyard by the entrance, under a stone with two hollows. Will you get it?", ["I'll dig you up", "I'm not touching that"]) == 0:
+	await dialog.say(WHO, "Good fight. No hard feelings. I'm Roy, the archer. I ended the great war.")
+	await dialog.say(WHO, "A voice woke me up. And whoever put me back together did a terrible job. That wasn't my elbow.")
+	if await dialog.choose(WHO, "The rest of me is in the graveyard outside, under a stone with two hollows. Will you get it?", ["I'll dig you up", "I'm not touching that"]) == 0:
 		quests.advance("bones", 1)
-		await dialog.say(WHO, "There's someone else in there with me. She'll have opinions.")
+		await dialog.say(WHO, "There's someone else in there with me. Be careful with her.")
 	else:
-		await dialog.say(WHO, "Take your time. I'm not going anywhere. Clearly.")
+		await dialog.say(WHO, "Take your time. I'm not going anywhere.")
 
 
 # --- In Order of Arrival -----------------------------------------------------
 
 func _graves() -> void:
 	y_sort_enabled = true
-	world_enemies = world_enemies.duplicate()
-	world_enemies.append(Enemy.by_id("cantor"))
 	chest("ChestNorth", Vector2(90, 90), inv.item_id[5], 1)
 	chest("ChestEast", Vector2(1100, 130), inv.item_id[0], 3)
 	actor("skellywarrior_evo1", Vector2(486, 590), true)
@@ -144,29 +142,29 @@ func _grave(g: Array) -> void:
 	if ORDER[_burning.size()] != g[0]:
 		_burning.clear()
 		_show_candles()
-		await narrate(["The candle goes out, and so do the others. From the walls comes an indignant murmur: \"I was here FIRST.\""])
-		sceneManager.start_battle({"enemies": ["cantor", "skellywarrior_evo1"], "lvl": fair_lvl(6, 15, -1)})
+		await narrate(["The candle goes out, and so do the others. The walls whisper: \"I was here FIRST.\""])
+		sceneManager.start_battle({"enemies": ["cantor", "skellywarrior_evo1"], "lvl": Areas.STORY["graves"]})
 		return
 	_burning.append(g[0])
 	_show_candles()
 	if _burning.size() == ORDER.size():
 		quests.advance("order", 2)
-		await narrate(["The three flames bend towards each other, like people who are being polite. It becomes a different kind of quiet."])
+		await narrate(["The three flames burn quietly. The whispering stops."])
 
 func _digger() -> void:
 	freeze()
 	match quests.stage("order"):
 		0:
-			await narrate(["Don't be alarmed. I'm not one of the loud ones. Obe, gravedigger. Well, former everything.",
-				"Since that racket began they all get up at night, and then they argue about who was here first. The dead are very particular about that."], DIGGER)
-			await narrate(["Three of them started it, in the room with the three slabs. If somebody lit their candles in the order in which they came, they would be satisfied. I'd do it, but I came later. They don't take it from me."], DIGGER)
+			await narrate(["Don't be afraid. I'm not like the others. I'm Obe. I used to dig graves here.",
+				"The dead can't sleep any more. They argue all night about who was here first."], DIGGER)
+			await narrate(["It started with the three over there. Someone should light their candles in the right order. They don't listen to me."], DIGGER)
 			quests.advance("order", 1)
 		1:
-			await narrate(["The one who was here first, first. It says so on the slabs, if you read them all. They won't say it outright. They think it's obvious."], DIGGER)
+			await narrate(["Whoever died first comes first. Read the stones."], DIGGER)
 		2:
-			await narrate(["Hear that? No, neither do I. Lovely.", "Take this. People put things in with you, and then you lie there for three hundred years thinking: what am I supposed to do with it?"], DIGGER)
+			await narrate(["Hear that? Nothing. Thank you.", "Take these. They were buried with me, and I never needed them."], DIGGER)
 			quests.finish("order")
 			await gift([[4, 2], [5, 1]])
 		_:
-			await narrate(["Roy? He wasn't buried here first, he was buried here LOUDEST." if player.scene_progression["crypt"] < 2 else "So Roy has calmed down as well. He never could stand waiting for his turn."], DIGGER)
+			await narrate(["Be careful further down. Someone shouts there all night." if player.scene_progression["crypt"] < 2 else "Even Roy is quiet now. Thank you."], DIGGER)
 	release()

@@ -5,61 +5,61 @@ extends Node
 const DONE := 99
 const LIST := {
 	"storm": {"title": "Weather Permitting", "steps": {
-		1: "Walk with Azuur to his old guard post, on top of the cliff. The storm strikes whenever he comes near. Keep out of the circles.",
-		2: "Azuur waits in the meadow, halfway up the cliff. Go on to the top with him.",
-		99: "It wasn't a punishment. His storm hound was still waiting for him. The sky people knew when the war would come, and told nobody."}},
+		1: "Walk with Azuur to his old guard post on top of the cliff. Stay out of the circles on the ground.",
+		2: "Azuur is waiting in the meadow, halfway up the cliff.",
+		99: "It wasn't a punishment. His storm hound had been waiting for him all this time."}},
 	"murr": {"title": "Nobody Asked Him", "steps": {
-		1: "There are tufts of dark red hair under the painting of the demon. They lead to the crack at the start of the wall.",
-		2: "Look around in the demon's den before you talk to him. Then find the right words.",
-		99: "His name is Murr. He burned fifty-seven towns, stopped before the next one, and was shot in the middle of a song."}},
+		1: "There was red hair on the floor below the painting of the demon. There is more of it near the crack at the start of the wall.",
+		2: "The demon from the painting is still alive. Look around his den before you talk to him.",
+		99: "His name is Murr. He changed sides, and was shot while he was singing."}},
 	"bones": {"title": "Whose Bones", "steps": {
-		1: "Roy's skull wants the rest of him back. He is buried in the graveyard near the crypt, under a stone with two hollows.",
-		2: "Someone else's bones are mixed in with Roy's. Sort them out at the painting of the two dead.",
-		99: "Roy, the hero of the war, had a badge from a choir. He doesn't want to talk about it."}},
+		1: "Roy's skull wants the rest of his bones. They are in the graveyard near the crypt, under a stone with two hollows.",
+		2: "These are the bones of two people. Sort them at the painting of the two dead.",
+		99: "Roy has his bones back, and a badge from a choir. He doesn't want to talk about it."}},
 	"versions": {"title": "Three Versions of the Same Fight", "steps": {
-		1: "Look at the painting of the three friends, with Roy's skull. He remembers it well. He says.",
-		2: "Look again. Wenna's arrow remembers it differently.",
-		3: "One friend is left. Look at the painting for the last time.",
+		1: "Roy says he remembers that night. Look at the painting of the three friends.",
+		2: "Look at the painting again. There is an arrow next to the girl.",
+		3: "There is a third friend in the painting.",
 		4: "Somebody rowed Roy across the water. Talk to the hooded figure at the dock.",
-		99: "Three peoples had a song that could end the war. Roy broke it with one arrow, and Joris rowed him there."}},
+		99: "Roy shot Murr during the song. Joris rowed him there."}},
 	"song": {"title": "The Wrong Note", "steps": {
-		1: "Learn the three parts of the song: the sky's from Azuur on top of the cliff, the mountain's from the bell in Murr's den, and the towns' from Roy, at the painting of the two dead.",
-		2: "One note in the painted song is wrong. Find it, at the painting of the lute.",
-		3: "The shrine by the river is open. Go down, and play.",
+		1: "Learn the three parts of the song: from Azuur on top of the cliff, from the bell in Murr's den, and from Roy at the painting of the two dead.",
+		2: "The painted song is different from what you learned. Look at the painting of the lute.",
+		3: "The shrine by the river is open. Go down when you are ready.",
 		4: "Joris is waiting where the paintings stop.",
-		99: "The song is finished. What lies below the world is quiet, and so are the wolves."}},
+		99: "The song is finished. The wolves are quiet."}},
 	"hearths": {"title": "No Wood Needed", "steps": {
-		1: "Take a boat to Saltmere, the last town that Murr burned. Put out the three hearths there. Come closer when they are quiet, never when they call.",
+		1: "Something is still burning in Saltmere. Take a boat there and put out the three hearths. Don't come close while they call.",
 		2: "The girl in the last fire lost a shoe. You have seen it before, in Murr's den.",
-		3: "Take Tilly's shoe home. There is a doorpost with names on it in Saltmere, close to the beach.",
-		99: "Murr knocked before he burned Saltmere, and a girl called Tilly got away. Her brother Roy was out on the water, and never knew."}},
+		3: "Take Tilly's shoe home. There is a doorpost with names on it, close to the beach of Saltmere.",
+		99: "Murr knocked, and Tilly got away. Her brother Roy never knew."}},
 	"hanne": {"title": "Back for Supper", "steps": {
-		1: "Hanne, from the house by the road, went to draw an orc and hasn't come back. Look for her in the middle of the pixies' forest, west of where the orcs were.",
-		2: "Hanne has gone home. She wants to show you a book. Her house is by the road, in the valley.",
-		99: "Hanne is safe, and so is her drawing. She taught you how to ask a monster to come along."}},
+		1: "The pixies saw an old woman in the middle of their forest, with wolves around her.",
+		2: "Hanne is back home, in the house by the road. She has a book to show you.",
+		99: "Hanne is safe. You have a copy of her monster book."}},
 	"morning": {"title": "Morning Song", "steps": {
-		1: "The little pixie in the forest has lost the morning song. Three flowers each know a piece: in the west, in the south, and near where the orcs were. Then go back to her.",
-		99: "She knows it again. When she sings, everything grows, and somewhere far away something gets a little greyer."}},
+		1: "The little pixie has forgotten the morning song. Three flowers each hum a piece of it: in the west, in the south, and near where the orcs were.",
+		99: "The little pixie knows the song again. When you sang it together, you felt cold for a moment."}},
 	"bedtime": {"title": "Past Bedtime", "steps": {
-		1: "Grandfather Ent can't sleep. Light all five mushrooms in the ring, in the deep forest. Each one also switches the two next to it.",
+		1: "Grandfather Ent won't sleep. Make all five mushrooms in the ring glow. Touching one also changes the two next to it.",
 		2: "He is asleep. Tell Bartel, at the mushroom house.",
-		99: "The deep forest has seen its first autumn leaf in three hundred years."}},
+		99: "Grandfather Ent is asleep. His leaves turned orange. Nobody in the deep forest had ever seen that."}},
 	"order": {"title": "In Order of Arrival", "steps": {
-		1: "Light the candles on the three graves in the crypt, in the order in which the dead arrived. It says on the slabs who was first.",
+		1: "Light the candles on the three graves in the crypt. Whoever died first comes first. Read the stones.",
 		2: "It is quiet. Tell Obe, near the entrance of the crypt.",
-		99: "The dead in the crypt have agreed on who was here first."}},
+		99: "The dead in the crypt are quiet again."}},
 	"orchard": {"title": "The Last Orchard", "steps": {
-		1: "Get the water from the spring to the oldest tree in the dead lands. All three gates have to be open, and every lever moves more than one.",
-		2: "There are leaves on the trees. Tell Grakk, at the orcs' camp.",
-		99: "Something grows in the dead lands again. It didn't take a crystal, only water."}},
+		1: "Bring water from the spring to the oldest tree in the dead lands. Open all three gates. Every lever moves more than one.",
+		2: "The old tree has leaves again. Tell Grakk, at the orcs' camp.",
+		99: "Something grows in the dead lands again, without the crystal."}},
 	"toll": {"title": "The Toll", "steps": {
-		1: "Wim dropped the ferryman's slate. Three pieces lie along the river: close by, past the round floor on the lower bank, and at the end of the wall.",
+		1: "Wim dropped an old slate, and it broke. Look for the three pieces on the bank, all the way to the end of the wall.",
 		2: "Take the three pieces back to Wim, by the old landing.",
-		99: "On the last night one more person was rowed across, and paid triple. The ferryman has scratched out his own name."}},
+		99: "On the last night of the war one more person was rowed across, and paid triple. The ferryman scratched out his own name."}},
 	"minutes": {"title": "The Minutes", "steps": {
-		1: "Catch the three pages that blew away on the far shore: two in the meadow, one on the level above. They fly up twice, and then they are tired.",
+		1: "Catch the three pages that blew away on the far shore. They fly up twice before they get tired.",
 		2: "Take the pages back to Quill.",
-		99: "The sky people voted on warning the ground. Eleven against four. Then they talked about a leak."}},
+		99: "The sky people knew what was coming. They voted, and told nobody."}},
 }
 
 ## The song. Every number is a key: 0 up, 1 left, 2 down, 3 right
@@ -72,12 +72,12 @@ const CHAPTERS := [
 	{"title": "The boat ride", "lvl": 3, "ride": false},
 	{"title": "1  Weather Permitting", "lvl": 5, "scene": "shore"},
 	{"title": "2  Nobody Asked Him", "lvl": 7, "scene": "river", "done": ["storm"]},
-	{"title": "3  Whose Bones", "lvl": 17, "scene": "roy", "done": ["storm", "murr"]},
-	{"title": "4  Three Versions of the Same Fight", "lvl": 18, "scene": "river", "done": ["storm", "murr", "bones"]},
-	{"title": "5  The Wrong Note", "lvl": 19, "scene": "dock", "done": ["storm", "murr", "bones", "versions"]},
-	{"title": "+  No Wood Needed (Saltmere)", "lvl": 8, "scene": "saltmere", "done": ["storm", "murr"]},
-	{"title": "+  Deep forest", "lvl": 10, "scene": "Forest2", "done": ["storm", "murr"]},
-	{"title": "+  Dead lands", "lvl": 18, "scene": "Deadland", "done": ["storm", "murr"]},
+	{"title": "3  Whose Bones", "lvl": 14, "scene": "roy", "done": ["storm", "murr"]},
+	{"title": "4  Three Versions of the Same Fight", "lvl": 15, "scene": "river", "done": ["storm", "murr", "bones"]},
+	{"title": "5  The Wrong Note", "lvl": 16, "scene": "dock", "done": ["storm", "murr", "bones", "versions"]},
+	{"title": "+  No Wood Needed (Saltmere)", "lvl": 10, "scene": "saltmere", "done": ["storm", "murr"]},
+	{"title": "+  Deep forest", "lvl": 9, "scene": "Forest2", "done": ["storm", "murr"]},
+	{"title": "+  Dead lands", "lvl": 16, "scene": "Deadland", "done": ["storm", "murr"]},
 ]
 const SCENES := {
 	"river": "res://Scenes/Story/river.tscn",
@@ -115,31 +115,34 @@ func active(id: String) -> bool:
 func main_objective() -> String:
 	var p := player.scene_progression
 	if p["overworld"] < 2:
-		return "You woke up beside a fire that you didn't light. Somebody is calling, further along the path."
+		return "You woke up beside a campfire. Follow the path."
 	if p["overworld"] < 4:
-		return "You saved a hooded figure from the wolves. They are waiting for you at the dock, in the northwest, where the river meets the mountains."
+		return "You saved a hooded figure from the wolves. They live at the dock, in the northwest, where the river comes down from the mountains."
 	if p["forest"] < 3:
-		return "The wolves have gone mad, and there are orcs in the forest. The pixies there need help. The forest is in the southwest, over the bridge."
+		return "At night there is shouting in the forest. It is in the southwest, over the bridge."
 	if not player.can_capture():
-		return "The orcs are gone. The pixies say that Hanne, from the house by the road, is stuck in the middle of their forest, between two wolves. She can teach you something."
+		return "The orcs are gone. The pixies saw an old woman in the middle of the forest, with wolves around her."
 	if p["crypt"] == 0 and not player.flags.get("ride", false):
-		return "The forest is safe. Tell the hooded figure at the dock about it."
+		return "The forest is safe. Go back to the hooded figure at the dock."
 	if p["crypt"] == 0:
-		return "You have seen the paintings of the great war. Something in the crypt is getting up again. Talk to %s at the dock." % ferryman()
+		return "You have seen the paintings of the great war. Talk to %s at the dock." % ferryman()
 	if p["crypt"] == 1:
-		return "Something calls the dead out of their graves. Go down into the crypt, in the north. Around level 16, and in company."
+		return "The dead are walking in the crypt, in the north. Don't go down there alone."
 	if done("song"):
-		return "The song is finished, and nothing calls any more. The world is yours to walk around in."
+		return "The song is finished. The world is yours to explore."
 	if not player.flags.get("ride", false):
-		return "Roy the Terrible is beaten, but he wasn't the one who called. The hooded figure at the dock wants to show you something."
+		return "Roy the Terrible is beaten. He said that something was calling him. Talk to the hooded figure at the dock."
 	for id in ["storm", "murr", "bones", "versions", "song"]:
 		if not done(id):
-			return "Roy the Terrible is beaten, but he wasn't the one who called. The answer is on the painted wall behind the waterfall." + (" Next: %s." % LIST[id]["title"] if active(id) else "")
+			return "Roy the Terrible is beaten. He said that something was calling him. Perhaps the paintings behind the waterfall can tell you more." + (" Next: %s." % LIST[id]["title"] if active(id) else "")
 	return ""
 
 func objective(id: String) -> String:
 	if id == "murr" and done(id) and player.flags.get("murr_dead", false):
-		return "Nobody asked him in time. He burned fifty-seven towns, and there was no mark for a fifty-eighth. You never found out why."
+		return "The demon is dead. After the last mark on his wall there was one empty spot. You never found out why."
+	if id == "hanne" and stage(id) == 1 and player.flags.get("hanne_note", false):
+		var saw := " The pixies saw an old woman in the middle of it, with wolves around her." if player.scene_progression["forest"] >= 3 else ""
+		return "Hanne, from the house by the road, went to the forest to draw. She hasn't come back." + saw
 	return LIST[id]["steps"].get(stage(id), "")
 
 func advance(id: String, to: int) -> void:
@@ -155,7 +158,7 @@ func advance(id: String, to: int) -> void:
 		dialog.toast("New in your journal: %s" % LIST[id]["title"])
 	elif to == DONE:
 		Sfx.play("jingle_done")
-		var xp := roundi(calc.xp_needed(player.lvl) * 0.4)
+		var xp := roundi(calc.xp_needed(player.lvl) * 0.3)
 		dialog.toast("Done: %s  (+%d xp)" % [LIST[id]["title"], xp])
 		if player.gain_xp(xp) > 0:
 			dialog.toast("You reached level %d" % player.lvl)

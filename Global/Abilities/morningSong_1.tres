@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Morning Song"
-description = "Everyone wakes up properly. Your whole side gets going faster."
+description = "Everyone on your side gets ready faster."
 target = "ally"
 target_amount = 5
 eff_1 = "hurry"

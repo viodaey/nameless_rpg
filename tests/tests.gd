@@ -1,7 +1,7 @@
 extends Node
 ## Run with:  godot --headless --path . res://tests/tests.tscn
 ## or only some parts, which can run side by side:  ... tests.tscn -- maps save
-## (parts: formulas species inventory statuses capture maps walking redrawn spawning save story rescue input ride storm murr bones versions song lute chapters crystal title surprise hearths hearthfights morning bedtime order orchard toll minutes areafights,
+## (parts: formulas species inventory statuses capture maps walking redrawn spawning save story rescue input ride storm murr bones versions song lute chapters crystal title surprise hearths hearthfights morning bedtime order orchard toll minutes areas lesson early areafights,
 ##  balance, or one row of it such as balance:Forest)
 ## Exit code is the number of failed checks.
 
@@ -42,7 +42,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "companions", "surprise", "sound", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "lesson", "early", "areafights"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "companions", "surprise", "sound", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areas", "lesson", "early", "areafights"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if ":" in p:
@@ -92,6 +92,16 @@ func test_formulas() -> void:
 			check(not a in calc.strong_against.get(b, []), "%s and %s both beat each other" % [a, b])
 	var full: int = calc.capture_chance(80, 1.0, 1.0, 5, 5, false)
 	var low: int = calc.capture_chance(80, 0.1, 1.0, 5, 5, false)
+	for card in [70, 120]:
+		var last := 100
+		for lvl in [1, 5, 10, 15, 20]:
+			var chance: int = calc.capture_chance(card, 0.25, 1.0, lvl, 30, false)
+			check(chance < last, "strong monsters are harder to capture (%d%% at level %d)" % [chance, lvl])
+			last = chance
+	check(calc.capture_chance(70, 0.25, 1.0, 12, 12, false) < 35, "a basic card is a gamble by level 12")
+	for lvl in [1, 5, 10, 15, 20]:
+		print("level %2d: %4.1f monsters of your level to the next, capture at a quarter HP: basic %d%%, great %d%%" % [lvl, calc.xp_needed(lvl) / (10 * pow(1.4, lvl - 1)),
+				calc.capture_chance(70, 0.25, 1.0, lvl, lvl, false), calc.capture_chance(120, 0.25, 1.0, lvl, lvl, false)])
 	check(low > full * 2, "weak monsters are much easier to capture (%d vs %d)" % [low, full])
 	check(calc.capture_chance(130, 0.0, 0.0, 1, 50, true) == 0, "bosses can't be captured")
 
@@ -230,6 +240,41 @@ func rate(amount: int, lvl: int, helpers: int, setup: Dictionary, choose: Callab
 		b.free()
 	return [won * 100 / amount, int(left * 100 / amount), float(turns) / amount]
 
+## Everything that lives on a map
+func live_in(map_name: String) -> Array:
+	var ids := {}
+	for z in Areas.zones(map_name):
+		ids.merge(z["who"])
+	return ids.keys()
+
+## Levels are fixed per area, and don't grow with you
+func test_areas() -> void:
+	for map_name in Areas.LIST:
+		var zones := Areas.zones(map_name)
+		check(MAPS.has(map_name) and not zones.back().has("rect"), "%s: every spot belongs to a zone" % map_name)
+		for z in zones:
+			check(z["lvl"][0] <= z["lvl"][1], "%s: levels in order" % map_name)
+			for id in z["who"]:
+				var e := Enemy.by_id(id)
+				check(e != null and e.map_frames != null and e.battle_frames != null and e.catch_rate > 0, "%s: %s is complete" % [map_name, id])
+	check(not live_in("Forest").any(func(i): return i.begins_with("birdman")), "no chicks in the forest")
+	check(not "horseman_evo1" in live_in("overworld"), "no horsemen in the first valley")
+	for lvl in [1, 5, 30]:
+		new_game(lvl)
+		var map := await go(MAPS["Forest"], Vector2(1100, 540))
+		map.player_body.disabled_spawn = true
+		for i in 60:
+			var l := map.random_encounter_level()
+			check(l >= 3 and l <= 5, "level %d in the first half of the forest, for a hero of level %d" % [l, lvl])
+	# each enemy its own level, and friends only when they live here too
+	var b := await fight({"enemies": ["orc_evo2", "orc_evo1", "orc_evo1"], "lvls": Areas.STORY["orcs"], "guests": [Enemy.by_id("PixieFire")], "guest_lvl": 3})
+	check(b.foes.map(func(f): return f.lvl) == [5, 3, 3] and b.party[1].lvl == 3, "the orcs are level 5, 3 and 3, and the pixies 3")
+	# healing is a share of the HP of whoever gets it
+	var hero := Combatant.from_hero()
+	var pixie := Combatant.from_species(Enemy.by_id("PixieWater"), 3)
+	check(pixie.healing(load("res://Global/Abilities/Heal _1.tres"), hero) == roundi(hero.max_hp * 0.45), "a small pixie heals a big hero just as well")
+	b.free()
+
 ## Win rates: hero alone, and with one, two and three monsters. Uses the enemies of each map
 func test_balance(only := "") -> void:
 	# at least this many % won: alone, and with 1, 2 or 3 monsters
@@ -237,10 +282,10 @@ func test_balance(only := "") -> void:
 	for map_name in ["overworld", "Forest", "Forest2", "cave_001", "Deadland"]:
 		if only != "" and only != map_name:
 			continue
-		var map: MapScene = load(MAPS[map_name]).instantiate()
-		var ids := map.world_enemies.map(func(e): return e.id())
-		var lvls := [map.min_lvl, map.max_lvl]
-		map.free()
+		var ids := live_in(map_name)
+		var lvls := [99, 0]
+		for z in Areas.zones(map_name):
+			lvls = [mini(lvls[0], z["lvl"][0]), maxi(lvls[1], z["lvl"][1])]
 		for lvl in lvls:
 			for bot in [smart, simple]:
 				var out := "%-9s lvl %2d %-6s" % [map_name, lvl, bot.get_method()]
@@ -1276,6 +1321,15 @@ func test_lute() -> void:
 			if c is Lute and not c.is_queued_for_deletion():
 				return c
 		return null
+	# the direction keys are for the notes now
+	await until(func(): return lute.call() != null)
+	var walker: CharacterBody2D = (await go(MAPS["Forest"])).player_body if sceneManager.map() == null else sceneManager.map().player_body
+	var stood: Vector2 = walker.position
+	Input.action_press("right")
+	for i in 30:
+		await get_tree().physics_frame
+	Input.action_release("right")
+	check(walker.position == stood and not walker.frozen, "nobody walks while playing")
 	for attempt in [["left", "up"], ["left", "right", "up"]]:
 		for key in attempt:
 			await until(func(): return lute.call()._listening)
@@ -1490,7 +1544,7 @@ func test_lesson() -> void:
 	await real_fight()
 	check(await until(func(): return player.scene_progression["forest"] == 3 and not map.player_body.frozen and not dialog.is_open), "the pixies are safe")
 	check("Fireball_1" in player.flags.get("learned", []) and inv.party().size() == 1, "one of them comes along, and you learn Fireball")
-	check(quests.main_objective().contains("Hanne"), "the journal sends you to Hanne")
+	check(quests.main_objective().contains("old woman"), "the journal sends you to Hanne")
 	player.full_heal()
 	map._hanne()
 	await until(sceneManager.in_battle)
@@ -1541,12 +1595,9 @@ func test_lesson() -> void:
 
 ## Without other moves and without monsters: the first hours have to be possible alone
 func test_early() -> void:
-	var map: MapScene = load(MAPS["overworld"]).instantiate()
-	var ids := map.world_enemies.map(func(e): return e.id())
-	check(not "horseman_evo1" in ids, "no horsemen in the first valley")
-	map.free()
-	var fights := [["valley", {"from": ids, "group": true}, 80], ["orcs", {"enemies": ["orc_evo2", "orc_evo1", "orc_evo1"], "can_escape": false,
-			"guests": [Enemy.by_id("PixieFire"), Enemy.by_id("PixieWater")]}, 80], ["Hanne's wolves", {"enemies": ["wolfnature_evo1", "wolfnature_evo1"]}, 80]]
+	var ids := live_in("overworld")
+	var fights := [["valley", {"from": ids, "group": true}, 80], ["orcs", {"enemies": ["orc_evo2", "orc_evo1", "orc_evo1"], "can_escape": false, "lvls": Areas.STORY["orcs"],
+			"guest_lvl": Areas.STORY["pixies"], "guests": [Enemy.by_id("PixieFire"), Enemy.by_id("PixieWater")]}, 80], ["Hanne's wolves", {"enemies": ["wolfnature_evo1", "wolfnature_evo1"]}, 80]]
 	for f in fights:
 		for lvl in [2, 3, 4, 6]:
 			var won := 0
@@ -1554,12 +1605,12 @@ func test_early() -> void:
 			for i in 40:
 				beginner(lvl)
 				var now: Dictionary = f[1].duplicate()
-				now["lvl"] = clampi(lvl + 1, 4, 10) if f[0] == "orcs" else clampi(lvl - 1, 4, 9) if f[0] == "Hanne's wolves" else lvl
+				now["lvl"] = Areas.STORY["hanne"] if f[0] == "Hanne's wolves" else mini(lvl, 4)
 				if now.has("from"):
 					now["enemies"] = [now["from"][i % now["from"].size()]]
 				if f[0] == "Hanne's wolves":
 					player.learn("Fireball_1")
-					inv.add_monster(monSlot.create(Enemy.by_id("PixieWater"), maxi(4, lvl - 1)))
+					inv.add_monster(monSlot.create(Enemy.by_id("PixieWater"), Areas.STORY["pixies"]))
 				var b := await fight(now)
 				won += 1 if b.result == "won" else 0
 				left += float(player.health) / player.max_health

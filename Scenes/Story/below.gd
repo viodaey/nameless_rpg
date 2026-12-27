@@ -32,30 +32,30 @@ func _enter() -> void:
 	freeze()
 	await arrived()
 	await pan($Egg.position + Vector2(0, 30), 2.0)
-	await narrate(["This is the gap. In the middle of it lies something small and warm, curled up in a shell. It is lovely. You want to pick it up."])
-	await narrate(["That is what it looked like the first time, too.", "It grows on fighting. An army hit it for six years, and it only got bigger. So nobody hits it. Is that clear? ROY."], "Joris")
+	await narrate(["Something small lies in the gap, curled up in a shell. It looks harmless. You want to pick it up."])
+	await narrate(["Don't. That's what it looked like the first time, too.", "We fought it for six years, and it only got bigger. So nobody hits it. Is that clear? ROY."], "Joris")
 	await narrate(["I didn't say anything!"], "Roy's skull")
 	await narrate(["\"Roy? Is that you? It's so cold out there. Come in, it's warm.\""], "Wenna's voice")
-	await narrate(["...", "Nice try. Wenna never asked me to come in. She told me to wipe my feet."], "Roy's skull")
+	await narrate(["...", "That's not her."], "Roy's skull")
 	if _people.has("murr"):
-		await narrate(["It says come. It always says come. I'll hold the crack, then my hands have something to do. You sing."], "Murr")
+		await narrate(["I'll hold the crack. You sing."], "Murr")
 	else:
-		await narrate(["There used to be someone strong enough to hold that crack.", "Nobody says anything for a moment. Something in the shell is laughing."])
-	await narrate(["The wolves have come when it called. That's not their fault, but you may hit THEM."], "Azuur")
+		await narrate(["Somebody strong should hold that crack. But who?", "Nobody answers. Something in the shell laughs."])
+	await narrate(["The wolves came when it called. You can hit THEM."], "Azuur")
 	await pan(Vector2.INF, 1.0)
 	release()
 
 func setup_fight() -> Dictionary:
 	var rule := SleepRule.new()
 	rule.murr_helps = not player.flags.get("murr_dead", false)
-	return {"enemies": ["wolfelec_evo2", "sleeper", "wolffire_evo2"], "lvl": fair_lvl(12, 26, 1), "can_escape": false, "music": "sleeper",
+	return {"enemies": ["wolfelec_evo2", "sleeper", "wolffire_evo2"], "lvl": Areas.STORY["caller"], "can_escape": false, "music": "sleeper",
 			"guests": [Enemy.by_id("azuur"), Enemy.by_id("roy_young")], "rule": rule}
 
 func _sing() -> void:
 	if quests.stage("song") != 3:
-		await narrate(["It breathes slowly. The shell has closed. Its lips are moving, but there is no sound."])
+		await narrate(["It breathes slowly. The shell has closed."])
 		return
-	if await dialog.choose("", "Everyone is looking at you. It can't be beaten. It has to be sung to sleep, by all of you together.", ["Play", "Not yet"]) == 1:
+	if await dialog.choose("", "Everyone is looking at you. It has to be sung to sleep.", ["Play", "Not yet"]) == 1:
 		return
 	sceneManager.start_battle(setup_fight())
 
@@ -68,12 +68,12 @@ func after_battle(result: String) -> void:
 	$Egg.texture = texture("egg")
 	await pause(0.8)
 	Sfx.play("howl")
-	await narrate(["The crack closes. The voice is still saying \"come\", but it gets smaller, and then it is only a shape that a mouth makes.", "High above you, very far away, a wolf howls. Another one joins in. They have it right."])
-	await narrate(["...I did my four notes. Did you hear? All four. Three hundred years late, but I did them."], "Roy's skull")
+	await narrate(["The shell closes. The voice still says \"come\", but it gets quieter, until you can't hear it any more.", "Far above you a wolf howls. Another one joins in."])
+	await narrate(["...I sang it. Did you hear? All four notes."], "Roy's skull")
 	player.learn("lullaby_1")
 	await dialog.say("", "You learned Lullaby! It can put every enemy to sleep for a moment. Wild wolves won't hunt you any more.", "green")
 	quests.advance("song", 4)
-	await narrate(["So that is how it ends. I had never heard the end. Come up when you're ready. To where the paint stops. I have something to finish, and I need someone who is good at counting."], "Joris")
+	await narrate(["So that's how it ends. I had never heard the end. Come up when you're ready, to where the paintings stop."], "Joris")
 	await sceneManager.fade(1.0, 0.6)
 	for p in _people.values():
 		p.queue_free()

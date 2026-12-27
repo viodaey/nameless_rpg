@@ -72,7 +72,7 @@ func _enter() -> void:
 		return
 	player.flags["intro"] = true
 	await get_tree().create_timer(0.8).timeout
-	await dialog.say("", "You wake up beside a fire that you didn't light. Your boots are wet. There is no river here.")
+	await dialog.say("", "You wake up beside a campfire. Your boots are wet. You don't remember how you got here.")
 	await dialog.say("", "Move with WASD or the arrow keys, press E to interact and Esc for the menu. Rest at the campfire whenever you are hurt.", "blue")
 
 func _has_news() -> bool:
@@ -157,12 +157,12 @@ func _thanks() -> void:
 	while sceneManager.busy:
 		await get_tree().process_frame
 	await get_tree().create_timer(0.5).timeout
-	await dialog.say(WHO, "*panting* ...That should be the last of them.")
-	await dialog.say(WHO, "I can usually hold my own against the wildlife. But they are more ferocious than ever, and they just kept coming.")
-	await dialog.say(WHO, "I'm glad you showed up, stranger. Thank you.")
-	await dialog.say(WHO, "You know how to handle yourself. I might still teach you a thing or two... and we could really use someone like you.")
-	await dialog.say(WHO, "Come and see me at the dock when you have the time. It's where the river meets the mountains, northwest of here.")
-	await dialog.say(WHO, "One last thing before you go. Let me see those wounds, and take these.")
+	await dialog.say(WHO, "*panting* ...That was the last of them.")
+	await dialog.say(WHO, "The wolves here never used to attack people. Something has changed.")
+	await dialog.say(WHO, "Thank you, stranger. I couldn't have done that alone.")
+	await dialog.say(WHO, "You fight well. We could use someone like you.")
+	await dialog.say(WHO, "I live at the dock, northwest of here, where the river comes down from the mountains. Come and see me.")
+	await dialog.say(WHO, "But let me look at those wounds first. And take these.")
 	player.full_heal()
 	inv.add_item(inv.item_id[0], 2)
 	await dialog.say("", "You are fully healed. Got Potion x2!", "green")
@@ -170,7 +170,7 @@ func _thanks() -> void:
 	_show_rescue(false)
 	add_interactable(_figure.position, "Talk", _hooded_figure, 40)
 	await sceneManager.fade(0.0, 0.6)
-	await dialog.say("", "Monsters roam these fields. When something gets ready for a heavy blow, guard. When you are hurt, rest at the campfire.", "blue")
+	await dialog.say("", "When an enemy prepares a heavy blow, guard. When you are hurt, rest at the campfire.", "blue")
 	player_body.disabled_spawn = false
 	player_body.frozen = false
 	player_body.grace(3.0)
@@ -193,14 +193,16 @@ func _is_home(away: Vector2) -> bool:
 	return false
 
 func _note() -> void:
-	await dialog.say("", "The door is locked. There is a note on it: \"Gone to the pixies' forest, to draw an orc. Back for supper. Hanne.\" Through the window you can see supper. It has been there since yesterday.")
+	await dialog.say("", "The door is locked. There is a note on it: \"Gone to the forest to draw. Back for supper. Hanne.\"")
+	await dialog.say("", "Through the window you see a table, set for one. The food has gone cold.")
+	player.flags["hanne_note"] = true
 	quests.advance("hanne", 1)
 
 func _signpost(text: String) -> void:
 	await dialog.say("Signpost", text)
 
 func _stone() -> void:
-	await dialog.say("", "The stone hums under your hand. Most of the runes have worn away.")
+	await dialog.say("", "Most of the runes have worn away.")
 	await dialog.say("", "\"...laid to rest below the mountain, and may no one wake them.\"")
 
 func _hooded_figure() -> void:
@@ -213,28 +215,28 @@ func _hooded_figure() -> void:
 		if player.scene_progression["overworld"] == 3:
 			await _ask_for_help()
 		else:
-			await dialog.say(WHO, "You should check the forest, southwest of here. The pixies will not last without help.")
+			await dialog.say(WHO, "The forest is southwest of here, over the bridge. Be careful.")
 			await _offer_healing()
 		return
 	player.scene_progression["overworld"] = 4
 	if player.scene_progression["crypt"] == 0:
 		if not player.flags.get("forest_told", false):
 			player.flags["forest_told"] = true
-			await dialog.say(WHO, "So the forest still stands. You have my thanks, %s." % player._name)
-			await dialog.say(WHO, "The orcs wanted the crystal, didn't they? They aren't the first. Before I send you anywhere else, there is something you should see.")
+			await dialog.say(WHO, "You're back, %s. What happened out there?" % player._name)
+			await dialog.say(WHO, "Orcs, after the crystal... So it's starting again.")
 		if await _offer_ride():
 			return
-		await dialog.say(WHO, "Now then. What once was a resting place for the fallen has been disturbed. Something evil is spreading in the crypt.")
-		await dialog.say(WHO, "You stayed alive in that forest. Are you brave enough to stop whatever is down there?")
+		await dialog.say(WHO, "There is trouble at the crypt, too. The dead are getting up.")
+		await dialog.say(WHO, "You handled those orcs. Will you go down there and see what woke them?")
 		if not "Multistrike_1" in player.flags.get("learned", []):
-			await dialog.say(WHO, "There are a lot of them down there, and they won't wait their turn. I said that I might teach you a thing or two. Give me that sword. No, by the handle. Watch.")
+			await dialog.say(WHO, "There will be more than one of them. Let me teach you something first. Give me your sword.")
 			player.learn("Multistrike_1")
 			await dialog.say("", "You learned Multistrike! It hits every enemy.", "green")
 		await dialog.say(WHO, "Tell the knight that I sent you.")
 		player.scene_progression["crypt"] = 1
 		create_tween().tween_property($Knight, "position:x", $Knight.position.x + 40, 1.0)
 	elif player.scene_progression["crypt"] == 1:
-		await dialog.say(WHO, "The crypt awaits. Do not go in there alone.")
+		await dialog.say(WHO, "The crypt is north of here. Don't go in there alone.")
 		await _offer_healing()
 	else:
 		for l in _what_now():
@@ -247,28 +249,28 @@ func _hooded_figure() -> void:
 ## What he has to say depends on what you have been up to
 func _what_now() -> Array:
 	if quests.done("song"):
-		return ["The wolves were in tune last night. I cried a bit. Don't tell the wolves."]
+		return ["The wolves sounded different last night. I cried a little."]
 	if quests.stage("song") == 3:
-		return ["Tonight, then. Under the shrine by the river. I'll be there. I'm only the ferryman, but I'll be there."]
+		return ["Tonight, then. At the shrine by the river. I'll be there."]
 	if quests.done("versions"):
-		return ["You're still talking to me. I hadn't planned for that.", "The song. Three parts, three people. Azuur, the bell in the den, and Roy. When you have them all, look at the painting of the lute."]
+		return ["You're still talking to me. I didn't expect that.", "Azuur has the first part of the song, the bell in Murr's den the second, and Roy the last. When you have all three, look at the painting of the lute."]
 	if quests.stage("versions") > 0:
-		return ["You keep looking at that one painting. The three friends. ...It's only paint, you know."]
+		return ["You keep going back to that painting of the three friends. ...It's only paint."]
 	if player.flags.get("murr_dead", false):
-		return ["So the demon is dead. I thought that would feel better. I've waited three hundred years for it, and it doesn't feel like anything."]
+		return ["So the demon is dead. I thought I would feel better about it."]
 	if quests.done("murr"):
-		return ["You TALKED to the demon? And? ...No. Don't tell me. Tell me later."]
+		return ["You TALKED to the demon? What did he say? ...No. Don't tell me."]
 	if quests.done("bones"):
-		return ["You dug them up, Roy and the girl? Good. It was a small grave for two people. I always thought so."]
-	return ["Roy has been put to rest, and still something calls. So it was never him. This is not over."]
+		return ["You dug them up? Roy and the girl? ...Good. They deserved better than that grave."]
+	return ["Roy is at rest, and still the wolves howl. So it wasn't him."]
 
 ## Returns true if you get in
 func _offer_ride() -> bool:
 	if player.flags.get("ride", false) or player.scene_progression["overworld"] < 4:
 		return false
-	await dialog.say(WHO, "There is one more thing. Mad wolves, orcs, the dead getting up: it is all the same thing, and it is old. There was a war. You should know what you are walking around in.")
-	if await dialog.choose(WHO, "It is painted on a wall, behind the waterfall. I can row you there. It won't take long.", ["Get in the boat", "Another time"]) == 1:
-		await dialog.say(WHO, "It has been there for three hundred years. It can wait. Not very long, but it can wait.")
+	await dialog.say(WHO, "Mad wolves. Orcs in the forest. The dead walking. I've seen this before.")
+	if await dialog.choose(WHO, "There are old paintings behind the waterfall. You should see them. I can row you there.", ["Get in the boat", "Another time"]) == 1:
+		await dialog.say(WHO, "Another time, then. They aren't going anywhere.")
 		return false
 	_ride()
 	return true
@@ -296,7 +298,7 @@ func _ride() -> void:
 	t.tween_callback(ferry.head.bind(Vector2.UP))
 	t.tween_property(ferry, "position", Vector2(144, 138), 1.6)
 	t.parallel().tween_property(player_body, "position", Vector2(144, 138), 1.6)
-	dialog.caption(WHO, "Sit still, and keep your hands inside. The boat is older than it looks.", 3.4)
+	dialog.caption(WHO, "Sit still. This boat is older than it looks.", 3.4)
 	await t.finished
 	create_tween().tween_property(ferry, "modulate:a", 0.0, 0.4)
 	await get_tree().create_timer(0.3).timeout
@@ -309,10 +311,10 @@ func _boat() -> void:
 # --- Whose Bones, and what the ferryman did ----------------------------------
 
 func _dig() -> void:
-	await dialog.say("", "One stone, two hollows. There are no names on it, only a very small painted boat.")
-	await dialog.say("", "You start to dig. Somebody else starts to dig too, from below.", "red")
+	await dialog.say("", "One stone, two hollows. There are no names on it, only a small painted boat.")
+	await dialog.say("", "You start to dig. Something below you starts to dig too.", "red")
 	player.flags["digging"] = true
-	sceneManager.start_battle({"enemies": ["skellywarrior_evo1", "skellywarrior_evo1"], "lvl": clampi(player.lvl - 2, 8, 20), "catch": false})
+	sceneManager.start_battle({"enemies": ["skellywarrior_evo1", "skellywarrior_evo1"], "lvl": Areas.STORY["bones"], "catch": false})
 
 func _dug() -> void:
 	player_body.frozen = true
@@ -320,55 +322,55 @@ func _dug() -> void:
 		await get_tree().process_frame
 	_remove_interactable(GRAVE)
 	quests.advance("bones", 2)
-	await dialog.say("", "Under the stone you find a heap of bones, a boot and a shawl. Far too many bones for one person.", "blue")
-	await dialog.say("Roy's skull", "Wenna's in there too. Same grave. They built me a statue, and her they put in with me. Take it all to the wall, to the picture of the two of us, then I can see what I'm doing.")
+	await dialog.say("", "You find bones, a boot and a shawl. These are too many bones for one person.", "blue")
+	await dialog.say("Roy's skull", "Wenna is in there with me. Take us both to the wall, to the painting of the two of us. I want this done right.")
 	player_body.frozen = false
 
 func _confession() -> void:
 	player_body.frozen = true
-	await dialog.say(WHO, "You have that look. The look of someone who has done some counting.")
-	await dialog.choose(WHO, "Go on, then.", ["You rowed him there.", "Three coins. One man, one bow."])
+	await dialog.say(WHO, "You know, don't you?")
+	await dialog.choose(WHO, "Say it.", ["You rowed him there.", "Three coins. One man, one bow."])
 	await dialog.say(WHO, "...Yes.")
-	await dialog.say(WHO, "I saw the bow. I was standing right next to the sign. I said \"nice bow\". He paid triple, and I thought: that's triple.")
-	await dialog.say(WHO, "That's what I always say, anyway. The truth is that I knew what it was for. The demon had burned my town as well. I wanted Roy to do it.")
-	await dialog.say(WHO, "One arrow, one wrong note, and the world is in two pieces. I painted it all down so that nobody would forget. And I left out one boat.")
-	await dialog.say(WHO, "I opened that crypt, too. I wanted to tell Roy that he wasn't the only one. He woke up before I got to that part.")
-	match await dialog.choose(WHO, "Well. Say something.", ["You didn't shoot the bow.", "You could have said something.", "What is your name?"]):
-		0: await dialog.say(WHO, "No. I only brought it. I've been saying that to myself for three hundred years, and it doesn't get any better.")
-		1: await dialog.say(WHO, "Yes. To anyone. At any time. That's the whole thing, isn't it.")
-		2: await dialog.say(WHO, "Nobody has asked me that since. I was very careful about that.")
+	await dialog.say(WHO, "I saw the bow. He paid me triple, and I took the money.")
+	await dialog.say(WHO, "No. That's not all of it. The demon burned my town, too. I knew what that bow was for, and I wanted him to do it.")
+	await dialog.say(WHO, "Then the song went wrong. You've seen the rest on the wall. I painted all of it, except my own boat.")
+	await dialog.say(WHO, "I opened the crypt as well. I wanted to tell Roy. He woke up before I could.")
+	match await dialog.choose(WHO, "Say something.", ["You didn't shoot the bow.", "You could have said something.", "What is your name?"]):
+		0: await dialog.say(WHO, "No. But I brought it there.")
+		1: await dialog.say(WHO, "Yes. I could have.")
+		2: await dialog.say(WHO, "Nobody has asked me that in three hundred years.")
 	quests.finish("versions")
-	await dialog.say("Joris", "Joris. My name is Joris. Pleased to meet you, %s. Properly, this time." % player._name)
-	await dialog.say("Joris", "There's one more thing on that wall, and it's the worst one. It is in the song. That song is a lock, and it has never closed. Learn it from the ones who sang it, and you'll hear why.")
+	await dialog.say("Joris", "Joris. My name is Joris. Pleased to meet you, %s." % player._name)
+	await dialog.say("Joris", "That song was meant to lock something away, and it never did. Learn it from the ones who sang it. Then look at the wall again.")
 	quests.advance("song", 1)
-	await dialog.say("Joris", "Everyone knows only their own part. We thought that was safe. Azuur has the beginning. The middle was Murr's, and the bell in his den remembers it. And Roy has the end, I'm afraid.")
+	await dialog.say("Joris", "Azuur has the beginning. Murr had the middle, and the bell in his den still remembers it. Roy has the end.")
 	player_body.frozen = false
 
 func _introduce() -> void:
-	await dialog.say(WHO, "Ah, there you are. Glad you could make it.")
-	await dialog.say(WHO, "Thank you for helping me out back there. If it wasn't for you, I would have been dog food.")
-	player._name = await dialog.ask(WHO, "Come to think of it, I never asked your name.", player._name)
-	await dialog.say(WHO, "%s. Hm. You didn't say, in the boat." % player._name)
+	await dialog.say(WHO, "You came. Good.")
+	await dialog.say(WHO, "I owe you my life.")
+	player._name = await dialog.ask(WHO, "What is your name?", player._name)
+	await dialog.say(WHO, "%s. You didn't say, in the boat." % player._name)
 	await dialog.choose(WHO, "...", ["What boat?"])
-	await dialog.say(WHO, "Did I say boat? Nice to meet you, %s." % player._name)
+	await dialog.say(WHO, "Hm? Nothing. Nice to meet you, %s." % player._name)
 	player.scene_progression["overworld"] = 3
 
 func _ask_for_help() -> void:
-	await dialog.say(WHO, "There is something strange going on. Every night something calls, from a long way down. You don't hear it, but the wolves do, and it is driving them mad. And now the forest: it went quiet... and then loud. Orcs, I think.")
-	if await dialog.choose(WHO, "I could use your help. Will you assist me?", ["Most certainly!", "Not right now"]) == 1:
-		await dialog.say(WHO, "Fine. Come back when you're ready.")
+	await dialog.say(WHO, "At night I hear shouting from the forest. It used to be quiet there.")
+	if await dialog.choose(WHO, "Will you go and see what is going on?", ["Most certainly!", "Not right now"]) == 1:
+		await dialog.say(WHO, "Come back if you change your mind.")
 		return
 	player.scene_progression["overworld"] = 4
-	await dialog.say(WHO, "Wonderful. Go and see the forest, southwest of here. The pixies there will not last without help.")
+	await dialog.say(WHO, "Thank you. It's southwest of here, over the bridge.")
 	if not player.flags.get("hooded_gift", false):
 		player.flags["hooded_gift"] = true
-		await dialog.say(WHO, "Take these. You will be on your own out there, until you find somebody to walk with.")
+		await dialog.say(WHO, "Take these with you.")
 		inv.add_item(inv.item_id[0], 3)
 		await dialog.say("", "Got Potion x3!", "green")
-	await _heal("Before you head out, let me tend to your wounds.")
+	await _heal("And let me look at your wounds before you go.")
 
 func _offer_healing() -> void:
-	if await dialog.choose(WHO, "Do you want me to tend to your wounds?", ["Yes", "Not right now"]) == 0:
+	if await dialog.choose(WHO, "Shall I look at your wounds?", ["Yes", "Not right now"]) == 0:
 		await _heal("Let me see.")
 
 func _heal(line: String) -> void:
@@ -378,11 +380,11 @@ func _heal(line: String) -> void:
 
 func _knight() -> void:
 	if player.scene_progression["crypt"] == 0:
-		await dialog.say("Knight", "Halt! Nobody enters the crypt. The hooded one at the dock decides who may pass.")
+		await dialog.say("Knight", "Halt! Nobody enters the crypt. Talk to the hooded one at the dock first.")
 	else:
 		var words := "You may pass. May the light go with you."
 		if player.scene_progression["crypt"] >= 2:
-			words = "You came back out. Nobody comes back out. I had already written something nice about you."
-		elif player.lvl < 7:
-			words = "You may pass. But you look a bit new for it, if you don't mind me saying so. The dead down there are level 8 and up."
+			words = "You came back. Nobody ever comes back."
+		elif player.lvl < 9:
+			words = "You may pass. But I wouldn't go down there yet, if I were you."
 		await dialog.say("Knight", words)

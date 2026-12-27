@@ -7,6 +7,8 @@ const ENT := "Grandfather Ent"
 ## Which mushrooms are lit at the start, one bit each
 const RING_START := 0b01001
 
+const AUTUMN := preload("res://enemy_spriteframes/elder_autumn_map.tres")
+
 var ring: Array[Sprite2D] = []
 var sleeper: AnimatedSprite2D
 
@@ -47,7 +49,7 @@ func _show_ring() -> void:
 
 func _touch(i: int) -> void:
 	if quests.stage("bedtime") >= 2:
-		await narrate(["The mushroom hums softly. Best to leave it on."])
+		await narrate(["The mushroom glows softly."])
 		return
 	var now := lit()
 	for j in [i, (i + 1) % 5, (i + 4) % 5]:
@@ -60,14 +62,14 @@ func _touch(i: int) -> void:
 func _goodnight() -> void:
 	freeze()
 	await pan(sleeper.position + Vector2(0, 20), 1.2)
-	await narrate(["All five lights are burning. In the clearing, something very large yawns."])
-	await narrate(["BEDTIME? I'M NOT TIRED. I HAVEN'T BEEN TIRED FOR THREE HUNDRED YEARS. I'LL SHOW YOU HOW TIRED I'M NOT."], ENT)
+	await narrate(["All five mushrooms glow. In the clearing, something large moves."])
+	await narrate(["BEDTIME? NO. I AM NOT TIRED."], ENT)
 	await pan(Vector2.INF, 0.5)
 	release()
-	fight_then({"enemies": ["elder_ent"], "lvl": fair_lvl(7, 15), "can_escape": true, "rule": BossRule.new("Grandfather Ent", {
-		0.75: ["I'M NOT TIRED."],
-		0.5: ["I WAS ONLY RESTING MY LEAVES."],
-		0.25: ["ONE MORE STORY. THEN I'LL... THEN I..."]}, 0.88, true)}, _asleep,
+	fight_then({"enemies": ["elder_ent"], "lvl": Areas.STORY["ent"], "can_escape": true, "rule": BossRule.new("Grandfather Ent", {
+		0.75: ["I AM NOT TIRED."],
+		0.5: ["I WAS ONLY RESTING MY EYES."],
+		0.25: ["ONE MORE STORY..."]}, 0.88, true)}, _asleep,
 		# lost or ran away: the lights go out again
 		func():
 			player.flags["ring"] = RING_START
@@ -77,27 +79,49 @@ func _asleep() -> void:
 	freeze()
 	await arrived()
 	quests.advance("bedtime", 2)
-	_sleep()
 	await narrate(["All right... perhaps a little... tired..."], ENT)
-	await narrate(["He turns orange from top to bottom, and he is asleep before he has finished. One leaf comes down. It must be the first one in three hundred years."])
+	await _turn()
+	await narrate(["From top to bottom his leaves turn orange. Then he is asleep."])
 	release()
 
+## The colour runs down through his leaves
+func _turn() -> void:
+	var autumn := AUTUMN.get_frame_texture("idle", 0)
+	var over := Sprite2D.new()
+	over.texture = autumn
+	over.centered = sleeper.centered
+	over.offset = sleeper.offset
+	over.flip_h = sleeper.flip_h
+	over.region_enabled = true
+	var size := autumn.get_size()
+	over.region_rect = Rect2(0, 0, size.x, 0)
+	sleeper.stop()
+	sleeper.frame = 0
+	sleeper.add_child(over)
+	var t := create_tween()
+	t.tween_property(over, "region_rect", Rect2(Vector2.ZERO, size), 0.1 if dialog.auto else 3.5)
+	await t.finished
+	over.queue_free()
+	_sleep()
+
 func _sleep() -> void:
+	sleeper.sprite_frames = AUTUMN
+	sleeper.play("idle")
 	sleeper.pause()
 	sleeper.modulate = Color(0.8, 0.8, 0.95)
 
 func _ent() -> void:
 	if quests.stage("bedtime") >= 2:
-		await narrate(["He is fast asleep. Every time he breathes out, a few leaves blow across the clearing."])
+		await narrate(["He is fast asleep. A few orange leaves lie around him."])
 	else:
-		await narrate(["IS IT AUTUMN YET? NO? THEN I DON'T HAVE TO GO TO BED."], ENT)
+		await narrate(["IS IT AUTUMN YET? NO? THEN I STAY UP."], ENT)
 
 func _gnome() -> void:
 	freeze()
 	if quests.stage("bedtime") == 2:
-		await narrate(["Listen! Snoring! I had forgotten what it sounds like. It's awful. It's wonderful.",
-			"Trees need an autumn, you know. My grandfather told me about it. Everything lets go for a while. Here it has always just been green, green, green. As if somebody else was paying for it."], GNOME)
-		await narrate(["My grandfather also had a story, for the difficult cases. It is about moss. I have never heard the end of it, and neither has anybody else."], GNOME)
+		await narrate(["Listen! He's snoring!",
+			"And his leaves are orange! I've never seen that before. Nothing here ever changes colour."], GNOME)
+		await narrate(["Here, this is the story we tell the little ones. It works on monsters too."], GNOME)
 		quests.finish("bedtime")
 		player.learn("bedtimeStory_1")
 		await dialog.say("", "You learned Bedtime Story! It puts one enemy to sleep.", "green")
@@ -105,14 +129,14 @@ func _gnome() -> void:
 		inv.add_item(inv.item_id[0], 3)
 		await dialog.say("", "Got %s x2 and %s x3!" % [inv.item_id[5]._name, inv.item_id[0]._name], "green")
 	elif quests.done("bedtime"):
-		await narrate(["Shh! He's asleep. You can rest here if you like. Everybody rests here now."], GNOME)
+		await narrate(["Shh! He's asleep. You can rest here as well, if you like."], GNOME)
 		player.full_heal()
 		await dialog.say("", "You are fully healed.", "green")
 	elif quests.stage("bedtime") == 0:
-		await narrate(["You wouldn't happen to be good at putting people to bed?",
-			"Grandfather Ent, in the clearing in the north. He has been awake for three hundred years, and it hasn't made him any nicer. All the young ents get it from him."], GNOME)
-		await narrate(["There used to be five lights in a ring, on the big clearing. When all five were on, it was bedtime, and that was that. But when you touch one, the ones next to it change as well. I always end up with two."], GNOME)
+		await narrate(["Are you any good at putting people to bed?",
+			"Grandfather Ent hasn't slept for as long as I can remember. He's in the clearing to the north, and he's in a terrible mood."], GNOME)
+		await narrate(["There is a ring of five mushrooms on the big clearing. When they all glow, it's bedtime. But if you touch one, the ones next to it change as well. I never get it right."], GNOME)
 		quests.advance("bedtime", 1)
 	else:
-		await narrate(["All five lights on, that's how it was. A mushroom switches itself and both its neighbours. Don't look at me like that, I didn't plant them."], GNOME)
+		await narrate(["All five have to glow. If you touch one, the ones next to it change as well."], GNOME)
 	release()

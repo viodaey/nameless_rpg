@@ -34,13 +34,13 @@ func _enter() -> void:
 	match quests.stage("versions"):
 		1:
 			await narrate(["Look at that. The mountain, on the last night of the war. And there I am. Look at those SHOULDERS.",
-				"The demon had burned fifty-seven towns. One of them was mine. So I climbed up, alone, in the snow, with nothing but my bow and my good looks."], SKULL)
+				"The demon had burned my town. So I climbed up, alone, in the snow, with nothing but my bow."], SKULL)
 			await narrate(["Is that singing?"], player._name)
 			await narrate(["That's the WIND. I'm telling this."], SKULL)
 		2:
-			await narrate(["The same mountain. There is a lot less of everything: one demon, one boy, one girl. And a white cloth, trampled into the snow.", "Behind her, with a hole in his side, the demon is still singing. She has just pulled the arrow out."])
+			await narrate(["The same mountain. There is only one demon now. And one boy, and one girl. A white cloth lies in the snow.", "The demon is hurt, but he is singing. The girl has just pulled an arrow out of him."])
 		3:
-			await narrate(["The same mountain. There is nobody here.", "\"I wasn't there,\" says a voice. It seems to come from the snow, and it is a little out of tune.", "But something is lying at the edge of the water."])
+			await narrate(["The same mountain. Nobody is here.", "\"I wasn't there,\" says a voice.", "Something is lying at the edge of the water."])
 	release()
 
 func _fight(who: String) -> void:
@@ -59,35 +59,35 @@ func after_battle(result: String) -> void:
 	freeze()
 	await arrived()
 	if result != "won":
-		await narrate(["The snow falls upwards for a moment. Everybody stands where they stood before.",
-			"She didn't fight him. She only stood there, and she sang."])
+		await narrate(["The snow falls upwards. Everybody stands where they stood before.",
+			"She didn't fight him. She only stood there."])
 		release()
 		return
 	_done = true
 	if rule.version == "roy":
-		await narrate(["And that is exactly how the war ended.", "...", "There may have been a girl. And there may have been some singing."], SKULL)
+		await narrate(["And that is how I ended the war.", "...", "There may have been a girl. And there may have been some singing."], SKULL)
 		quests.advance("versions", 2)
 	else:
-		await narrate(["He lowered the bow. They finished the song, the two of them, and it was one note short of right.",
-			"Then something under the mountain screamed, and every mountain you can see from here caught fire."])
-		await narrate(["I was supposed to sing. I had four notes. That badge is mine.", "He burned my town, and then he stood there under a white cloth, SINGING, and everybody thought that was fine. So I shot him. And a hundred other towns paid for it.", "...Hey. How did I get up there with a bow? There's a river in between, and they searched everyone at the ferry."], SKULL)
+		await narrate(["Roy lowered the bow. They finished the song together, but one note was wrong.",
+			"Then something screamed below the mountain, and every mountain caught fire."])
+		await narrate(["I was supposed to sing. That badge is mine.", "He burned my town. And then he stood there, singing, and everybody thought that was fine. So I shot him.", "...Wait. How did I get up there with a bow? They searched everyone at the ferry."], SKULL)
 		quests.advance("versions", 3)
 	sceneManager.goto_scene(RIVER, Vector2(1466, 300))
 
 func _snow() -> void:
-	await narrate(["Footprints, half snowed under. Two people came up from the water. One of them walked a little behind the other, and stopped to look at something on his back."])
+	await narrate(["Footprints. Two people came up from the water. One walked behind the other."])
 
 func _boat() -> void:
 	freeze()
-	await narrate(["A small boat. You know this boat. You have sat in it.", "On the landing is a sign: \"No weapons tonight.\" On the bench, right below it, are three coins in a neat little row. Nobody has touched them.",
-		"From here you can hear the song. You can hear exactly where it goes wrong."])
+	await narrate(["A small boat. You know this boat.", "On the landing is a sign: \"No weapons tonight.\" Three coins lie on the bench.",
+		"You can hear the song from here. You can hear it go wrong."])
 	var n := await dialog.choose("", "How many people did it take to break the song?", ["One", "Two", "Three"])
 	if dialog.auto:
 		n = 1
 	if n == 0:
-		await narrate(["One to shoot. The snow keeps falling, and the coins keep lying there. There is one more, isn't there?"])
+		await narrate(["Only the one who shot? The three coins are still lying there."])
 		release()
 		return
-	await narrate([["Two. One to shoot, and one to row him there.", "One to shoot, one to row him there, and one who knew about the bow and warned nobody. She never forgave herself for that."][n - 1], "\"...I was hoping you'd be bad at counting,\" says the voice."])
+	await narrate([["One who shot, and one who rowed him there.", "One who shot, one who rowed him there, and one who knew and said nothing."][n - 1], "\"...I hoped you wouldn't see it,\" says the voice."])
 	quests.advance("versions", 4)
 	sceneManager.goto_scene(RIVER, Vector2(1466, 300))

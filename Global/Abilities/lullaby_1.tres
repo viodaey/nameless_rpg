@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Lullaby"
-description = "The song with the right notes. Likely to put every enemy to sleep for a moment."
+description = "Often puts every enemy to sleep for a moment."
 target = "enemy"
 target_amount = 4
 eff_1 = "dmg"

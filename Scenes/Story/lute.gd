@@ -20,6 +20,9 @@ var _row := HBoxContainer.new()
 ## Only listens to the keys while this is on
 var _listening := false
 
+## While this is on, the direction keys are for the notes and not for walking
+static var playing := false
+
 signal _key(note: int)
 
 
@@ -68,7 +71,10 @@ func _ready() -> void:
 	_sound.bus = "Sounds"
 	add_child(_sound)
 	AudioPlayer.duck(true)
-	tree_exited.connect(AudioPlayer.duck.bind(false))
+	playing = true
+	tree_exited.connect(func():
+		playing = false
+		AudioPlayer.duck(false))
 
 func _input(event: InputEvent) -> void:
 	if not _listening:

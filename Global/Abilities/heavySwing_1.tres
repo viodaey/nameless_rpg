@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Heavy Swing"
-description = "Everything you have, on one enemy."
+description = "A very heavy hit on one enemy."
 target = "enemy"
 target_amount = 1
 eff_1 = "dmg"

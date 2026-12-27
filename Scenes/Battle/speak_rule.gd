@@ -5,12 +5,12 @@ class_name SpeakRule
 
 ## clue: [button, what you say, what he does]
 const TRUE := {
-	"bell": ["About the bell", "\"A bell rang above Emberwick, and you stopped.\"", "Murr lowers his claws. \"It wasn't for me,\" he says. \"It wasn't for anybody. That was what was so good about it.\""],
-	"shoe": ["About the shoe", "\"You let one get away. So you could have let them all go.\"", "Murr looks at the little shoe for a long time. \"Yes,\" he says. \"That's why I kept it.\""],
-	"tally": ["About the marks", "\"Fifty-seven towns. You burned them. All of them.\"", "\"Yes,\" says Murr. \"Most people start with an excuse for me. Fifty-seven. Say it again, please.\""],
+	"bell": ["About the bell", "\"A bell rang above Emberwick, and you stopped.\"", "Murr lowers his claws. \"It was just a bell,\" he says. \"It didn't want anything from me.\""],
+	"shoe": ["About the shoe", "\"You let one of them go.\"", "Murr looks at the little shoe for a long time. \"I knocked,\" he says."],
+	"tally": ["About the marks", "\"Fifty-seven towns. You burned them.\"", "\"Yes,\" says Murr. \"All of them.\""],
 }
 const WRONG := [
-	["\"Die, demon!\"", "\"Yes,\" says Murr. \"That's usually why people come.\""],
+	["\"Die, demon!\"", "\"Yes,\" says Murr. \"That's why people come.\""],
 	["\"You had no choice\"", "\"I HAD A CHOICE!\" roars Murr, and the cave shakes. \"I HAD IT FIFTY-SEVEN TIMES!\""],
 ]
 const NEEDED := 3
@@ -22,7 +22,7 @@ var _hits := 0
 
 
 func begin() -> void:
-	battle.say("The big red demon gets up. He doesn't look angry. He looks tired.")
+	battle.say("The big red demon gets up. He looks tired.")
 	_tell()
 
 func _tell() -> void:
@@ -61,7 +61,7 @@ func perform(c: Combatant, value: Dictionary) -> void:
 		await battle.wait(1.8)
 		_tell()
 		if said.size() >= NEEDED:
-			battle.say("[color=#8cf07a]Murr sits down. \"You looked around first,\" he says. \"Nobody ever looks around first.\"[/color]")
+			battle.say("[color=#8cf07a]Murr sits down. \"You looked around first,\" he says.[/color]")
 			await battle.wait(2.2)
 			peace = true
 			make_peace()
@@ -81,7 +81,7 @@ func takes_hit(by: Combatant, _target: Combatant, _damage: int) -> bool:
 		_hits += 1
 		_angrier(1.08)
 		if _hits in [1, 4, 8]:
-			battle.say("\"%s\"" % {1: "Of course", 4: "Go on, then", 8: "It likes this, you know. The thing below. It likes it when we fight"}[_hits])
+			battle.say("\"%s\"" % {1: "Of course", 4: "Go on, then", 8: "It likes this. The thing below us"}[_hits])
 	return false
 
 ## The more he listens, the less he fights

@@ -114,6 +114,8 @@ func _create_foes(setup: Dictionary, map: MapScene) -> void:
 	var ids: Array = setup.get("enemies", ["wolfearth_evo1"]).duplicate()
 	if setup.get("group", false):
 		var sp := Enemy.by_id(ids[0])
+		# only with others that live here as well
+		var friends := sp.friends.filter(func(f): return map == null or f in map.zone().get("who", {}))
 		# don't let a lone beginner meet three wolves at once, but give a full party something to do
 		var many := living(party).size()
 		var fair := many + (1 if player.lvl >= 3 else 0)
@@ -122,9 +124,11 @@ func _create_foes(setup: Dictionary, map: MapScene) -> void:
 			amount = [2, 3].pick_random() if many == 3 else [2, 3, 3, 4].pick_random()
 			xp_share = 0.85 if many == 3 else 0.8
 		while ids.size() < amount:
-			ids.append(sp.friends.pick_random() if not sp.friends.is_empty() and randf() < 0.5 else ids[0])
-	for id in ids:
-		var level: int = setup.get("lvl", map.random_encounter_level() if map else player.lvl)
+			ids.append(friends.pick_random() if not friends.is_empty() and randf() < 0.5 else ids[0])
+	var lvls: Array = setup.get("lvls", [])
+	for i in ids.size():
+		var id: String = ids[i]
+		var level: int = lvls[i] if i < lvls.size() else setup.get("lvl", map.random_encounter_level() if map else player.lvl)
 		var f := Combatant.from_species(Enemy.by_id(id), level)
 		if xp_share < 1.0:
 			f.damage = roundi(f.damage * PACK_DAMAGE)
@@ -351,7 +355,7 @@ func _use_ability(c: Combatant, a: abilities, targets: Array) -> void:
 		if a.animation_type != "projectile":
 			_play_fx(a.animation_type, t)
 		if a.eff_1 == "heal":
-			_heal(t, roundi(power))
+			_heal(t, c.healing(a, t))
 			continue
 		if a.eff_1 == "guard":
 			t.guarding = true
@@ -602,7 +606,8 @@ func _ask(c: Combatant) -> Dictionary:
 				if a == null:
 					continue
 				var side := living(party if a.target == "ally" else foes)
-				var t = await _pick_target(side, a.target_amount > 1, _hint.bind(c, c.power(a), a.eff_1_ele) if a.eff_1 == "dmg" else Callable())
+				var t = await _pick_target(side, a.target_amount > 1, _hint.bind(c, c.power(a), a.eff_1_ele) if a.eff_1 == "dmg"
+						else (func(x): return "+%d HP" % mini(x.max_hp - x.hp, c.healing(a, x))) if a.eff_1 == "heal" else Callable())
 				if t != null:
 					return {"type": "ability", "ability": a, "targets": t}
 			"item":

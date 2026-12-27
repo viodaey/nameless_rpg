@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Stone Throw"
-description = "A good throw. Strong against fire and electric monsters."
+description = "Strong against fire and electric monsters."
 target = "enemy"
 target_amount = 1
 eff_1 = "dmg"

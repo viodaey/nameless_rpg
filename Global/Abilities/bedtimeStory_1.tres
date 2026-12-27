@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Bedtime Story"
-description = "It is long, and it is about moss. One enemy will almost certainly fall asleep."
+description = "Almost always puts one enemy to sleep."
 target = "enemy"
 target_amount = 1
 eff_1 = "dmg"

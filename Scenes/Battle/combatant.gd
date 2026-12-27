@@ -131,6 +131,10 @@ func power(a: abilities) -> float:
 		"max_hp": stat = max_hp
 	return a.eff_1_base * stat * a.eff_1_multiplier_multiplier
 
+## A share of the HP of whoever is healed, not of the healer
+func healing(a: abilities, target: Combatant) -> int:
+	return maxi(1, roundi(a.eff_1_base * target.max_hp * a.eff_1_multiplier_multiplier))
+
 func take_damage(amount: int) -> void:
 	hp = clampi(hp - amount, 0, max_hp)
 	if hp == 0:

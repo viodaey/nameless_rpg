@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Splash"
-description = "Crashes down like a wave."
+description = "Hits one enemy with a wave."
 target = "enemy"
 target_amount = 1
 eff_1 = "dmg"

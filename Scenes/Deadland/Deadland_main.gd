@@ -47,12 +47,12 @@ func pixie() -> monSlot:
 
 func _stone() -> void:
 	dialog.picture(load("res://textures/story/orchard_stone.png"))
-	await dialog.say("", "A painting, in the same hand as the ones behind the waterfall. A green country full of fruit trees. The people with the baskets have tusks.")
+	await dialog.say("", "A painting of a green country, full of fruit trees. The people picking the fruit have tusks.")
 	await dialog.say("", "Underneath, very small: \"This one I didn't dare to put with the others.\"")
 	dialog.picture(null)
 
 func _shoot() -> void:
-	await dialog.say("", "One green shoot, no longer than your thumb. Somebody has put a little fence around it, made of clubs.")
+	await dialog.say("", "A small green shoot. Someone has put a fence around it, made of clubs.")
 
 ## What the crystal does, seen from the other side
 func _orchard() -> void:
@@ -62,18 +62,18 @@ func _orchard() -> void:
 		await get_tree().process_frame
 	var who: String = pixie().species._name
 	await get_tree().create_timer(0.6).timeout
-	await dialog.say(who, "It's so quiet here. There aren't even any flies.")
-	await dialog.say(who, "Look how those trees are standing. That's not a forest, somebody planted them. This was an orchard.")
-	await dialog.say(who, "I'm going to try something. At home we sing to the crystal every morning, and then everything grows. Maybe it helps.")
-	await dialog.say("", "She sings, very softly. The nearest tree turns a little greyer. The wind, blowing away from here, suddenly smells of leaves.", "blue")
-	await dialog.say(who, "...It went the wrong way. It didn't come out of the song. It went IN. From here.")
-	await dialog.say(who, "Every morning. We say thank you, every single morning, and nobody ever asked who to.")
-	await dialog.say(who, "\"You give us crystal.\" I thought they came to steal something.")
-	if await dialog.choose(who, "I was so happy when you chased them away.", ["They were about to smash it, and you.", "What do you want to do now?"]) == 0:
-		await dialog.say(who, "Yes. And that was wrong as well. Can two things be wrong at the same time? That's really annoying.")
+	await dialog.say(who, "It's so quiet here.")
+	await dialog.say(who, "These trees stand in rows. Somebody planted them. This was an orchard.")
+	await dialog.say(who, "Maybe I can help. At home we sing to the crystal, and then everything grows.")
+	await dialog.say("", "She sings. The nearest tree turns grey. The wind suddenly smells of fresh leaves.", "blue")
+	await dialog.say(who, "...It went the wrong way. I felt it. It went from here to our forest.")
+	await dialog.say(who, "Every morning. We do this every morning.")
+	await dialog.say(who, "\"You give us crystal.\" I thought they were thieves.")
+	if await dialog.choose(who, "And I was so happy when you chased them away.", ["They were about to smash it, and you.", "What do you want to do now?"]) == 0:
+		await dialog.say(who, "I know. But they weren't wrong either.")
 	else:
-		await dialog.say(who, "Tell them at home. They'll say that it's holy. They'll be furious. It had better come from one of us.")
-	await dialog.say(who, "I'm not singing it any more until I've thought of something. Come on. I don't want to stand here and be green.")
+		await dialog.say(who, "I have to tell the others. They won't believe me.")
+	await dialog.say(who, "I'm not singing that song again. Let's go.")
 	player.flags["crystal_truth"] = true
 	player_body.disabled_spawn = false
 	player_body.frozen = false
@@ -133,7 +133,7 @@ func _show_water() -> void:
 
 func _pull(i: int) -> void:
 	if quests.stage("orchard") >= 2:
-		await narrate(["It is fine the way it is. Better not to touch it."])
+		await narrate(["The water is running. Better leave it."])
 		return
 	player.flags["levers"] = int(player.flags.get("levers", 0)) ^ (1 << i)
 	Sfx.play("lever")
@@ -143,24 +143,24 @@ func _pull(i: int) -> void:
 
 func _wake_tree() -> void:
 	freeze()
-	await narrate(["Three gates are open. The water hesitates, as if it has to remember the way, and then it runs."])
+	await narrate(["All three gates are open. The water starts to flow."])
 	await pan($OldTree.position + Vector2(0, 20), 2.0)
-	await narrate(["It reaches the oldest tree. Something creaks. It has been thirsty for three hundred years, and it doesn't recognise anybody any more."])
+	await narrate(["It reaches the oldest tree. The tree moves."])
 	await pan(Vector2.INF, 0.8)
 	release()
-	fight_then({"enemies": ["old_orchard"], "lvl": fair_lvl(14, 24), "can_escape": true, "rule": BossRule.new("The Oldest Tree", {
-		0.7: ["*The water has reached the first root.*"],
-		0.4: ["*It stops in the middle of a blow, as if it tastes something.*"]}, 0.85, true)}, _calmed)
+	fight_then({"enemies": ["old_orchard"], "lvl": Areas.STORY["orchard"], "can_escape": true, "rule": BossRule.new("The Oldest Tree", {
+		0.7: ["*The water has reached its roots.*"],
+		0.4: ["*It slows down.*"]}, 0.85, true)}, _calmed)
 
 func _calmed() -> void:
 	freeze()
 	await arrived()
-	await narrate(["The tree lowers its branches. It feels the ground, very carefully, with one root. It is wet."])
+	await narrate(["The tree lowers its branches and stands still."])
 	await sceneManager.fade(1.0, 0.8)
 	quests.advance("orchard", 2)
 	_bloom()
 	await sceneManager.fade(0.0, 1.2)
-	await narrate(["Leaves. Not many, and not everywhere. Nobody has sung for them, and nobody has had to do without. It's only water."])
+	await narrate(["There are leaves on it. Nobody sang for them."])
 	release()
 
 func _bloom() -> void:
@@ -178,13 +178,13 @@ func _bloom() -> void:
 
 func _tree() -> void:
 	if quests.stage("orchard") >= 2:
-		await narrate(["The oldest tree holds out a branch. There is one fruit on it. As soon as you have picked it, there is another one."])
+		await narrate(["A single fruit hangs from the oldest tree. You pick it, and another one grows."])
 		player.full_heal()
 		await dialog.say("", "You are fully healed.", "green")
 	elif gates() == 0b111:
 		await _wake_tree()
 	else:
-		await narrate(["The oldest tree in the orchard. The channel ends exactly at its roots. The ground is as dry as paper."])
+		await narrate(["The oldest tree in the orchard. The channel ends at its roots. It is dry."])
 
 func _rest() -> void:
 	player.rest()
@@ -195,23 +195,23 @@ func _elder() -> void:
 	freeze()
 	match quests.stage("orchard"):
 		0:
-			await narrate(["Put that sword away, you're scaring the little one. ...What? Did you think that we all talk like my grandson?",
-				"He was speaking YOUR language. For somebody who learned it from soldiers, he does it very well."], ELDER)
-			await narrate(["This was the orchard of our people. Apples as big as your head. Then it went grey, a little every morning. Always in the morning. We sent the young ones to ask for it back, and they were chased away. By you, I hear."], ELDER)
+			await narrate(["Put that sword away. You're scaring the little one.",
+				"Surprised? My grandson only knows a few words of your language. He learned them from soldiers."], ELDER)
+			await narrate(["This was our orchard. Then it turned grey, a little more every morning. We think it's that crystal. We sent the young ones to get it, and a human chased them away. Was that you?"], ELDER)
 			if await dialog.choose(ELDER, "Well?", ["I didn't know.", "They were waving clubs."]) == 0:
-				await narrate(["No. Nobody ever does. At least you're saying it."], ELDER)
+				await narrate(["No. How could you?"], ELDER)
 			else:
-				await narrate(["Yes, that's what I told them, too. \"Ask nicely first.\" But nobody has ever understood us when we asked nicely."], ELDER)
-			await narrate(["There is still a spring in the northeast. Three gates, three levers, built by three brothers who weren't on speaking terms. Every lever does something to somebody else's gate. My back won't let me any more."], ELDER)
+				await narrate(["Of course they were. Nobody listens to an orc without a club."], ELDER)
+			await narrate(["There is still water in the northeast, behind three gates. Every lever moves more than one of them, and I'm too old to run back and forth."], ELDER)
 			quests.advance("orchard", 1)
 		1:
-			await narrate(["All three gates have to be open. You can see from the water how far it gets. And don't trust all of the levers, one of those brothers was simply a nuisance."], ELDER)
+			await narrate(["All three gates have to be open. The water shows you how far you are."], ELDER)
 		2:
-			await narrate(["I saw it from here. I'm not crying, that's the smoke.", "Water. Three hundred years of sending armies, and it was WATER. We could have done it ourselves if we had stayed at home."], ELDER)
+			await narrate(["I saw it from here. I'm not crying. That's the smoke.", "All that fighting over a crystal. And there was water here the whole time."], ELDER)
 			quests.finish("orchard")
 			await gift([[2, 10], [5, 2]])
 			await narrate(["GRUB COME WITH HUMAN. GRUB CARRY APPLES."], "The little one", "green")
-			await narrate(["He has been practising that all morning. Take him along, will you? He is a good boy, and he should see something that isn't grey."], ELDER)
+			await narrate(["He has been practising that all morning. Take him with you. I want him to see something green."], ELDER)
 			var m := monSlot.create(Enemy.by_id("orc_evo1"), maxi(12, player.lvl - 1))
 			m.nickname = "Grub"
 			m.met = "Deadland"
@@ -222,5 +222,5 @@ func _elder() -> void:
 			if _little:
 				_little.queue_free()
 		_:
-			await narrate(["I water the front row myself now, every morning. My back complains, and I let it. Is the little one eating well? Does he still sing? Dreadfully, isn't it?"], ELDER)
+			await narrate(["I water the first row myself now. Is the little one eating well?"], ELDER)
 	release()

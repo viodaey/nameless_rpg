@@ -8,21 +8,21 @@ const PATH: Array[Vector2] = [Vector2(116, 760), Vector2(116, 610), Vector2(136,
 const WHO := "Hooded Figure"
 ## Where the boat is when he says it: x along the river. Some things he leaves out.
 const RIDE := [
-	[0, "Mind your head. Behind the water it is mostly dry."],
-	[134, "Those posts? Somebody used to cross here. It was a long time ago, and it was a bad crossing."],
-	[330, "Ah. The wall. The great war, or the bits that people still dared to paint. Don't think it is the whole story."],
-	[480, "An archer on a mountain, the night it ended. Two people were there. Only two. Moving on."],
-	[650, "The demon. He burned fifty-seven towns. That part is true."],
-	[820, "Every mountain in the world, in one night. Mountains don't do that by themselves."],
-	[985, "A town. It could be any of a hundred. Look where the fire comes out."],
-	[1150, "Let's not stop at this one."],
-	[1310, "The sky people. They had cities up there. They came late, and with everything they had."],
-	[1480, "Three friends, on the morning of that day. This one hangs in the wrong place."],
-	[1640, "The pixies' crystal. It gives and it gives. Hardly anybody asks who pays."],
-	[1800, "*hums a tune, and winces* The song that ended it. The wolves howl it every night, to keep it ended."],
-	[1965, "And that is what ending it cost. The red thing in the crack? We called it the Caller. It only knows one word."],
-	[2130, "Stars. That isn't decoration, it's a calendar. And we are nearly at the end of it."],
-	[2290, "Here the paint stops. I never... they never got any further than this."],
+	[0, "Mind your head."],
+	[134, "People used to cross here. That was a long time ago."],
+	[330, "These paintings are about the great war. They're very old."],
+	[480, "The last night of the war. Two people on a mountain. ...Let's move on."],
+	[650, "The demon. He burned fifty-seven towns."],
+	[820, "Every mountain in the world caught fire that night."],
+	[985, "One of the towns. Look where the fire comes from."],
+	[1150, "Let's not stop here."],
+	[1310, "The sky people. They had cities up there."],
+	[1480, "Three friends."],
+	[1640, "The pixies' crystal. It gives and it gives. I always wondered where it gets it from."],
+	[1800, "*hums along, and stops* An old song. The wolves howl it sometimes."],
+	[1965, "And that is how it ended. The world broke in two. The red thing in the crack... I'd rather not talk about it here."],
+	[2130, "Stars. I come and look at this one a lot, lately."],
+	[2290, "The rest is empty. I never... they never finished it."],
 ]
 
 const FISHER := Vector2(362, 478)
@@ -168,64 +168,64 @@ func _look_at(i: int) -> void:
 	match i:
 		1:
 			if quests.done("song"):
-				await narrate(["An archer, a girl with an arrow, and now also a boat, with a man in it. He is painted a little too small.", "The new paint is still wet."])
+				await narrate(["An archer, a girl with an arrow, and a man in a boat.", "The paint of the boat is still wet."])
 			elif quests.stage("versions") >= 4:
-				await narrate(["Two people on a mountain. Next to them there is a lot of empty wall, exactly as wide as a boat."])
+				await narrate(["Two people on a mountain. The wall beside them is empty. There is room for a boat."])
 			else:
-				await narrate(["Someone aims a bow. The other holds an arrow, and it isn't pointed at anyone.", "On the ground lies a white cloth, the kind you carry when you come to talk. To the left the wall has been scraped clean."])
+				await narrate(["One of them holds a bow. The other holds an arrow.", "A white cloth lies on the ground. To the left the wall has been scraped clean."])
 		2: await _demon()
-		3: await narrate(["Mountains, all of them on fire. Someone has written the same date under every one.", "Underneath, very small: \"It screamed, and they answered.\""])
-		4: await narrate(["A town on fire. There is no army anywhere. The flames come out of the chimneys, as if the hearths did it.", "Only the tower isn't burning. The bell in it is still ringing."])
+		3: await narrate(["Burning mountains. There is a date under every one of them. It is always the same date.", "Underneath, very small: \"It screamed, and they answered.\""])
+		4: await narrate(["A burning town. There is no army. The flames come out of the chimneys.", "Only the bell tower isn't burning."])
 		5: await _two_dead()
 		6:
-			await narrate(["A city on a cloud, and pieces of it falling down. Under it stands a bird-man with one arm up. He isn't attacking anyone. He is giving an order."])
+			await narrate(["A city on a cloud. Pieces of it are falling down. Below it stands a bird-man with one arm raised."])
 			if quests.done("storm"):
-				await narrate(["Azuur. The painter didn't do his face. Perhaps he didn't know what to put there."])
+				await narrate(["This must be Azuur. The painter left out his face."])
 			else:
-				await narrate(["The boat past the end of the wall goes to the shore where one of them still walks around."], "", "blue")
+				await narrate(["There is a boat past the end of the wall."], "", "blue")
 		7: await _three_friends()
 		8: await _crystal()
 		9: await _song()
-		10: await narrate(["The world, cut in half like an apple. In the gap there is something round and red, and it is looking at you.", "If you hold your hand against it, the wall is warm."])
-		11: await narrate(["A long dragon and a little bear, made of stars. One star in the dragon has a red ring around it, and one in the bear a yellow ring.", "Small dots go from the one to the other. There are a lot of them, and only the last one is missing."])
+		10: await narrate(["The world, split in two. There is something round and red in the gap. It is looking at you.", "The wall is warm here."])
+		11: await narrate(["A dragon and a little bear, made of stars. One star in each of them has a ring around it.", "A line of dots runs from the dragon to the bear. Only the last dot is missing."])
 	dialog.picture(null)
 	if is_inside_tree():
 		release()
 
 func _demon() -> void:
 	if player.flags.get("murr_dead", false):
-		await narrate(["The demon. \"Nobody ever asked him.\" Somebody could have. It would have been you."])
+		await narrate(["The demon. \"Nobody ever asked him.\" You didn't either."])
 		return
 	if quests.done("murr"):
-		await narrate(["Murr. He says that it is a good likeness, and that he would have left out the hair."])
+		await narrate(["Murr. He looks younger here."])
 		return
-	await narrate(["A big red demon with horns. He looks terribly sad for someone who burned fifty-seven towns. Under him are four words: \"Nobody ever asked him.\""])
+	await narrate(["A big red demon with horns. He looks sad. Underneath it says: \"Nobody ever asked him.\""])
 	if quests.stage("murr") == 0:
-		await narrate(["On the floor below the painting lies a tuft of dark red hair. It is not paint, and it is not old."])
+		await narrate(["There is a tuft of dark red hair on the floor. It isn't old."])
 		quests.advance("murr", 1)
 		for t in [$Tufts1, $Tufts2, $Tufts3]:
 			t.show()
 
 func _pixie_news() -> String:
 	if player.flags.get("crystal_truth", false):
-		return "The pixies came to see me. They only sing every other day now. Their leaves are turning yellow, and they are very upset about it. But they do it."
-	return "Go and take a look at the dead lands, some day. Take a pixie with you. There is a picture there that I didn't dare to put on this wall."
+		return "The pixies came to see me. They only sing every other day now. They hate it, but they do it."
+	return "There is one more painting, in the dead lands. Take a pixie with you when you go there."
 
 func _crystal() -> void:
-	await narrate(["A green crystal. On one side a pixie sings, next to a tree in full leaf."])
-	await narrate(["On the other side everything is upside down: the tree is bare, and the figure isn't a pixie. It has tusks.",
-		"The green lines run from the one to the other. If you follow them with your finger, they only go one way."])
+	await narrate(["A crystal. A pixie sings to it, beside a tree full of leaves."])
+	await narrate(["The other half is upside down. The tree there is bare, and the figure has tusks.",
+		"Green lines run from one side to the other."])
 	if player.flags.get("crystal_truth", false):
-		await narrate(["You know now where that other side is."])
+		await narrate(["You know where that other side is now."])
 
 func _to_den() -> void:
 	if quests.stage("murr") == 0:
-		await dialog.say("", "A crack in the rock, and warm air. It smells of smoke. You would need a reason to go in there.")
+		await dialog.say("", "A crack in the rock. Warm air comes out of it, and it smells of smoke. You'd rather not go in there without a reason.")
 		return
 	sceneManager.goto_scene(DEN)
 
 func _posts() -> void:
-	await narrate(["Three posts and a piece of one, all that is left of a landing.", "There is a board nailed to it: \"FERRY. No weapons tonight. By order of all three peoples.\"", "Under it someone kept accounts, in chalk: \"One man, one bow. Paid triple.\""])
+	await narrate(["Old posts in the water. There must have been a landing here.", "A board says: \"FERRY. No weapons tonight.\"", "Underneath, in chalk: \"One man, one bow. Paid triple.\""])
 
 func _boat() -> void:
 	await StoryMap.sail("river")
@@ -242,16 +242,16 @@ func _chest() -> void:
 		inv.add_item(inv.item_id[4], 2)
 		await dialog.say("", "It clicks. Got %s x3 and %s x2!" % [inv.item_id[5]._name, inv.item_id[4]._name], "green")
 	else:
-		await dialog.say("", "The chest stays shut. It almost sounds disappointed.")
+		await dialog.say("", "The chest stays shut.")
 	release()
 
 func _shrine() -> void:
 	match quests.stage("song"):
 		0, 1, 2:
-			await narrate(["A round floor of old stones, fitted without a gap. It is warm in the middle, and it goes up and down very slowly. If you put your ear to it, someone seems to say your name."])
+			await narrate(["A round floor of old stones. It is warm, and it moves up and down, very slowly. Like something breathing."])
 		_:
 			freeze()
-			await narrate(["The stones have turned a little, and there are stairs now."])
+			await narrate(["The stones have turned. There are stairs now."])
 			if await dialog.choose("", "Go down?", ["Go down", "Not yet"]) == 0:
 				sceneManager.goto_scene(BELOW)
 			release()
@@ -261,12 +261,12 @@ func _shrine() -> void:
 
 ## What it is, the clue, what Roy's skull says about it, and whose it really is
 const RELICS := [
-	["finger", "A finger bone, with a deep groove worn into the tip. The kind that a bowstring makes.", "Never seen it before. Looks weak.", "Roy"],
-	["palm", "The bones of a hand, polished smooth right across the palm. By a rope, pulled every single day.", "Mine! From climbing. Heroic climbing.", "Wenna"],
-	["boot", "Half a boot. The toe is burnt and the heel is not: whoever wore it was walking INTO the fire.", "Mine, obviously. I was charging at the demon. ...I was already in there? Who says that?", "Wenna"],
-	["ankle", "A broken ankle. It broke that night, and it never healed. This person could not have walked out.", "...Next one, please.", "Roy"],
-	["rib", "A rib with a tin badge stuck to it: \"Three Peoples' Choir. Second voice.\"", "SECOND voice? I have never seen that badge. I didn't sing. Who says I had to sing? Archers don't sing.", "Roy"],
-	["shawl", "A scorched shawl with little bells stitched along the edge. It was tied around the ankle, as a bandage.", "It was a cold night. A man can own a shawl.", "Wenna"],
+	["finger", "A finger bone with a deep groove in the tip, as if from a bowstring.", "Never seen it before.", "Roy"],
+	["palm", "A hand. The palm is worn smooth by a rope.", "Mine! From climbing.", "Wenna"],
+	["boot", "Half a boot. The toe is burnt and the heel isn't. Whoever wore it walked into the fire.", "Mine, of course. I charged at the demon.", "Wenna"],
+	["ankle", "A broken ankle. It never healed.", "...Next one, please.", "Roy"],
+	["rib", "A rib with a tin badge on it: \"Three Peoples' Choir. Second voice.\"", "I don't know anything about a choir.", "Roy"],
+	["shawl", "A scorched shawl with little bells along the edge. It was tied around the ankle.", "It was a cold night. A man can own a shawl.", "Wenna"],
 ]
 const SKULL := "Roy's skull"
 
@@ -278,15 +278,15 @@ func _two_dead() -> void:
 		await _roys_song()
 		return
 	if quests.done("bones"):
-		await narrate(["Roy and Wenna. A hundred towns burned that night, and these are the two that somebody painted.",
+		await narrate(["Roy and Wenna.",
 			"The skull lies on the ledge below. \"Best seat in the house,\" it says."])
 	else:
-		await narrate(["Two people with crosses for eyes. They hold on to each other. Or they fight. The painter wasn't sure."])
+		await narrate(["Two people with crosses for eyes. They are holding on to each other."])
 		if player.scene_progression["crypt"] < 2:
-			await narrate(["One of them has a tiny crown, added later, in a different hand. It says: \"ROY WAS HERE.\""])
+			await narrate(["One of them wears a tiny crown, added later. It says: \"ROY WAS HERE.\""])
 
 func _sort_bones() -> void:
-	await narrate(["All right. Put me next to the wall, so I can see. And give me back my parts.", "Whatever is not mine belongs to Wenna. That should not be much."], SKULL)
+	await narrate(["Put me down where I can see it. And give me back my bones.", "Whatever isn't mine belongs to Wenna. That won't be much."], SKULL)
 	player.flags["relic"] = int(player.flags.get("relic", 0))
 	while player.flags["relic"] < RELICS.size():
 		var r: Array = RELICS[player.flags["relic"]]
@@ -296,33 +296,33 @@ func _sort_bones() -> void:
 		var pick := 0 if dialog.auto and r[3] == "Roy" else 1 if dialog.auto else await dialog.choose("", "Whose is it?", ["Roy's", "Wenna's"])
 		if ["Roy", "Wenna"][pick] == r[3]:
 			player.flags["relic"] += 1
-			await dialog.say("", "It fits. The other bones settle a little.", "green")
+			await dialog.say("", "It fits.", "green")
 			continue
 		dialog.picture(null)
-		await dialog.say("", "The bones begin to rattle. That was wrong, and somebody minds.", "red")
+		await dialog.say("", "The bones begin to rattle. That was wrong.", "red")
 		player.flags["bones_wrong"] = true
-		sceneManager.start_battle({"enemies": ["skellywarrior_evo1"], "lvl": fair_lvl(10, 20, -2), "can_escape": false})
+		sceneManager.start_battle({"enemies": ["skellywarrior_evo1"], "lvl": Areas.STORY["bones"], "can_escape": false})
 		return
 	await _hands()
 
 func _hands() -> void:
 	dialog.picture(texture("relic_hands"), 14.0)
-	await narrate(["One thing is left. Two hands, holding on to each other so tightly that you can't tell whose fingers are whose."])
-	await narrate(["...", "She came back in for me. Everything was on fire, and I had a broken ankle, and it was my fault. And she came back in.", "In the stories I fell in battle. They made a statue. Nobody ever asked me, so I never had to say it."], SKULL)
+	await narrate(["Two hands are left. They hold each other so tightly that you can't tell them apart."])
+	await narrate(["...", "She came back for me. Everything was on fire, and I had a broken ankle. And she came back.", "They made a statue of me. I never told anyone how it really went."], SKULL)
 	var together := await dialog.choose(SKULL, "What do we do with the hands?", ["Leave them together", "Take them apart"]) == 0
 	player.flags["hands_together"] = together
 	if together:
-		await narrate(["Good. ...I wasn't going to ask. But good."], SKULL)
+		await narrate(["Good."], SKULL)
 	else:
-		await narrate(["Fair. She never said yes to a shared grave, somebody just ran out of stones.", "I'll ask her. I have the time."], SKULL)
+		await narrate(["You're right. Nobody ever asked her. I will."], SKULL)
 	dialog.picture(null)
 	quests.finish("bones")
 	inv.add_item(inv.item_id[4], 2)
 	inv.add_item(inv.item_id[3], 3)
 	await dialog.say("", "Got %s x2 and %s x3!" % [inv.item_id[4]._name, inv.item_id[3]._name], "green")
-	await narrate(["Put me on the ledge here. I like the light. And that badge... never mind the badge. If you ever hear someone tell the story of the mountain, call me. They always tell it wrong."], SKULL)
+	await narrate(["Put me on the ledge here. I like the light. If you want to know what happened on that mountain, ask me. I was there. And forget about the badge."], SKULL)
 	if quests.stage("murr") != quests.DONE:
-		await narrate(["The big red one two pictures back, though... I never found out what happened to him."], SKULL)
+		await narrate(["The demon, a few paintings back... I never found out what happened to him."], SKULL)
 
 func after_battle(result: String) -> void:
 	super(result)
@@ -331,15 +331,15 @@ func after_battle(result: String) -> void:
 	if result == "won" and wrong:
 		freeze()
 		await arrived()
-		await narrate(["That was somebody from her side of the family. Try again?"], SKULL)
+		await narrate(["That was one of her relatives, I think. Try again?"], SKULL)
 		release()
 		_look_at(5)
 
 func _roys_song() -> void:
-	await narrate(["My part. I had four notes. Four. I practised them for a month, and on the night itself I had something else in my hands.", "Wenna sang them for me. So I know exactly how they should sound. Listen."], SKULL)
+	await narrate(["My part. Four notes. I practised them for a month, and then I didn't sing them.", "Wenna sang them for me. Listen."], SKULL)
 	if await Lute.learn("The end of the song, the part of the towns", quests.SONG.slice(8, 12)):
 		player.flags["song_2"] = true
-		await narrate(["...That's the first time I've done it. Not bad, for someone without lungs."], SKULL)
+		await narrate(["...That's the first time I've ever sung it."], SKULL)
 		_check_song()
 
 func _check_song() -> void:
@@ -353,22 +353,22 @@ func _versions_open() -> bool:
 	return not quests.done("versions") and quests.stage("versions") < 4 and quests.done("bones") and quests.done("murr")
 
 func _three_friends() -> void:
-	await narrate(["Three friends. One cheers, one worries, and one has a crooked grin."])
+	await narrate(["Three friends. One cheers, one looks worried, and one has a crooked grin."])
 	if not _versions_open():
 		if quests.done("versions"):
 			await narrate(["Roy, Wenna and Joris."])
 		elif quests.stage("versions") == 0:
-			await narrate(["It would help to know somebody who was there."])
+			await narrate(["You wonder who they are."])
 		return
 	quests.advance("versions", 1)
 	match quests.stage("versions"):
 		1:
-			await narrate(["Oh, I know this one! The day I ended the war. By myself. Sit down. Look at the picture, and listen."], SKULL)
-			await narrate(["You look at the picture, and it starts to snow."])
+			await narrate(["I know this one! That's the day I ended the war. All by myself. Sit down, I'll tell you."], SKULL)
+			await narrate(["You look at the painting, and it starts to snow."])
 		2:
-			await narrate(["That is how HE tells it.", "Next to the girl hangs an arrow. A real one, very old. When you touch it, it is cold."])
+			await narrate(["That is how Roy tells it.", "An old arrow hangs next to the girl. It is cold when you touch it."])
 		3:
-			await narrate(["The third one. The man with the crooked grin looks away, whatever you do. You touch his face, and the paint is still soft."])
+			await narrate(["The third friend. You touch his face. The paint is still soft."])
 	if await dialog.choose("", "Step into the memory?", ["Yes", "Not now"]) == 0:
 		dialog.picture(null)
 		sceneManager.goto_scene(CRATER)
@@ -384,9 +384,9 @@ func painted_song() -> Array:
 
 func _song() -> void:
 	if quests.stage("song") != 2:
-		await narrate(["Notes and a lute. It is a real tune, you could play it. One note is red. It has been painted over many times, and every time it came out the same."] if quests.stage("song") < 2 else ["The song. Now it is right."])
+		await narrate(["Notes and a lute. One note is red. It has been painted over many times."] if quests.stage("song") < 2 else ["The song. It is right now."])
 		return
-	await narrate(["The whole song, note for note. You have learned each part from someone who was there. Put together, they are not quite the same as this."])
+	await narrate(["This is the whole song. But it is different from what you learned."])
 	dialog.picture(null)
 	var i := await Lute.find_mistake("The song on the wall", painted_song(), quests.SONG)
 	if i == -1:
@@ -397,14 +397,14 @@ func _song() -> void:
 	var j := actor("hooded_figure", Vector2(_pictures[9].position.x + 120, 300), false, false)
 	await walk(j, Vector2(_pictures[9].position.x + 40, 300))
 	look_at_point(j.position)
-	await narrate(["That note. Yes. In the middle of Murr's part.", "That is where the arrow hit.",
-		"I was in the boat, and I heard it go wrong. I painted the song the way I heard it. I hummed it that way as well, every night, and the wolves learned it from me."], "Joris")
-	await narrate(["Everyone who sang knows only their own part. So nobody could hear that somebody else's was wrong. Nobody but me.", "And I couldn't put it right without saying why it was wrong."], "Joris")
-	if await dialog.choose("Joris", "So the lock never closed. Three hundred years, because of one note and one old coward.", ["You should have told somebody.", "You can still help to close it."]) == 0:
-		await narrate(["Yes. I got as far as painting it on a wall behind a waterfall. That is not the same thing."], "Joris")
+	await narrate(["That note. Yes.", "That is when the arrow hit.",
+		"I was in the boat, and I painted what I heard. I've hummed it like that ever since. The wolves learned it from me."], "Joris")
+	await narrate(["Everybody only knew their own part, so nobody noticed. Only me.", "And I kept quiet."], "Joris")
+	if await dialog.choose("Joris", "Three hundred years, because of one note. And because of me.", ["You should have told somebody.", "You can still help to close it."]) == 0:
+		await narrate(["I know."], "Joris")
 	else:
-		await narrate(["We'll see. I'm a ferryman. I bring people to places, I don't usually go in."], "Joris")
-	await narrate(["It has to be tonight, or close to it. When that star stands still, whatever is loose stays loose.", "The shrine is open. Go down. I'll get the others."], "Joris")
+		await narrate(["I'm only a ferryman. ...But I'll try."], "Joris")
+	await narrate(["It has to be tonight. When that star stands still, it's too late.", "The shrine is open. Go down. I'll get the others."], "Joris")
 	quests.advance("song", 3)
 	await walk(j, Vector2(_pictures[9].position.x + 260, 300))
 	j.queue_free()
@@ -424,12 +424,12 @@ func _blank() -> void:
 	freeze()
 	if quests.done("song"):
 		dialog.picture($Murals/Last.texture)
-		await narrate(["The last picture. For now."])
+		await narrate(["The last painting."])
 		dialog.picture(null)
 		release()
 		return
-	await narrate(["It's shut. The star stopped moving an hour ago, and it's shut. I counted everybody on the way out, three times.", "This is where I stopped, you know. The next honest picture had me in it.",
-		"I have painted myself into the first one. It isn't flattering. Now there is this bit of wall left. The next stranger who comes by will believe whatever is on it, so I think you should choose."], "Joris")
+	await narrate(["It's closed. I counted everyone on the way out. Three times.", "This is where I always stopped. The next painting had me in it.",
+		"I've painted myself into the first one now. There is one piece of wall left. You choose."], "Joris")
 	var i := await dialog.choose("Joris", "What do I paint?", ["Who rowed me here", "What is asleep below", "Everyone who sang"])
 	player.flags["wall_picture"] = ["boat", "nest", "all"][i]
 	await sceneManager.fade(1.0, 0.6)
@@ -437,7 +437,7 @@ func _blank() -> void:
 	_pictures[1].texture = texture("mural_01_archer_true")
 	await sceneManager.fade(0.0, 0.9)
 	dialog.picture($Murals/Last.texture)
-	await narrate([["Me, with the oar, and you to keep an eye on me. Yes. That's honest.", "A warning, then. Good. Somebody should have painted one the first time.", "It's crowded. I like it crowded. It only worked because it was crowded."][i], _pixie_news(), "And look at this. A grey hair! It has started again. I'm getting OLD. Isn't that wonderful?"], "Joris")
+	await narrate([["Me, with the oar. And you in front. Yes, that's honest.", "A warning, then. Somebody should have painted one the first time.", "All of us. It will be crowded. Good."][i], _pixie_news(), "Look at this. A grey hair! I'm getting old!"], "Joris")
 	dialog.picture(null)
 	quests.finish("song")
 	refresh_music()
@@ -447,8 +447,6 @@ func _blank() -> void:
 # --- The Toll ----------------------------------------------------------------
 
 func _toll() -> void:
-	min_lvl = 5
-	max_lvl = 18
 	chest("ChestLedge", Vector2(656, 636), inv.item_id[5], 1)
 	actor("kabout", FISHER)
 	add_interactable(FISHER + Vector2(0, 4), "Talk", _fisher, 38)
@@ -476,8 +474,8 @@ func _shards() -> int:
 
 func _shard(i: int, s: Sprite2D) -> void:
 	if i == 1 and not player.flags.get("drowned_down", false):
-		await narrate(["You reach for the piece of slate. Out of the water, a hand reaches for it too."])
-		fight_then({"enemies": ["drowned", "drowned"], "lvl": fair_lvl(5, 17)}, func():
+		await narrate(["You reach for the piece of slate. A hand comes out of the water."])
+		fight_then({"enemies": ["drowned", "drowned"], "lvl": Areas.STORY["drowned"]}, func():
 			player.flags["drowned_down"] = true
 			await arrived()
 			await _shard(i, s))
@@ -485,8 +483,8 @@ func _shard(i: int, s: Sprite2D) -> void:
 	player.flags["shard_%d" % i] = true
 	s.queue_free()
 	_remove_interactable(SHARDS[i])
-	await narrate([["A piece of slate. \"...of the white cloth. One boat.\"", "A piece of slate. \"Over: three singers, one with a bell. No weapons. Paid: nothing, it's for a good cause.\"",
-		"A piece of slate. \"Then one more, alone, in a long coat. Paid: triple.\" After that there is no line for the way back."][i]])
+	await narrate([["A piece of slate. \"...of the white cloth. One boat.\"", "A piece of slate. \"Three singers, one with a bell. No weapons. Paid: nothing.\"",
+		"A piece of slate. \"Then one more, alone, in a long coat. Paid: triple.\" There is no line for the way back."][i]])
 	if _shards() < 3:
 		dialog.toast("%d of 3 pieces" % _shards())
 	else:
@@ -497,21 +495,21 @@ func _fisher() -> void:
 	freeze()
 	match quests.stage("toll"):
 		0:
-			await narrate(["Shh. They're biting. Well, something is. Yesterday I had a helmet, with somebody still in it.",
-				"And this morning I hooked the ferryman's old toll slate! Everything was on it, who crossed and what they paid. I was so pleased that I dropped it."], WIM)
-			await narrate(["Three pieces. The river always leaves things on the bank: one close by, one past the round floor, and one all the way at the end of the wall. Mind the soldiers. They think it's theirs."], WIM)
+			await narrate(["Shh. They're biting. Yesterday I caught a helmet. There was still someone in it.",
+				"This morning I had an old slate on my hook, with names and prices on it. Then I dropped it."], WIM)
+			await narrate(["It broke in three. The river leaves everything on the bank, sooner or later. Will you look for them? And watch out for the drowned."], WIM)
 			quests.advance("toll", 1)
 			for i in SHARDS.size():
 				_add_shard(i)
 			monster("drowned", Vector2(960, 500))
 		1:
-			await narrate(["%d of the 3. One close by, one past the round floor on the lower bank, one at the end of the wall." % _shards()], WIM)
+			await narrate(["You have %d of the 3. Keep looking along the bank." % _shards()], WIM)
 		2:
-			await narrate(["Let me see... it fits! \"The night of the white cloth. One boat. Over: three singers, one with a bell. Then one more, alone, in a long coat. Paid: triple.\"",
-				"Underneath, where the ferryman signs, somebody has scratched the name out. They must have pressed very hard. The slate is almost through."], WIM)
-			await narrate(["Who scratches out his own name? You'd think he was ashamed of something." if not quests.done("versions") else "You know whose name it is, don't you? I can see it. Don't tell me. It's a good fish that you throw back."], WIM)
+			await narrate(["Let me see... it fits. \"The night of the white cloth. One boat. Three singers, one with a bell. Then one more, alone, in a long coat. Paid: triple.\"",
+				"The ferryman signed it here. But the name has been scratched out."], WIM)
+			await narrate(["Who scratches out his own name?" if not quests.done("versions") else "You know whose name it was, don't you?"], WIM)
 			quests.finish("toll")
 			await gift([[5, 2], [0, 3]])
 		_:
-			await narrate(["I'm hanging the slate up by the posts. Somebody should be able to read it. It's a good spot, this. Very quiet, apart from the soldiers."], WIM)
+			await narrate(["I'll hang the slate by the posts. Somebody should read it."], WIM)
 	release()

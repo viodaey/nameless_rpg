@@ -23,6 +23,7 @@ var is_open := false
 var auto := false
 var _typing: Tween
 var _picture: Control
+var _backdrop: Control
 var _toasts: Array[String] = []
 var _toasting := false
 var _tween: Tween
@@ -93,6 +94,38 @@ func picture(texture: Texture2D, zoom := 5.0) -> void:
 	frame.add_child(r)
 	_picture = frame
 	add_child(_picture)
+
+## A painting that fills the screen behind the words, until it is called with null. It comes closer very slowly
+func backdrop(texture: Texture2D, time := 1.2) -> void:
+	if auto:
+		time = 0.0
+	if texture == null:
+		if _backdrop:
+			var old := _backdrop
+			_backdrop = null
+			var away := create_tween()
+			away.tween_property(old, "modulate:a", 0.0, time)
+			await away.finished
+			old.queue_free()
+		return
+	_backdrop = Control.new()
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.clip_contents = true
+	var r := TextureRect.new()
+	r.texture = texture
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.add_child(r)
+	add_child(_backdrop)
+	# behind the words
+	move_child(_backdrop, 0)
+	r.pivot_offset = get_viewport().get_visible_rect().size * Vector2(0.5, 0.62)
+	r.create_tween().tween_property(r, "scale", Vector2.ONE * 1.12, 24.0)
+	_backdrop.modulate.a = 0.0
+	var t := create_tween()
+	t.tween_property(_backdrop, "modulate:a", 1.0, time)
+	await t.finished
 
 func choose(who: String, text: String, choices: Array, color := "black") -> int:
 	await _show(who, text, color)

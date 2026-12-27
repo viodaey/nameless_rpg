@@ -130,10 +130,6 @@ class Scene:
                   sprite_frames=self.res("SpriteFrames", "enemy_spriteframes/%s_map.tres" % kind), animation='&"idle"', autoplay='"idle"')
         self.node("CollisionShape2D", "CollisionShape2D", name, position="Vector2(0, 11)", shape=self.subres("RectangleShape2D", size="Vector2(20, 10)"))
 
-    def enemies(self, ids):
-        t = self.res("Script", "enemy_resources/enemies.gd")
-        self.exports["world_enemies"] = "Array[%s]([%s])" % (t, ", ".join(self.res("Resource", "enemy_resources/enemy_identityfiles/%s.tres" % i) for i in ids))
-
     def write(self, path=None):
         """path: for scenes that don't live in Scenes/Story"""
         os.makedirs(SCN, exist_ok=True)
@@ -314,7 +310,7 @@ def shore():
     d = nd.distance_transform_edt(sea)
     cv.fill(sea & (d > 7) & (d < 9) & (cv.noise(14) > .5), "a8d4d8")
     # the cliff with the way back into the dark
-    s = Scene("shore", "Scenes/Story/shore.gd", W, H, music='"fieldOverworld"', min_lvl=2, max_lvl=9)
+    s = Scene("shore", "Scenes/Story/shore.gd", W, H, music='"fieldOverworld"')
     s.exports["battle_bg"] = s.res("Texture2D", "bg_art/StormCliff_painted.png")
     s.background(cv, sea, "e8f8f4", "Vector2(4, 0)")
     s.solid(solid | sea)
@@ -625,8 +621,7 @@ def deadland():
     cv.tops(~open_ & ~face, DUST)
     pool = cv.rough(cv.ellipse(1340, 190, 62, 32), 4, 18)
     cv.water(pool, DUST)
-    s = Scene("deadland", "Scenes/Deadland/Deadland_main.gd", W, H, min_lvl=16, max_lvl=25)
-    s.enemies(["wolfearth_evo2", "wolffire_evo2", "wolfice_evo2", "wolfelec_evo2", "wolfwind_evo2", "wolfwater_evo2", "skellywarrior_evo1", "skellymage_evo1", "Shadowwraith", "warbear_evo2"])
+    s = Scene("deadland", "Scenes/Deadland/Deadland_main.gd", W, H)
     s.exports["battle_bg"] = s.res("Texture2D", "bg_art/Deadland_painted.png")
     s.background(cv, pool, "d8f0ec", "Vector2(3, 0)")
     # green along the water, and the water itself in four pieces
@@ -718,8 +713,7 @@ def deep_forest():
         walk = np.minimum(walk, cv.line(w, 24))
     cv.ground(cv.rough(walk, 5, 16) & open_, ramp("4c5a56 52615c 586862"), "394743")
     cv.water(pond, DEEP)
-    s = Scene("deep_forest", "Scenes/Forest2/Forest2_main.gd", W, H, min_lvl=7, max_lvl=14)
-    s.enemies(["Ent", "kabout", "wolfnature_evo2", "birdman_Evo2", "orc_evo2", "horseman_evo1"])
+    s = Scene("deep_forest", "Scenes/Forest2/Forest2_main.gd", W, H)
     s.exports["battle_bg"] = s.res("Texture2D", "bg_art/Forest2_painted.png")
     # trees: the ones that can cover the player are nodes, the rest is part of the picture
     rng = np.random.default_rng(9)

@@ -161,10 +161,6 @@ func narrate(lines: Array, who := "", color := "black") -> void:
 	for l in lines:
 		await dialog.say(who, l, color)
 
-## The level of story enemies: they grow with you, within limits
-func fair_lvl(low: int, high: int, off := 0) -> int:
-	return clampi(player.lvl + off, low, high)
-
 ## The map as it is now, from the start. Used after something big has changed
 func reload_here() -> void:
 	sceneManager.goto_scene(scene_file_path, player_body.position)

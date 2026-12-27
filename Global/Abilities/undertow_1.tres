@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Undertow"
-description = "Pulls strength out of the target."
+description = "Drags one enemy under."
 target = "enemy"
 target_amount = 1
 eff_1 = "dmg"

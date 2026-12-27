@@ -11,10 +11,10 @@ const PULL := 42.0
 const SKULL := "Roy's skull"
 ## The chimneys that Tilly's rhyme is about: which ruin, who lived there, what you see
 const CHIMNEYS := {
-	"smith": [Vector2(1070, 540), "An anvil, sunk halfway into the ground. This was the smith's house."],
-	"baker": [Vector2(110, 270), "An iron oven door, and a row of baking tins that have become one tin. This was the baker's house."],
-	"nets": [Vector2(1090, 250), "Hundreds of little lead weights, in the pattern of a net that isn't there any more. A net maker lived here."],
-	"home": [Vector2(410, 610), "A small hearth. In front of it, two stools: a big one and a little one."],
+	"smith": [Vector2(1070, 540), "An anvil, half sunk into the ground."],
+	"baker": [Vector2(110, 270), "An iron oven door, and some melted baking tins."],
+	"nets": [Vector2(1090, 250), "Hundreds of little lead weights, from a fishing net."],
+	"home": [Vector2(410, 610), "A small hearth, with two stools in front of it. A big one and a little one."],
 }
 const RHYME: Array[String] = ["smith", "baker", "nets", "home"]
 const RHYME_TEXT := "Knock for the smith, who is up before light. Knock for the baker, whose oven is bright. Knock for the nets that are out every night. Then knock at my own door, and hold on tight."
@@ -44,10 +44,10 @@ func _setup() -> void:
 	$Then.modulate.a = 0
 	$Then.hide()
 	add_interactable($BoatSpot.position, "Boat", func(): StoryMap.sail("saltmere"), 44)
-	add_interactable($Table.position, "Look", narrate.bind(["A table, laid for four. The plates have melted into the wood. Nobody had got up."]), 40)
-	add_interactable($Wood.position, "Look", narrate.bind(["A pile of firewood, neatly stacked, and grey with age. It is the only thing in Saltmere that didn't burn. Nobody had needed it for years."]), 40)
-	add_interactable($Ropes.position, "Look", narrate.bind(["Mooring ropes, for six boats. Five of them are still tied to something black. The sixth was untied. Somebody was out on the water that night."]), 40)
-	add_interactable($Well.position + Vector2(0, 8), "Look", narrate.bind(["The well is full to the brim. There was more than enough water.", "But you don't put out a fire that has been so good to you."]), 40)
+	add_interactable($Table.position, "Look", narrate.bind(["A table, set for four. The plates have melted into the wood."]), 40)
+	add_interactable($Wood.position, "Look", narrate.bind(["A neat pile of firewood. It is the only thing here that didn't burn."]), 40)
+	add_interactable($Ropes.position, "Look", narrate.bind(["Mooring ropes for six boats. Five are burnt. The sixth was untied."]), 40)
+	add_interactable($Well.position + Vector2(0, 8), "Look", narrate.bind(["The well is still full.", "Nobody used the water."]), 40)
 	add_interactable($Doorpost.position, "Look", _doorpost, 40)
 	for i in 3:
 		if not player.flags.get("hearth_%d" % i, false):
@@ -58,9 +58,6 @@ func _setup() -> void:
 		mark($Doorpost.position, func(): return quests.stage("hearths") == 3)
 	if quests.done("song") and not player.flags.get("murr_dead", false):
 		_wall()
-	world_enemies.assign(["cinderwraith", "cinderwraith", "wolffire_evo1", "wolffire_evo2"].map(Enemy.by_id))
-	min_lvl = 7
-	max_lvl = 18
 	add_chest($ChestWoods, inv.item_id[3], 2)
 	add_chest($ChestBehind, inv.item_id[5], 2)
 	add_chest($ChestBeach, inv.item_id[0], 3)
@@ -88,7 +85,7 @@ func _enter() -> void:
 	player.flags["saltmere_seen"] = true
 	freeze()
 	await arrived()
-	await narrate(["Saltmere. Nothing is left standing but the chimneys. Between them, the ash is moving.", "It has been three hundred years. In some of the hearths there is still a fire, and nobody has put any wood on it."])
+	await narrate(["Saltmere. Only the chimneys are left.", "In some of the hearths a fire is still burning. There is no wood in them."])
 	release()
 
 
@@ -183,7 +180,7 @@ func _throw_back(i: int) -> void:
 		await get_tree().physics_frame
 	if not player.flags.get("hearth_lesson", false):
 		player.flags["hearth_lesson"] = true
-		await narrate(["The fire called, and you came. It throws you back, and burns a little higher than before.", "It lives on that. Come closer when it is quiet. When it calls, stand still, or walk away."])
+		await narrate(["The fire called, and you came. It throws you back.", "Come closer when it is quiet. When it calls, stand still."])
 	else:
 		dialog.toast("It called, and you came")
 	beat = 0.0
@@ -196,17 +193,17 @@ func _touch(i: int) -> void:
 		return
 	freeze()
 	look_at_point(hearth(i))
-	if await dialog.choose("", "The fire leans towards you. It needs no wood. All it needs is somebody who comes when it calls, and you came when it was silent.", ["Stay standing", "Sit down for a moment"]) == 1:
+	if await dialog.choose("", "The fire leans towards you. It is warm.", ["Stay standing", "Sit down for a moment"]) == 1:
 		await sceneManager.fade(1.0, 1.0)
 		player_body.position = $Square.position
 		await sceneManager.fade(0.0, 1.0)
-		await narrate(["It was warm. You have no idea how long you sat there. Something, luckily, made you get up."])
+		await narrate(["You don't know how long you sat there."])
 		player_body.frozen = false
 		return
 	if i == 2 and not player.flags.get("chimney_down", false):
-		await narrate(["You stay standing. The fire doesn't get any smaller. Behind it, the chimney takes a deep breath."])
+		await narrate(["The fire doesn't get any smaller. The chimney behind it moves."])
 		player_body.frozen = false
-		fight_then({"enemies": ["hearth_golem"], "lvl": fair_lvl(7, 18), "can_escape": true, "rule": HearthRule.new()}, func():
+		fight_then({"enemies": ["hearth_golem"], "lvl": Areas.STORY["chimney"], "can_escape": true, "rule": HearthRule.new()}, func():
 			player.flags["chimney_down"] = true
 			freeze()
 			await arrived()
@@ -224,7 +221,7 @@ func _put_out(i: int) -> void:
 	t.parallel().tween_property(fire.get_node("Light"), "energy", 0.0, 1.2)
 	await t.finished
 	fire.queue_free()
-	await narrate(["It waits for you to sit down. You don't. It gets smaller, and then it goes out, like anything that nobody listens to."])
+	await narrate(["You don't sit down. The fire gets smaller, and then it goes out."])
 	await _vision(i)
 	if fires.is_empty():
 		quests.advance("hearths", 2)
@@ -242,20 +239,20 @@ func _maud() -> void:
 		_maud_mark = null
 	if quests.done("hearths") and not player.flags.get("maud_tilly", false):
 		player.flags["maud_tilly"] = true
-		await narrate(["They're out. All three. I walked up to the well, and then I just... kept walking. Because I wanted to.", "There is a little shoe by that door. And a name.",
-			"Tilly. She was called TILLY. Three hundred years, and all we ever had was \"the girl from Saltmere\"."], "Maud")
-		await narrate(["Here. I always bring too much. I never know how long I'm going to stand there."], "Maud")
+		await narrate(["They're out. All three.", "There is a little shoe by that door. And a name.",
+			"Tilly. Her name was Tilly. We never knew that."], "Maud")
+		await narrate(["Here. I always bring too much."], "Maud")
 		inv.add_item(inv.item_id[4], 2)
 		inv.add_item(inv.item_id[2], 5)
 		await dialog.say("", "Got %s x2 and %s x5!" % [inv.item_id[4]._name, inv.item_id[2]._name], "green")
 	elif quests.done("song") and not player.flags.get("murr_dead", false):
-		await narrate(["Somebody is building over there. Big fellow. Horns. I didn't know what to say to him, so I left him a bucket."], "Maud")
+		await narrate(["Somebody is building over there. A big fellow, with horns. I left him a bucket."], "Maud")
 	elif not player.flags.get("maud", false):
 		player.flags["maud"] = true
-		await narrate(["Not too close to those fires! I say that every year, and there is never anybody to say it to. I'm Maud.",
-			"My family comes from here. One girl got out, a very long time ago, and we're all descended from her. She never told anyone how. Only that somebody had knocked.",
-			"So once a year I come with a bucket, to put them out. I have never got past the well. They call, and then I notice that I'm walking, and I go home."], "Maud")
-		await narrate(["She left us one thing, and that is a skipping rhyme. Every child in my family knows it, and nobody knows what it's for."], "Maud")
+		await narrate(["Not too close to those fires! ...I'm Maud.",
+			"My family comes from here. Only one girl got out. She never said how, only that somebody had knocked.",
+			"Every year I come here to put them out. I never get past the well. They call, and I notice that I'm walking towards them. Then I go home."], "Maud")
+		await narrate(["She left us a skipping rhyme. Nobody knows what it's for."], "Maud")
 		await narrate([RHYME_TEXT], "Maud", "blue")
 	else:
 		await narrate(["How does it go again..."], "Maud")
@@ -266,7 +263,7 @@ func _maud() -> void:
 func _chimney(who: String) -> void:
 	var open: bool = player.flags.get("chimneys", false)
 	if open:
-		await narrate([CHIMNEYS[who][1]] + (["The stone at the back of the hearth is open. The hollow behind it is just big enough for one child."] if who == "home" else []))
+		await narrate([CHIMNEYS[who][1]] + (["The stone at the back of the hearth is open. There is just enough room for a child."] if who == "home" else []))
 		return
 	if await dialog.choose("", CHIMNEYS[who][1], ["Knock on the chimney", "Leave it"]) == 1:
 		return
@@ -277,20 +274,20 @@ func _chimney(who: String) -> void:
 	if RHYME[_knocked.size()] == who:
 		_knocked.append(who)
 		if _knocked.size() < RHYME.size():
-			dialog.toast("It sounds, clear and long, all through the town")
+			dialog.toast("It rings through the whole town")
 		else:
 			player.flags["chimneys"] = true
-			await narrate(["The fourth chimney answers. At the back of the hearth a stone turns aside. Behind it is a hollow with a blanket, a candle end and a rag doll. This is where a child would hide.",
-				"She had put some things aside here, for if she ever came back."])
+			await narrate(["A stone turns aside at the back of the hearth. Behind it are a blanket, a candle and a rag doll.",
+				"Something is hidden under the blanket."])
 			inv.add_item(inv.item_id[5], 3)
 			inv.add_item(inv.item_id[4], 2)
 			await dialog.say("", "Got %s x3 and %s x2!" % [inv.item_id[5]._name, inv.item_id[4]._name], "green")
 		release()
 		return
 	_knocked.clear()
-	await narrate(["It gives a dull thud. Something in the soot wakes up, and it isn't pleased." if player.flags.get("maud", false) else "It gives a dull thud, and something in the soot wakes up. Perhaps there is somebody here who knows how this works."])
+	await narrate(["A dull thud. Something moves in the soot." if player.flags.get("maud", false) else "A dull thud. Something moves in the soot. Perhaps somebody here knows how this works."])
 	release()
-	sceneManager.start_battle({"enemies": ["cinderwraith"], "lvl": fair_lvl(6, 17, -1)})
+	sceneManager.start_battle({"enemies": ["cinderwraith"], "lvl": Areas.STORY["soot"]})
 
 
 # --- the town as it was ------------------------------------------------------
@@ -343,9 +340,9 @@ func _first_winter() -> void:
 	person("man", Vector2(330, 370))
 	pan(Vector2(310, 370), 1.0)
 	await _show_then(true, Color(0.86, 0.92, 1.0))
-	await narrate(["No wood at all! Come and look, it burns on nothing!"], "Woman")
+	await narrate(["No wood at all! Look, it burns on nothing!"], "Woman")
 	await narrate(["And what does it want for that?"], "Fisherman")
-	await narrate(["Nothing. It only likes it when we come and sit with it."], "Woman")
+	await narrate(["Nothing. It just likes it when we sit with it."], "Woman")
 
 func _one_voice() -> void:
 	for p in [["woman", 552, 476, true], ["man", 646, 480, false], ["old", 566, 516, true], ["man2", 636, 520, false]]:
@@ -358,7 +355,7 @@ func _one_voice() -> void:
 	await narrate(["Lovely evening. Come and sit."], "Everyone")
 	girl.flip_h = false
 	await narrate(["Why are you all saying it at the same time?"], "Girl")
-	await narrate(["Nobody answers her. In every house the fire burns a little higher."])
+	await narrate(["Nobody answers. The fire burns a little higher."])
 
 func _last_evening() -> void:
 	var murr := actor("murr", Vector2(690, 300), false, false)
@@ -366,7 +363,7 @@ func _last_evening() -> void:
 	pan(Vector2(620, 250), 1.0)
 	await _show_then(true, Color(0.5, 0.5, 0.78))
 	await walk(murr, Vector2(640, 236), 40.0)
-	await narrate(["A demon stands at the door. Everything in him has been told to burn this place. He lifts one enormous hand."])
+	await narrate(["A demon stands at the door. He lifts one enormous hand."])
 	Sfx.play("knock")
 	await narrate(["He knocks."])
 	var girl := person("girl", Vector2(600, 216), true)
@@ -383,17 +380,17 @@ func _last_evening() -> void:
 	await t.finished
 	await walk(murr, Vector2(548, 246), 40.0)
 	shoe.hide()
-	await narrate(["He picks something up, very carefully. Then he does what he was told."])
+	await narrate(["He picks something up. Then the town starts to burn."])
 	# the fire comes out of the chimneys
 	await create_tween().tween_property($Light, "color", Color(1.05, 0.42, 0.32), 1.6).finished
 	murr.hide()
 	var roy := person("roy", Vector2(600, 742), false)
 	person("boat", Vector2(636, 792))
 	await pan(Vector2(600, 700), 1.6)
-	await narrate(["A boat comes in. There is one boy in it, with a net full of fish."])
+	await narrate(["A boat comes in, with a boy in it."])
 	await narrate(["Mother? ...Tilly?", "TILLY!"], "Boy")
 	roy.flip_h = true
-	await narrate(["He has seen the demon walk away. He hasn't seen anybody run."])
+	await narrate(["He saw the demon walk away. He didn't see anybody run."])
 
 
 # --- the shoe ----------------------------------------------------------------
@@ -405,23 +402,23 @@ func _doorpost() -> void:
 	if quests.stage("hearths") == 3:
 		await _home()
 		return
-	await narrate(["A doorpost with notches in it, to see how fast the children grew. The highest one says \"Roy\". The lowest one says \"Tilly\". Both stop in the same year."])
+	await narrate(["A doorpost with notches in it. The highest one says \"Roy\". The lowest one says \"Tilly\"."])
 	if quests.done("hearths"):
-		await narrate(["The little shoe stands next to it, neatly, the way you do when you come home."])
+		await narrate(["The little shoe stands next to it."])
 		await _roy_knows()
 
 func _home() -> void:
 	freeze()
-	await narrate(["You put the shoe down by the door, under the notch that says \"Tilly\". Above it, in the same handwriting, is \"Roy\"."])
+	await narrate(["You put the shoe down by the door, under the notch that says \"Tilly\"."])
 	_put_shoe()
 	for l in find_children("*", "Label", false, false):
 		if l.text == "!":
 			l.queue_free()
 	quests.finish("hearths")
 	if not await _roy_knows():
-		await narrate(["He was out on the water. Nobody ever told him that she got away."])
+		await narrate(["Her brother was out on the water. Nobody ever told him that she got away."])
 	inv.add_item(inv.item_id[5], 2)
-	await dialog.say("", "Under the doorstep somebody had saved something. Got %s x2." % inv.item_id[5]._name, "green")
+	await dialog.say("", "Something was hidden under the doorstep. Got %s x2." % inv.item_id[5]._name, "green")
 	release()
 
 ## Once, as soon as Roy's skull is with you
@@ -429,10 +426,10 @@ func _roy_knows() -> bool:
 	if quests.stage("bones") < 2 or player.flags.get("roy_home", false):
 		return false
 	player.flags["roy_home"] = true
-	await narrate(["That's our door.", "I was out fishing. I saw it burn from the water, and I counted all of them as dead. Every one. I never even asked.",
+	await narrate(["That's our door.", "I was out fishing. I saw it burn, and I thought they were all dead.",
 		"He KNOCKED?"], SKULL)
-	await narrate(["The skull is silent for a very long time."])
-	await narrate(["She'd be furious with me, you know. She never could stand it when somebody started before they had all the facts."], SKULL)
+	await narrate(["The skull is silent for a long time."])
+	await narrate(["She would be so angry with me."], SKULL)
 	return true
 
 ## After the song, if Murr is alive
@@ -448,5 +445,5 @@ func _wall() -> void:
 	body.position = at + Vector2(0, 8)
 	body.add_child(c)
 	add_child(body)
-	add_interactable(at + Vector2(10, 20), "Look", narrate.bind(["A new wall, of large stones. Whoever is building it has very big hands, and hasn't done this before.",
-		"Next to it is a bucket of clean water. That is from somebody else."]), 40)
+	add_interactable(at + Vector2(10, 20), "Look", narrate.bind(["A new wall, made of large stones. Whoever is building it has very big hands.",
+		"Somebody has put a bucket of water next to it."]), 40)

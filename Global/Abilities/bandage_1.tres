@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1")
 _name = "Bandage"
-description = "Heals one of you for a quarter of their HP."
+description = "Heals one ally for 40% of their HP."
 target = "ally"
 target_amount = 1
 eff_1 = "heal"
 eff_1_ele = "none"
 eff_1_base = 1.0
 eff_1_multiplier = "max_hp"
-eff_1_multiplier_multiplier = 0.25
+eff_1_multiplier_multiplier = 0.4
 eff_2 = "none"
 eff_2_value = 0
 eff_2_base = 0.0

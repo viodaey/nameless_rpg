@@ -8,6 +8,6 @@ script = ExtResource("1")
 _name = "Basic Capture Card"
 description = "Seals a wild monster. Works best on a weakened one."
 isConsume = true
-effects = {"Capture":80}
+effects = {"Capture":70}
 isTargetSelf = false
 texture = ExtResource("tex")

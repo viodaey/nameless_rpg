@@ -1,17 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scenes/Deadland/Deadland_main.gd" id="1"]
-[ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="2"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfearth_evo2.tres" id="3"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolffire_evo2.tres" id="4"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfice_evo2.tres" id="5"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfelec_evo2.tres" id="6"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfwind_evo2.tres" id="7"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/wolfwater_evo2.tres" id="8"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/skellywarrior_evo1.tres" id="9"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/skellymage_evo1.tres" id="10"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/Shadowwraith.tres" id="11"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/warbear_evo2.tres" id="12"]
 [ext_resource type="Texture2D" path="res://bg_art/Deadland_painted.png" id="13"]
 [ext_resource type="Texture2D" path="res://textures/story/deadland.png" id="14"]
 [ext_resource type="Shader" path="res://Scenes/Story/water.gdshader" id="15"]
@@ -638,9 +627,6 @@ size = Vector2(14, 64)
 [node name="Deadland" type="Node2D"]
 y_sort_enabled = true
 script = ExtResource("1")
-min_lvl = 16
-max_lvl = 25
-world_enemies = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("12")])
 battle_bg = ExtResource("13")
 music = "deadland"
 

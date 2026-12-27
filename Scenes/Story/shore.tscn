@@ -277,8 +277,6 @@ size = Vector2(60, 46)
 [node name="Shore" type="Node2D"]
 y_sort_enabled = true
 script = ExtResource("1")
-min_lvl = 2
-max_lvl = 9
 battle_bg = ExtResource("2")
 music = "shore"
 

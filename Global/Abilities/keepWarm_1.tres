@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1")
 _name = "Keep Warm"
-description = "Murr taught you this. Warms everyone on your side."
+description = "Heals everyone on your side for a third of their HP."
 target = "ally"
 target_amount = 4
 eff_1 = "heal"
 eff_1_ele = "none"
 eff_1_base = 1.0
 eff_1_multiplier = "max_hp"
-eff_1_multiplier_multiplier = 0.25
+eff_1_multiplier_multiplier = 0.35
 eff_2 = "none"
 eff_2_value = 0
 eff_2_base = 0.0

@@ -51,13 +51,22 @@ def cinder_wraith(a):
     return out
 
 
-def elder_ent(a):
-    """Half autumn: the needles turn, the bark stays"""
+def leaves(a, colors):
     rgb, v, r, g, b = parts(a)
     out = rgb.copy()
     leaf = (g > r * 1.04) | ((b > r) & (v > .15))
-    out[leaf] = ramp(v * 1.35, ["2a1420", "6e2a1e", "b8541f", "e89a35", "ffd36a"])[leaf]
+    out[leaf] = ramp(v * 1.35, colors)[leaf]
     return out
+
+
+def elder_ent(a):
+    """Older and paler than the young ones, and green all year"""
+    return leaves(a, ["0c2424", "1f4f42", "4a8250", "93b866", "e2eeb0"])
+
+
+def elder_autumn(a):
+    """The same one, once he is asleep"""
+    return leaves(a, ["2a1420", "6e2a1e", "b8541f", "e89a35", "ffd36a"])
 
 
 def old_orchard(a):
@@ -90,6 +99,7 @@ def drowned(a):
 
 NEW = {
     "elder_ent": ("Ent", "natural", elder_ent),
+    "elder_autumn": ("Ent", "natural", elder_autumn),
     "old_orchard": ("DeadEnt", "natural", old_orchard),
     "cantor": ("skellymage_evo1", "humanoid", cantor),
     "drowned": ("skellywarrior_evo1", "humanoid", drowned),
@@ -102,6 +112,8 @@ def make(new):
     old, folder, how = NEW[new]
     base = "enemy_resources/enemy_texturefiles/%s/" % folder
     for kind, frames in (("painted", "battle"), ("map", "map")):
+        if new == "elder_autumn" and kind == "painted":
+            continue  # he only sleeps on the map
         im = Image.open(os.path.join(ROOT, base, kind, old + ".png")).convert("RGBA")
         a = np.array(im)
         a[..., :3] = np.clip(how(a), 0, 255).astype(np.uint8)

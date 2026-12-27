@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1")
 _name = "Great Capture Card"
-description = "A silver-edged card that few monsters resist."
+description = "A silver-edged card. Works better on strong monsters."
 isConsume = true
-effects = {"Capture":130}
+effects = {"Capture":120}
 isTargetSelf = false
 texture = ExtResource("tex")

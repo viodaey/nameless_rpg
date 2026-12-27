@@ -3,6 +3,8 @@ extends CharacterBody2D
 
 const NPC := preload("res://Global/globalNPC.tscn")
 const MAX_SPAWNS := 6
+## Only while testing: hold Shift to run
+const TEST_RUN := 3.0
 const FRAMES := preload("res://textures/player/hero_map_frames.tres")
 
 @export var speed := 70
@@ -40,7 +42,7 @@ func _ready() -> void:
 	add_child(_prompt)
 
 func can_move() -> bool:
-	return not (frozen or dialog.is_open or sceneManager.busy)
+	return not (frozen or dialog.is_open or sceneManager.busy or Lute.playing)
 
 ## A few seconds in which monsters leave you alone
 func grace(seconds: float) -> void:
@@ -62,7 +64,9 @@ func _physics_process(delta: float) -> void:
 		_prompt.global_position = _near["pos"] + Vector2(-_prompt.size.x * 0.25, -48)
 
 	var dir := Input.get_vector("left", "right", "up", "down") if can_move() else Vector2.ZERO
-	velocity = dir * speed
+	var pace := TEST_RUN if OS.is_debug_build() and Input.is_physical_key_pressed(KEY_SHIFT) else 1.0
+	velocity = dir * speed * pace
+	_animated_sprite.speed_scale = minf(pace, 2.0)
 	if dir == Vector2.ZERO:
 		_animated_sprite.play("idle " + last_input)
 		return
@@ -96,13 +100,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_near["action"].call()
 
 func _spawn_npc() -> void:
-	if map.world_enemies.is_empty() or get_tree().get_nodes_in_group("spawned_npc").size() >= MAX_SPAWNS:
+	if get_tree().get_nodes_in_group("spawned_npc").size() >= MAX_SPAWNS:
 		return
 	for attempt in 8:
 		var spot := position + Vector2.from_angle(randf() * TAU) * randf_range(map.min_spawn_range, map.max_spawn_range)
 		if map.bounds().grow(-24).has_point(spot) and _is_free(spot):
+			var kind := Areas.pick(map.zone(spot))
+			if kind == null:
+				return
 			var npc := NPC.instantiate()
-			npc.enemy = map.world_enemies.pick_random()
+			npc.enemy = kind
 			npc.position = spot
 			map.add_child(npc)
 			return

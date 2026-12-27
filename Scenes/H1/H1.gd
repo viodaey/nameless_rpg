@@ -62,72 +62,72 @@ func _hanne() -> void:
 	if quests.stage("hanne") == 2:
 		player.flags["hanne"] = true
 		player.flags["has_book"] = true
-		await narrate(["There you are! Shut the door behind you. Not for the cold, I just like a door to be shut.",
-			"This is it: the monster book. I've drawn every creature on this road, and most of them have stepped on my foot. After yesterday my knees and I have agreed not to go any further than the gate. So I have to hear about them from people like you.",
-			"You don't have to bring me anybody. They're not stamps. Just travel with them for a while, and tell me what they are like."], HANNE)
-		await narrate(["Here is a copy of the book. It is mostly empty. That's the best part of it."], HANNE)
+		await narrate(["There you are! Come in.",
+			"This is my monster book. I've drawn every creature on this road. But I'm done with walking into forests, so I need somebody to tell me about the rest.",
+			"Travel with them for a while. Then come and tell me what they are like."], HANNE)
+		await narrate(["Here, take a copy. It's still mostly empty."], HANNE)
 		quests.finish("hanne")
 		await gift([[1, 3], [0, 2]])
 		dialog.toast("Monster book: in the menu, under Monsters")
 	elif not player.flags.get("hanne", false):
 		player.flags["hanne"] = true
-		await narrate(["Shut the door behind you. Not for the cold, I just like a door to be shut. Hanne.",
-			"I keep the monster book. I've drawn every creature on this road, and most of them have stepped on my foot. My knees don't go any further than the gate now, so I have to hear about them from people like you.",
-			"You don't have to bring me anybody. They're not stamps. Just travel with them for a while, and tell me what they are like."], HANNE)
-		await narrate(["Here is a copy of the book. It is mostly empty. That's the best part of it."], HANNE)
+		await narrate(["Come in. I'm Hanne.",
+			"I'm writing a book about monsters. I've drawn every creature on this road, but I'm too old to go any further. So I need somebody to tell me about the rest.",
+			"Travel with them for a while. Then come and tell me what they are like."], HANNE)
+		await narrate(["Here, take a copy. It's still mostly empty."], HANNE)
 		dialog.toast("Monster book: in the menu, under Monsters")
 	var n := _next_report()
 	if n > 0:
 		player.flags["report_%d" % n] = true
-		await narrate(["%d kinds already? Sit down. Start with the feet, I always get the feet wrong." % _known(),
-			"...", "Well! I shall have to start a new page. Take these, I only had them for the smell of the ink."], HANNE)
+		await narrate(["%d kinds already? Sit down, tell me everything!" % _known(),
+			"...", "I'll have to start a new page. Here, take these."], HANNE)
 		await gift(REPORTS[n])
 	else:
-		match await dialog.choose(HANNE, "What will it be?", ["About my monster", "Any advice?", "Just passing"]):
+		match await dialog.choose(HANNE, "What can I do for you?", ["About my monster", "Any advice?", "Just passing"]):
 			0: await _about_friend()
 			1: await narrate([_advice()], HANNE)
-			2: await narrate(["That is what the road is for. The bed is free, if you are tired."], HANNE)
+			2: await narrate(["The bed is free, if you're tired."], HANNE)
 	release()
 
 func _about_friend() -> void:
 	var party := inv.party()
 	if party.is_empty():
-		await narrate(["You haven't got anybody with you? Then go and meet somebody. Tire them out a little, hold up a card, and be polite."], HANNE)
+		await narrate(["You're alone? Weaken a monster, then hold up a card. Some of them will come with you."], HANNE)
 		return
 	var m: monSlot = party.pick_random()
 	var line: String = MonsterBook.LINES.get(m.species.id(), "I have never seen one of those.")
 	if m.nickname != "":
-		await narrate(["%s! That's a good name for it. Let me see what I have here..." % m.nickname], HANNE)
-	await narrate(["\"%s\"" % line, "Is that right? You would know better than I do."], HANNE)
+		await narrate(["%s! That's a good name. Let me see..." % m.nickname], HANNE)
+	await narrate(["\"%s\"" % line, "Is that right?"], HANNE)
 
 func _advice() -> String:
 	if inv.party().is_empty():
-		return "Don't go about alone. Weaken a creature, then hold up a capture card. It is easier when it is asleep, frozen or stunned."
-	var tips := ["If something big is getting ready to hit you, guard. Or kick it. It is very hard to concentrate when somebody kicks you.",
-		"Water puts out fire, and fire burns whatever is green. The book tells you what a creature can't stand, once you have hit one.",
-		"You don't get tired from an ordinary blow. You even get some of your breath back."]
+		return "Don't travel alone. Weaken a monster, then use a card. It's easier when it is asleep, frozen or stunned."
+	var tips := ["If something big gets ready to hit you, guard. Or kick it.",
+		"Water puts out fire, and fire burns plants. Once you've hit a monster with something it can't stand, it's in the book.",
+		"An ordinary attack gives you a bit of MP back."]
 	var weak := inv.party().filter(func(m): return m.species.evolution != null and m.species.evo_lvl - m.lvl <= 3 and m.species.evo_lvl > m.lvl)
 	if not weak.is_empty():
-		return "Keep an eye on %s. It is about to change, I can see it from the ears." % weak[0].shown_name()
+		return "Keep an eye on %s. I think it's about to change." % weak[0].shown_name()
 	return tips.pick_random()
 
 func _hearth() -> void:
 	if not player.flags.get("hanne_hearth", false) or not quests.done("hearths"):
 		player.flags["hanne_hearth"] = true
-		await narrate(["The hearth is cold, and swept clean. On both sides of it there is enough wood for ten winters."])
-		await narrate(["We burn wood here. Gran was strict about it. Wood, and only as long as somebody is watching. If a fire is still burning when it has nothing left to burn, you put it out and you move house."], HANNE)
+		await narrate(["The hearth is cold and clean. There is a lot of wood next to it."])
+		await narrate(["We only burn wood here. And we never leave a fire alone. My gran was very strict about that."], HANNE)
 	if quests.done("hearths"):
-		await narrate(["You've been to Saltmere, haven't you? It's in your coat. Then you know why.",
-			"There was a rhyme that went with it. Something about knocking. My cousin Maud has the rest of it."], HANNE)
+		await narrate(["You've been to Saltmere, haven't you? I can smell the ash.",
+			"My gran had a rhyme about that place. Something about knocking. My cousin Maud knows it."], HANNE)
 
 func _books() -> void:
-	await narrate([["\"On Wolves, Part One.\" There are eleven parts. In part eleven the writer has moved in with them.",
-		"\"The Great War, for Children.\" A brave archer shoots a demon, and everybody goes home. There are no other people in it.",
-		"\"A Hundred Ways to Stack Wood.\" It has been read to pieces.",
-		"\"Songs of the Three Peoples.\" Somebody has torn out one page, very neatly. In the margin it says: \"Sorry. J.\""].pick_random()])
+	await narrate([["\"On Wolves, Part One.\" There are eleven parts.",
+		"\"The Great War, for Children.\" A brave archer shoots a demon, and everybody goes home.",
+		"\"A Hundred Ways to Stack Wood.\" It has been read many times.",
+		"\"Songs of the Three Peoples.\" One page has been torn out. In the margin it says: \"Sorry. J.\""].pick_random()])
 
 func _book() -> void:
-	await narrate(["The monster book. %s" % ("Every page has a drawing, and next to it a small apology for the feet." if _known() < 10 else "Next to the newest drawings it says \"told to me by %s\"." % player._name)])
+	await narrate(["The monster book. %s" % ("Every page has a drawing." if _known() < 10 else "Next to the newest drawings it says \"told to me by %s\"." % player._name)])
 
 func _rest() -> void:
 	player.rest()

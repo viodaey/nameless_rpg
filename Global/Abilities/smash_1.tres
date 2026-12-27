@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 _name = "Smash"
-description = "KHAZ KHE GRUB GRUB! Heavy hit, chance to stun."
+description = "A heavy hit. Chance to stun."
 target = "enemy"
 target_amount = 1
 eff_1 = "dmg"

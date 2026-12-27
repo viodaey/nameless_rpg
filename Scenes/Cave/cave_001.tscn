@@ -2,19 +2,11 @@
 
 [ext_resource type="Script" path="res://Scenes/Cave/cave_main.gd" id="1_fggji"]
 [ext_resource type="TileSet" uid="uid://cl0qoax2hj8fu" path="res://Scenes/Cave/TilesetCave.tres" id="2_30bhx"]
-[ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="2_xvfna"]
-[ext_resource type="Resource" uid="uid://c7piqrup0imda" path="res://enemy_resources/enemy_identityfiles/golem.tres" id="3_2r63n"]
-[ext_resource type="Resource" uid="uid://cd8gtrfi4by43" path="res://enemy_resources/enemy_identityfiles/Shadowwraith.tres" id="4_oiolj"]
-[ext_resource type="Resource" uid="uid://dmroaf0lbxacy" path="res://enemy_resources/enemy_identityfiles/skellywarrior_evo1.tres" id="5_f538y"]
 [ext_resource type="Script" path="res://src/ow_player_body.gd" id="6_5ad2r"]
 [ext_resource type="Texture2D" uid="uid://ykaa647jbnuq" path="res://Scenes/Cave/cave_bg_1.png" id="6_saktl"]
 [ext_resource type="Texture2D" path="res://textures/player/hero_idle.png" id="7_hgpi8"]
 [ext_resource type="Texture2D" path="res://textures/player/hero_move.png" id="8_7hlka"]
 [ext_resource type="Texture2D" uid="uid://cy1uajo6u2idh" path="res://test_sprites/white.png" id="10_dgsdr"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/golem.tres" id="we0"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/Shadowwraith.tres" id="we1"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/skellywarrior_evo1.tres" id="we2"]
-[ext_resource type="Resource" path="res://enemy_resources/enemy_identityfiles/skellymage_evo1.tres" id="we3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_xptbt"]
 size = Vector2(10, 32)
@@ -370,9 +362,6 @@ fill_to = Vector2(1, 0.5)
 [node name="Node2D" type="Node2D"]
 texture_filter = 1
 script = ExtResource("1_fggji")
-min_lvl = 8
-max_lvl = 16
-world_enemies = Array[ExtResource("2_xvfna")]([ExtResource("we0"), ExtResource("we1"), ExtResource("we2"), ExtResource("we3")])
 battle_bg = ExtResource("6_saktl")
 
 [node name="TileMapLayer_bg" type="TileMapLayer" parent="."]

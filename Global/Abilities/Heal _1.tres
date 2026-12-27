@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1")
 _name = "Heal"
-description = "Restores the health of one ally."
+description = "Heals one ally for almost half of their HP."
 target = "ally"
 target_amount = 1
 eff_1 = "heal"
 eff_1_ele = "none"
 eff_1_base = 1.0
 eff_1_multiplier = "max_hp"
-eff_1_multiplier_multiplier = 0.35
+eff_1_multiplier_multiplier = 0.45
 eff_2 = "none"
 eff_2_value = 0
 eff_2_base = 0.0
