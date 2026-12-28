@@ -192,9 +192,11 @@ func show_moves() -> void:
 func _member(texture: Texture2D, painted: bool, who: String, lvl: int, about: String, hp: int, max_hp: int, mp: int, max_mp: int, xp: int) -> PanelContainer:
 	var card := PanelContainer.new()
 	var back := StyleBoxFlat.new()
-	back.bg_color = Color(1, 1, 1, 0.05)
+	back.bg_color = Color(1, 1, 1, 0.045)
+	back.border_color = Color(0.79, 0.62, 0.34, 0.28)
+	back.set_border_width_all(1)
 	back.set_corner_radius_all(6)
-	back.set_content_margin_all(5)
+	back.set_content_margin_all(8)
 	card.add_theme_stylebox_override("panel", back)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
@@ -239,8 +241,8 @@ func _bar(what: String, now: int, most: int, color: Color) -> HBoxContainer:
 	b.max_value = maxi(1, most)
 	b.value = now
 	var empty := StyleBoxFlat.new()
-	empty.bg_color = Color(0, 0, 0, 0.55)
-	empty.set_corner_radius_all(4)
+	empty.bg_color = Color(0, 0, 0, 0.5)
+	empty.set_corner_radius_all(5)
 	var full: StyleBoxFlat = empty.duplicate()
 	full.bg_color = color
 	b.add_theme_stylebox_override("background", empty)

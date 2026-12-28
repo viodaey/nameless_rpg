@@ -1,13 +1,15 @@
 extends Control
-## The first screen: you and your monsters around the fire. Continue, a new game, or the settings.
+## The first screen: you and your monsters around the fire. Continue, load, a new game, or the settings.
 
 const BACK := preload("res://bg_art/PNG/Fields_battle_test2.jpg")
 const LETTERS := preload("res://textures/fonts/Merienda-Black.ttf")
 const NIGHT := Color(0.24, 0.27, 0.46)
-const FIRE := Vector2(1080, 690)
+const FIRE := Vector2(1170, 700)
+const LEFT := 110.0
 
 var buttons := VBoxContainer.new()
 var info := Label.new()
+var _card := PanelContainer.new()
 var _glow := Sprite2D.new()
 var _time := 0.0
 
@@ -21,19 +23,66 @@ func _ready() -> void:
 	back.modulate = NIGHT
 	add_child(back)
 	_campfire()
-	var name_label := _text("Nameless RPG", 84, Vector2(110, 90), Color("ffe2a8"))
-	name_label.add_theme_font_override("font", LETTERS)
-	buttons.position = Vector2(120, 330)
-	buttons.custom_minimum_size.x = 400
-	buttons.add_theme_constant_override("separation", 12)
-	add_child(buttons)
-	info.position = Vector2(120, 270)
-	info.add_theme_font_size_override("font_size", 22)
+	_shade()
+	_letters()
+	var line := TextureRect.new()
+	line.texture = preload("res://textures/UI/line.png")
+	line.position = Vector2(LEFT, 236)
+	line.size = Vector2(560, 16)
+	line.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	add_child(line)
+	info.position = Vector2(LEFT + 6, 272)
+	info.add_theme_font_size_override("font_size", 21)
 	info.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08))
 	info.add_theme_constant_override("outline_size", 8)
 	add_child(info)
+	var column := VBoxContainer.new()
+	column.position = Vector2(LEFT, 272)
+	column.custom_minimum_size.x = 460
+	column.add_theme_constant_override("separation", 18)
+	add_child(column)
+	column.add_child(_card)
+	column.add_child(buttons)
+	buttons.add_theme_constant_override("separation", 12)
+	var keys := _text("[E] Choose     [Esc] Back", 16, Vector2(LEFT + 6, 846), Color(0.85, 0.82, 0.76, 0.7))
+	keys.add_theme_constant_override("outline_size", 6)
 	AudioPlayer.play_music_level("title")
 	show_main()
+
+## Dark on the left, so that the words are easy to read
+func _shade() -> void:
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color(0.04, 0.035, 0.1, 0.85))
+	g.gradient.set_color(1, Color(0.04, 0.035, 0.1, 0.0))
+	var t := TextureRect.new()
+	t.texture = g
+	t.size = Vector2(900, 900)
+	t.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(t)
+
+## Gold letters, lit from below by the fire
+func _letters() -> void:
+	var l := _text("Nameless RPG", 104, Vector2(LEFT - 4, 74), Color.WHITE)
+	l.add_theme_font_override("font", LETTERS)
+	l.add_theme_constant_override("outline_size", 0)
+	var under: Label = l.duplicate()
+	under.add_theme_color_override("font_color", Color(0.05, 0.03, 0.08, 0.95))
+	under.add_theme_constant_override("outline_size", 20)
+	under.position.y += 5
+	add_child(under)
+	move_child(under, l.get_index())
+	var gold := Shader.new()
+	gold.code = """shader_type canvas_item;
+varying float height;
+void vertex() { height = VERTEX.y; }
+void fragment() {
+	float t = smoothstep(30.0, 125.0, height);
+	vec3 c = mix(vec3(1.0, 0.95, 0.78), vec3(0.93, 0.56, 0.22), t);
+	COLOR = vec4(c, texture(TEXTURE, UV).a * COLOR.a);
+}"""
+	l.material = ShaderMaterial.new()
+	l.material.shader = gold
 
 func _text(text: String, font_size: int, at: Vector2, color: Color) -> Label:
 	var l := Label.new()
@@ -142,29 +191,79 @@ func _stand(frames: SpriteFrames, height: float, feet: Vector2, flip: bool) -> v
 
 # --- the buttons -------------------------------------------------------------
 
-func _list(text: String, options: Array) -> void:
+## save: shown above the buttons, as a card with whoever was there
+func _list(text: String, options: Array, save := {}) -> void:
 	info.text = text
+	for old in _card.get_children():
+		_card.remove_child(old)
+		old.queue_free()
+	# the card and the text use the same spot
+	_card.self_modulate.a = 1.0 if save else 0.0
+	if save:
+		_card.add_child(_about(save))
+	else:
+		var gap := Control.new()
+		gap.custom_minimum_size.y = maxf(0.0, info.get_minimum_size().y - 56.0) if text != "" else 0.0
+		_card.add_child(gap)
 	for b in buttons.get_children():
 		buttons.remove_child(b)
 		b.queue_free()
 	for o in options:
 		var b := Button.new()
 		b.text = o[0]
-		b.custom_minimum_size = Vector2(400, 56)
+		b.custom_minimum_size = Vector2(460, 56)
+		b.add_theme_font_size_override("font_size", 23)
 		b.pressed.connect(o[1])
 		b.mouse_entered.connect(b.grab_focus)
+		if o.size() > 2:
+			b.focus_entered.connect(_show_save.bind(o[2]))
 		buttons.add_child(b)
 	if buttons.get_child_count() > 0:
 		buttons.get_child(0).grab_focus()
 
+func _show_save(save: Dictionary) -> void:
+	for old in _card.get_children():
+		_card.remove_child(old)
+		old.queue_free()
+	_card.add_child(_about(save))
+
+## Where you were, how far, and with whom
+func _about(save: Dictionary) -> Control:
+	var d: Dictionary = save["data"]
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 0)
+	h.add_child(v)
+	var minutes := int(d.get("played", 0) / 60.0)
+	for l in [[quests.place(d["scene"]), 22, Color("ffe2a8")], ["Level %d,  %d:%02d played" % [int(d["lvl"]), minutes / 60, minutes % 60], 17, Color(0.92, 0.9, 0.84)],
+			["Saved by itself" if save["path"] == player.auto_path() else "Saved by you", 15, Color(0.92, 0.9, 0.84, 0.65)]]:
+		var label := Label.new()
+		label.text = l[0]
+		label.add_theme_font_size_override("font_size", l[1])
+		label.add_theme_color_override("font_color", l[2])
+		v.add_child(label)
+	for m in d["inventory"]["monsters"].slice(0, inv.PARTY_SIZE):
+		var sp := Enemy.by_id(m["species"])
+		if sp:
+			h.add_child(MainMenu._picture(MainMenu._portrait(sp), 58, sp.battle_frames != null))
+	return h
+
 func show_main() -> void:
 	var all: Array = player.saves()
 	var options := [["New game", _new], ["Settings", show_settings], ["Quit", func(): get_tree().quit()]]
-	if not all.is_empty():
-		options.push_front(["Continue", _load.bind(all[0]["path"])])
-		if all.size() > 1:
-			options.insert(1, ["Load the older save", _load.bind(all[1]["path"])])
-	_list(MainMenu.save_text(all[0]) if not all.is_empty() else "", options)
+	if all.is_empty():
+		_list("", options)
+		return
+	options.push_front(["Load", show_load])
+	options.push_front(["Continue", _load.bind(all[0]["path"])])
+	_list("", options, all[0])
+
+func show_load() -> void:
+	var all: Array = player.saves()
+	var options := all.map(func(s): return ["Automatic save" if s["path"] == player.auto_path() else "Your own save", _load.bind(s["path"]), s])
+	_list("", options + [["Back", show_main]], all[0])
 
 func show_settings() -> void:
 	_list("Left and right change a setting.", [["Back", show_main]])
@@ -172,7 +271,7 @@ func show_settings() -> void:
 
 func _load(path: String) -> void:
 	if not player.load_game(path):
-		info.text = "That save can't be loaded."
+		_list("That save can't be loaded.", [["Back", show_main]])
 
 func _new() -> void:
 	if not player.has_save():

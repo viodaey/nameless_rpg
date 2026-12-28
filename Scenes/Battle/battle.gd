@@ -12,7 +12,7 @@ const FOE_SPOTS := {
 	1: [Vector2(1120, 610)],
 	2: [Vector2(1040, 565), Vector2(1300, 650)],
 	3: [Vector2(1010, 560), Vector2(1410, 570), Vector2(1205, 660)],
-	4: [Vector2(950, 560), Vector2(1245, 555), Vector2(1090, 662), Vector2(1430, 645)],
+	4: [Vector2(930, 560), Vector2(1250, 555), Vector2(1100, 665), Vector2(1440, 640)],
 }
 const FILL_TIME := 1.6
 const PACK_DAMAGE := 1.0

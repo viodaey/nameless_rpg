@@ -18,7 +18,7 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.03, 0.02, 0.05, 0.6)
+color = Color(0.03, 0.025, 0.07, 0.68)
 
 [node name="Panel" type="PanelContainer" parent="Root"]
 layout_mode = 1
@@ -27,10 +27,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -580.0
-offset_top = -310.0
-offset_right = 580.0
-offset_bottom = 310.0
+offset_left = -620.0
+offset_top = -350.0
+offset_right = 620.0
+offset_bottom = 350.0
 
 [node name="HBox" type="HBoxContainer" parent="Root/Panel"]
 layout_mode = 2
@@ -67,20 +67,25 @@ custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 text = "Save"
 
-[node name="Settings" type="Button" parent="Root/Panel/HBox/Main"]
-custom_minimum_size = Vector2(0, 54)
-layout_mode = 2
-text = "Settings"
-
 [node name="Load" type="Button" parent="Root/Panel/HBox/Main"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 text = "Load"
 
+[node name="Settings" type="Button" parent="Root/Panel/HBox/Main"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+text = "Settings"
+
 [node name="Quit" type="Button" parent="Root/Panel/HBox/Main"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 text = "Quit"
+
+[node name="Line" type="ColorRect" parent="Root/Panel/HBox"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+color = Color(0.47, 0.37, 0.24, 0.8)
 
 [node name="Page" type="VBoxContainer" parent="Root/Panel/HBox"]
 layout_mode = 2
@@ -91,7 +96,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.78, 0.42, 1)
 theme_override_fonts/font = ExtResource("2")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 34
 
 [node name="Info" type="Label" parent="Root/Panel/HBox/Page"]
 layout_mode = 2

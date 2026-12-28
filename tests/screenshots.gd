@@ -107,6 +107,22 @@ func shoot_menus() -> void:
 	await sec(0.7)
 	await snap("dialog")
 
+## Where everybody stands, on every background
+func shoot_spots() -> void:
+	var foes := [["birdman_Evo2", "birdman_evo3", "birdman_Evo2"], ["orc_evo3", "orc_evo2"], ["warden"], ["wolffire_evo2", "birdman_evo1", "orc_evo2", "Ent"]]
+	var n := 0
+	for m in ["overworld", "Forest", "Forest2", "cave_001", "river", "shore", "saltmere", "skyfall", "Deadland", "gate"]:
+		new_game(12)
+		player.scene_progression["overworld"] = 4
+		party_of(["wolffire_evo1", "PixieWater", "orc_evo1"], 12)
+		await go(MAPS[m])
+		sceneManager.start_battle({"enemies": foes[0] if m == "skyfall" else foes[n % 4], "lvl": 12, "guest": Enemy.by_id("azuur")})
+		n += 1
+		while not sceneManager.current_scene is Control or sceneManager.busy:
+			await get_tree().process_frame
+		await sec(1.0)
+		await snap("spots_%s" % m)
+
 func shoot_battles() -> void:
 	for n in [["overworld", ["wolfearth_evo1", "birdman_evo1"], 5], ["Forest", ["warbear_evo1", "wolfnature_evo1", "PixieFire"], 8], ["Forest2", ["Ent", "kabout"], 12], ["cave_00b", ["roy_the_terrible"], 16], ["Deadland", ["skellywarrior_evo1", "skellymage_evo1", "Shadowwraith"], 20]]:
 		new_game(n[2])
@@ -533,6 +549,21 @@ func shoot_dead() -> void:
 	await sec(3)
 	await snap("dead_0sing")
 	await talk_out()
+	map.player_body.position = Vector2(760, 760)
+	for i in 60:
+		if sceneManager.in_battle():
+			break
+		if dialog.is_open and dialog.text_label.text.begins_with("PIXIE SING"):
+			await sec(1.5)
+			await snap("dead_0raid")
+		await press("interact")
+		await sec(0.25)
+	await sec(3)
+	await snap("dead_0raidfight")
+	player.flags["orcs_met"] = true
+	map = await go(MAPS["Deadland"], Vector2(440, 950))
+	await sec(1)
+	await snap("dead_0camp")
 	player.flags["crystal_truth"] = true
 	player.flags["q_song"] = quests.DONE
 	map = await go(MAPS["Deadland"], Vector2(210, 640))
@@ -683,6 +714,12 @@ func shoot_title() -> void:
 	sceneManager.current_scene.show_settings()
 	await sec(0.3)
 	await snap("title_settings")
+	sceneManager.current_scene.show_load()
+	await sec(0.2)
+	await snap("title_load")
+	sceneManager.current_scene._new()
+	await sec(0.2)
+	await snap("title_sure")
 
 ## A heavy blow on its way, guarding, the hint about damage, and Roy talking
 func shoot_blows() -> void:

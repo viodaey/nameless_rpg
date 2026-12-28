@@ -1,10 +1,10 @@
 [gd_resource type="Theme" format=3]
 
 [ext_resource type="FontFile" path="res://textures/fonts/Merienda-Medium.ttf" id="font"]
-[ext_resource type="Texture2D" path="res://textures/UI/Citadel_MainMenu/mm_box_body.png" id="frame"]
-[ext_resource type="Texture2D" path="res://textures/UI/Citadel_MainMenu/wider2_d.png" id="btn"]
-[ext_resource type="Texture2D" path="res://textures/UI/Citadel_MainMenu/wider2_n.png" id="btn_h"]
-[ext_resource type="Texture2D" path="res://textures/UI/Citadel_MainMenu/wider2_p.png" id="btn_p"]
+[ext_resource type="Texture2D" path="res://textures/UI/frame.png" id="frame"]
+[ext_resource type="Texture2D" path="res://textures/UI/button.png" id="btn"]
+[ext_resource type="Texture2D" path="res://textures/UI/button_on.png" id="btn_h"]
+[ext_resource type="Texture2D" path="res://textures/UI/button_down.png" id="btn_p"]
 
 [sub_resource type="StyleBoxTexture" id="panel"]
 content_margin_left = 30.0
@@ -12,10 +12,10 @@ content_margin_top = 28.0
 content_margin_right = 30.0
 content_margin_bottom = 28.0
 texture = ExtResource("frame")
-texture_margin_left = 22.0
-texture_margin_top = 22.0
-texture_margin_right = 22.0
-texture_margin_bottom = 22.0
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
+texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="n"]
 content_margin_left = 18.0
@@ -23,10 +23,10 @@ content_margin_top = 6.0
 content_margin_right = 18.0
 content_margin_bottom = 6.0
 texture = ExtResource("btn")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
+texture_margin_left = 18.0
+texture_margin_top = 12.0
+texture_margin_right = 18.0
+texture_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxTexture" id="h"]
 content_margin_left = 18.0
@@ -34,10 +34,10 @@ content_margin_top = 6.0
 content_margin_right = 18.0
 content_margin_bottom = 6.0
 texture = ExtResource("btn_h")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
+texture_margin_left = 18.0
+texture_margin_top = 12.0
+texture_margin_right = 18.0
+texture_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxTexture" id="p"]
 content_margin_left = 18.0
@@ -45,10 +45,10 @@ content_margin_top = 6.0
 content_margin_right = 18.0
 content_margin_bottom = 6.0
 texture = ExtResource("btn_p")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
+texture_margin_left = 18.0
+texture_margin_top = 12.0
+texture_margin_right = 18.0
+texture_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxTexture" id="d"]
 content_margin_left = 18.0
@@ -56,42 +56,42 @@ content_margin_top = 6.0
 content_margin_right = 18.0
 content_margin_bottom = 6.0
 texture = ExtResource("btn")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
+texture_margin_left = 18.0
+texture_margin_top = 12.0
+texture_margin_right = 18.0
+texture_margin_bottom = 12.0
 modulate_color = Color(0.6, 0.6, 0.6, 0.6)
 
 [sub_resource type="StyleBoxFlat" id="bar_bg"]
-bg_color = Color(0.07, 0.06, 0.09, 0.92)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0, 0, 0, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+bg_color = Color(0.05, 0.045, 0.08, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.47, 0.37, 0.24, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="bar_fill"]
 bg_color = Color(0.36, 0.72, 0.3, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0, 0, 0, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 0.35)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="line"]
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
-bg_color = Color(0.07, 0.06, 0.09, 0.95)
+bg_color = Color(0.09, 0.08, 0.14, 0.95)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -101,12 +101,20 @@ border_color = Color(0.72, 0.56, 0.3, 1)
 [sub_resource type="StyleBoxFlat" id="scroll"]
 content_margin_left = 5.0
 content_margin_right = 5.0
-bg_color = Color(0.07, 0.06, 0.09, 0.8)
+bg_color = Color(0.05, 0.045, 0.08, 0.6)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 [sub_resource type="StyleBoxFlat" id="grab"]
 content_margin_left = 5.0
 content_margin_right = 5.0
-bg_color = Color(0.55, 0.43, 0.24, 1)
+bg_color = Color(0.6, 0.47, 0.27, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 [resource]
 default_font = ExtResource("font")

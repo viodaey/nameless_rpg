@@ -417,6 +417,7 @@ func test_redrawn() -> void:
 	for m in ["Forest2", "Deadland"]:
 		var map := await go(MAPS[m])
 		var start := map.player_body.position
+		check(await until(func(): return not map.player_body.frozen and not sceneManager.busy), "you can walk on")
 		for version in [2, 3]:
 			map.player_body.position = start + Vector2(-20 if m == "Forest2" else 40, 0)
 			player.save_game()
@@ -1404,7 +1405,7 @@ func test_title() -> void:
 	sceneManager.goto_scene("res://Scenes/Title/title.tscn")
 	await until(func(): return not sceneManager.busy and sceneManager.current_scene is Control)
 	var title = sceneManager.current_scene
-	check(title.buttons.get_child(0).text == "New game", "without a save there is nothing to continue")
+	check(title.buttons.get_child(0).text == "New game" and title.buttons.get_child_count() == 3, "without a save there is nothing to continue")
 	check(not MainMenu.root.visible, "no pause menu here")
 	await tap("interact")
 	check(await until(on_map.bind("overworld")), "a new game starts")
@@ -1450,6 +1451,9 @@ func test_title() -> void:
 	await until(func(): return not sceneManager.busy and sceneManager.current_scene is Control)
 	title = sceneManager.current_scene
 	check(title.buttons.get_child(0).text == "Continue" and title.buttons.get_child_count() == 5, "now you can continue")
+	check(title.buttons.get_children().map(func(x): return x.text).slice(0, 3) == ["Continue", "Load", "New game"], "in this order")
+	title.show_load()
+	check(title.buttons.get_child_count() == 1 + player.saves().size(), "every save can be loaded")
 	title.show_settings()
 	check(title.buttons.get_child_count() == 1 + settings.values.size(), "there are settings")
 	title.show_main()
