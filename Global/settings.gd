@@ -1,11 +1,15 @@
 extends Node
-## What the player can set up: volume, text speed, full screen and screen shake.
+## What the player can set up: volume, text and battle speed, full screen and screen shake.
 ## Kept apart from the saves, in user://settings.cfg
 
 const PATH := "user://settings.cfg"
 const SPEEDS := {"Slow": 0.045, "Normal": 0.025, "Fast": 0.01, "At once": 0.0}
+## How many times as fast everything in a battle goes, except while you choose
+const BATTLE_SPEEDS := {"Normal": 1.0, "Fast": 1.5, "Very fast": 2.25}
+## The settings with a few words to choose from
+const WORDS := {"Text speed": SPEEDS, "Battle speed": BATTLE_SPEEDS}
 
-var values := {"Music": 80, "Sounds": 80, "Text speed": "Normal", "Full screen": true, "Screen shake": true}
+var values := {"Music": 80, "Sounds": 80, "Text speed": "Normal", "Battle speed": "Normal", "Full screen": true, "Screen shake": true}
 
 
 func _ready() -> void:
@@ -16,12 +20,16 @@ func _ready() -> void:
 			var v = f.get_value("settings", k, values[k])
 			if typeof(v) == typeof(values[k]):
 				values[k] = v
-	if not values["Text speed"] in SPEEDS:
-		values["Text speed"] = "Normal"
+	for k in WORDS:
+		if not values[k] in WORDS[k]:
+			values[k] = "Normal"
 	_apply()
 
 func letter_time() -> float:
 	return SPEEDS[values["Text speed"]]
+
+func battle_speed() -> float:
+	return BATTLE_SPEEDS[values["Battle speed"]]
 
 func change(key: String, by: int) -> void:
 	var v = values[key]
@@ -30,7 +38,7 @@ func change(key: String, by: int) -> void:
 	elif v is int:
 		values[key] = clampi(v + by * 10, 0, 100)
 	else:
-		var all := SPEEDS.keys()
+		var all: Array = WORDS[key].keys()
 		values[key] = all[wrapi(all.find(v) + by, 0, all.size())]
 	_apply()
 	var f := ConfigFile.new()

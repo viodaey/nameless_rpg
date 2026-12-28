@@ -296,6 +296,11 @@ func _two_dead() -> void:
 	if quests.done("bones"):
 		await narrate(["Roy and Wenna.",
 			"The skull lies on the ledge below. \"Best seat in the house,\" it says."])
+		if player.flags.has("hands_together"):
+			if player.flags["hands_together"]:
+				await narrate(["I can see our hands from here. You did that well."], SKULL)
+			else:
+				await narrate(["I asked her, about the hand. She hasn't answered yet. I can wait."], SKULL)
 	else:
 		await narrate(["Two people with crosses for eyes. They are holding on to each other."])
 		if player.scene_progression["crypt"] < 2:

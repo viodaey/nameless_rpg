@@ -15,7 +15,7 @@ func _halls() -> void:
 	add_door("Door", DEN, Vector2(0, 44), down, "Shut. It is warm when you touch it.")
 	add_door("Side", GATE, Vector2(0, 44), player.flags.get("halls_open", false), "A small door. There is no handle on this side.")
 	add_interactable($Camp.position, "Rest", _rest, 36)
-	look_here("Seat", ["Hundreds of stone seats, much too big for you. They are thick with dust. One has been swept."])
+	add_interactable($Seat.position, "Look", _seat, 44.0)
 	look_here("Graves", ["Nine heaps of stones, with a helmet on each. Somebody has scratched names into them, in big crooked letters."])
 	hall_chest("Chest2", "chest_halls2", inv.item_id[4], 2)
 	warden = actor("warden", $Warden.position)
@@ -31,6 +31,24 @@ func _halls() -> void:
 		_leave_standing()
 	elif lit(LAST):
 		_wait_for_you()
+
+## A secret: he only comes when you have no light
+func _seat() -> void:
+	await narrate(["Hundreds of stone seats, much too big for you. They are thick with dust. One has been swept."])
+	if not Secrets.around("seat"):
+		return
+	# whoever hasn't read about him gets no fight in the dark out of nowhere
+	if not Secrets.known("seat"):
+		if coal == 0:
+			await narrate(["You have a feeling that somebody would like you to move."])
+		return
+	if coal > 0:
+		if await dialog.choose("", "The coal in your hand lights up the whole row.", ["Blow it out", "Keep it"]) == 1:
+			return
+		coal = 0.0
+		Sfx.play("el_wind", -8, 0.8)
+		_show_coal()
+	await Secrets.meet(self, "seat", $Seat.position + Vector2(0, -6))
 
 func _physics_process(delta: float) -> void:
 	super(delta)

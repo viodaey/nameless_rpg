@@ -126,6 +126,21 @@ func _graves() -> void:
 		_candles[g[0]] = c
 		add_interactable(g[1] + Vector2(0, 8), "Read", _grave.bind(g), 36)
 	_show_candles()
+	if Secrets.around("mistress"):
+		prop("grave3", MISTRESS)
+		add_interactable(MISTRESS + Vector2(0, 8), "Read", _mistress, 36)
+
+## A secret, in the corridor to Roy: she sings when you have less than half of your health left
+const MISTRESS := Vector2(1080, 420)
+
+func _mistress() -> void:
+	await Secrets.read("mistress")
+	if not Secrets.around("mistress"):
+		return
+	if player.health >= player.max_health * 0.5:
+		await narrate(["Nobody sings. You are much too healthy."])
+		return
+	await Secrets.meet(self, "mistress", MISTRESS + Vector2(-34, 6))
 
 func _show_candles() -> void:
 	for k in _candles:

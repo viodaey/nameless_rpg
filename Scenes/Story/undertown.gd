@@ -126,6 +126,10 @@ func _right(n: int) -> void:
 		await narrate(["The same square again. But every chimney is silent, and to the north you see light."])
 	elif n == 0:
 		await narrate(["The same square. Or one that looks just like it. The voices are different."])
+	elif n == 2 and player.flags.has("hands_together"):
+		# what you did with their hands, in Whose Bones
+		await narrate(["That wasn't Wenna. She doesn't have to ask for my hand. You left it with her."] if player.flags["hands_together"]
+				else ["That wasn't Wenna. I asked her about that hand myself. She would have answered me first."], "Roy's skull")
 	release()
 
 func _wrong(p: String) -> void:

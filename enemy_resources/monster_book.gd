@@ -48,3 +48,20 @@ const LINES := {
 	"drowned": "Soldiers who never made it across the river.",
 	"res_battle_spider": "Has eight legs, and uses all of them.",
 }
+
+## How it fights, and what to do about it
+const HABITS := {
+	"weakest": "Goes for whoever is hurt most. If that one guards, it stumbles.",
+	"revenge": "Hits back at whoever hit it last. Let that be somebody strong.",
+	"together": "Hunts in a pack, all after the same one. Guard with that one.",
+	"rage": "Gets furious when it is badly hurt. Finish it quickly.",
+	"thorns": "Has thorns. Use a move, a plain attack hurts you too.",
+}
+
+static func habit(sp: Enemy) -> String:
+	var text: String = HABITS.get(sp.instinct, "")
+	if text == "" and sp._abilities.any(func(a): return a.eff_1 == "heal"):
+		text = "Heals the others. Go for this one first."
+	if sp.winds_up:
+		text += " Gets ready for heavy blows: guard, or stun it."
+	return "" if text == "" else " " + text.strip_edges()

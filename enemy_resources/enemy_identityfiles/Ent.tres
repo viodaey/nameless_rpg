@@ -24,6 +24,7 @@ damage = 13.0
 armor = 25
 xp = 13
 catch_rate = 0.8
+instinct = "thorns"
 music = "battle01"
 map_scale = 0.8
 battle_scale = 1.1

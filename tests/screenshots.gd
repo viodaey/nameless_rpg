@@ -1,7 +1,7 @@
 extends "res://tests/tests.gd"
 ## Saves pictures of the maps, menus and battles, to look at after a change.
 ## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
-## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above areas title blows depth lesson notes halls)
+## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above areas title blows depth lesson notes halls secrets)
 
 var dir := ""
 
@@ -13,6 +13,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	sceneManager.current_scene = null
 	AudioServer.set_bus_mute(0, true)
+	# so that it never catches what somebody is typing in another window
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	var args := OS.get_cmdline_user_args()
 	dir = args[0]
 	for p in args.slice(1):
@@ -223,7 +225,7 @@ func shoot_walkable() -> void:
 	new_game(10)
 	for s in player.scene_progression:
 		player.scene_progression[s] = 3
-	for m in ["overworld"]:
+	for m in ["overworld", "Forest", "shore", "Forest2", "cave_001", "Deadland", "bells"]:
 		var map := await go(MAPS[m])
 		await get_tree().physics_frame
 		await get_tree().physics_frame
@@ -964,3 +966,49 @@ func shoot_finale() -> void:
 	map = await go("res://Scenes/Forest/Forest.tscn", Vector2(900, 270))
 	await sec(0.6)
 	await snap("finale_9autumn")
+
+## The riddles and where their answers are, the journal, the book, the settings, and the signs in a fight
+func shoot_secrets() -> void:
+	new_game(9)
+	for s in player.scene_progression:
+		player.scene_progression[s] = 3
+	player.flags["ride"] = true
+	player.flags["deadland_seen"] = true
+	player.flags["has_book"] = true
+	party_of(["wolfwind_evo1", "PixieWater"], 9)
+	for id in ["valley", "lamp", "shore"]:
+		player.flags["read_" + id] = true
+	for spot in [["Forest", Vector2(1076, 490)], ["Forest", Vector2(452, 110)], ["shore", Vector2(196, 200)], ["Forest2", Vector2(192, 292)], ["cave_001", Vector2(1080, 450)], ["Deadland", Vector2(731, 362)]]:
+		var map := await go(MAPS[spot[0]], spot[1])
+		map.player_body.disabled_spawn = true
+		await sec(2.6)
+		await snap("secret_%s_%d" % [spot[0], spot[1].x])
+	MainMenu.open()
+	MainMenu._open(MainMenu.show_journal)
+	await sec(0.2)
+	await snap("secret_journal")
+	for id in ["wolffire_evo1", "wolfearth_evo1", "warbear_evo1", "Ent", "PixieWater"]:
+		player.meet(id)["hit"] = true
+		player.meet(id)["caught"] = true
+	MainMenu._open(MainMenu.show_book)
+	await sec(0.2)
+	await snap("secret_book")
+	MainMenu._open(MainMenu.show_settings)
+	await sec(0.2)
+	await snap("secret_settings")
+	MainMenu.close()
+	sceneManager.start_battle({"enemies": ["warbear_evo1", "skellywarrior_evo1"], "lvl": 8})
+	while not (sceneManager.current_scene is Control and sceneManager.current_scene.menu.visible):
+		await get_tree().process_frame
+	var b = sceneManager.current_scene
+	b.foes[0].hp = roundi(b.foes[0].max_hp * 0.4)
+	b._refresh(b.foes[0])
+	b._prey = b.party[1]
+	b._mark_prey()
+	await sec(0.6)
+	await snap("secret_battle")
+
+## Somebody may be playing something else with a controller while the pictures are taken
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		get_viewport().set_input_as_handled()

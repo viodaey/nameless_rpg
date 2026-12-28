@@ -133,8 +133,8 @@ func refresh(animate := true) -> void:
 		status_box.add_child(status_icon(s))
 	if _fill:
 		_fill.bg_color = hp_color(float(who.hp) / who.max_hp)
-	_sign.text = "Heavy blow on %s!" % who.winding.name if who.winding else "Guards" if who.guarding else ""
-	_sign.add_theme_color_override("font_color", Color("ffb84d") if who.winding else Color("9fd0ff"))
+	_sign.text = "Heavy blow on %s!" % who.winding.name if who.winding else "Guards" if who.guarding else "Hunted" if who.hunted else "Furious" if who.is_foe and who.alive() and who.fury() > 1.0 else ""
+	_sign.add_theme_color_override("font_color", Color("ffb84d") if who.winding else Color("9fd0ff") if who.guarding else Color("ff8a6b"))
 	if who.winding and painted and animate:
 		_pose_count += 1
 		body.play("windup")

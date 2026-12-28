@@ -46,6 +46,12 @@ var guarding := false
 var winding: Combatant
 var last_hit_by: Combatant
 var turns := 0
+## Moves that its kind doesn't know: files in Global/Abilities
+var extra := []
+## Jumped into a guard this turn, so the next one comes later
+var stumbles := false
+## A pack is after this one
+var hunted := false
 
 
 static func from_hero() -> Combatant:
@@ -69,6 +75,8 @@ static func from_slot(m: monSlot) -> Combatant:
 	var c := from_species(m.species, m.lvl)
 	c.is_foe = false
 	c.slot = m
+	c.extra = m.extra
+	c.known = m.moves()
 	c.name = m.shown_name()
 	c.hp = m.hp
 	c.mp = m.mp

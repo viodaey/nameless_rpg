@@ -18,5 +18,5 @@ eff_2_value = 0
 eff_2_base = 0.0
 animation_type = "slash"
 mp = 2
-cooldown = 0
+cooldown = 1
 chance_to_use_multiplier = 1

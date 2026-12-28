@@ -37,6 +37,39 @@ func _setup() -> void:
 		ring.append(s)
 		add_interactable(at, "Touch", _touch.bind(i), 34)
 	_show_ring()
+	if Secrets.around("stone"):
+		prop("post", SIT)
+		add_interactable(SIT + Vector2(0, 6), "Read", _sit, 34)
+
+# --- a secret: sit still -----------------------------------------------------
+
+## West of the pond
+const SIT := Vector2(192, 270)
+const TEN := 10.0
+var _sitting := false
+
+func _sit() -> void:
+	if _sitting:
+		return
+	await Secrets.read("stone")
+	if await dialog.choose("", "The grass here is flat, as if somebody often sits in it.", ["Sit down", "Walk on"]) == 1:
+		return
+	_sitting = true
+	# nobody sees a stone
+	player_body.grace(TEN + 2.0)
+	dialog.toast("You sit down. Don't move")
+	var at := player_body.position
+	var time := 0.0
+	while time < TEN:
+		await get_tree().physics_frame
+		time += get_physics_process_delta_time()
+		if player_body.position.distance_to(at) > 2:
+			_sitting = false
+			dialog.toast("You moved. Something in the trees moves as well")
+			return
+	_sitting = false
+	if Secrets.around("stone"):
+		await Secrets.meet(self, "stone", SIT + Vector2(34, 0))
 
 func lit() -> int:
 	return int(player.flags.get("ring", RING_START))

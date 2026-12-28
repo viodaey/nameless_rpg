@@ -21,6 +21,11 @@ const LANTERNS: Array[Vector2] = [Vector2(1088, 384), Vector2(1088, 232), Vector
 var _cam_start: Vector2
 ## Hanne, and the two wolves that keep her company
 var _hanne_here: Array = []
+## The seventh lamp, counted from the valley, is somebody's home
+const LODGER := 6
+const LAMP_SIGN := Vector2(1076, 470)
+var _lamps: Array[Sprite2D] = []
+var _lamp_spots: Array[Dictionary] = []
 
 
 func _setup() -> void:
@@ -62,7 +67,9 @@ func _dress_up() -> void:
 		l.energy = 0.55
 		l.color = Color("ffcf7a")
 		l.position = Vector2(0, -10)
-		prop("lantern_post", at).add_child(l)
+		var post := prop("lantern_post", at)
+		post.add_child(l)
+		_lamps.append(post)
 	var pollen := CPUParticles2D.new()
 	pollen.amount = 40
 	pollen.lifetime = 7.0
@@ -212,6 +219,7 @@ func _settle() -> void:
 		_put_hanne()
 	chest("ChestPath", Vector2(160, 588), inv.item_id[0], 2)
 	chest("ChestEast", Vector2(1080, 204), inv.item_id[1], 3)
+	_put_lamps()
 	if not player.flags.get("bear_chest", false):
 		prop("../Tilesets/overworld/chest", BEAR + Vector2(18, 2))
 		actor("warbear_evo1", BEAR, true)
@@ -229,6 +237,36 @@ func _settle() -> void:
 		l.color = Color("a8f0c0")
 		f.add_child(l)
 		add_interactable(FLOWERS[i], "Listen", _flower.bind(i), 34)
+
+# --- a secret: the seventh lamp ----------------------------------------------
+
+func _put_lamps() -> void:
+	if not Secrets.around("lamp"):
+		return
+	prop("post", LAMP_SIGN)
+	add_interactable(LAMP_SIGN + Vector2(0, 6), "Read", func():
+		await Secrets.read("lamp")
+		_lamps_can_go_out(), 26)
+	if Secrets.known("lamp"):
+		_lamps_can_go_out()
+
+func _lamps_can_go_out() -> void:
+	if not _lamp_spots.is_empty():
+		return
+	for i in LANTERNS.size():
+		_lamp_spots.append(add_interactable(LANTERNS[i] + Vector2(0, 6), "Put it out", _put_out.bind(i), 24))
+
+func _put_out(i: int) -> void:
+	if not Secrets.around("lamp"):
+		return
+	var light: PointLight2D = _lamps[i].get_child(0)
+	light.hide()
+	if i != LODGER:
+		await narrate(["The lamp goes out. A moment later it lights itself again."])
+		light.show()
+		return
+	await Secrets.meet(self, "lamp", LANTERNS[i] + Vector2(-22, 6))
+	light.show()
 
 # --- Back for Supper: Hanne, and what the cards are for ----------------------
 

@@ -212,6 +212,23 @@ a boat, and takes it back at once. Nobody has explained that yet.
 - Leave a gap now and then. This page is for whoever writes quests, not for the player.
 - Puzzles are the exception: what to do has to be clear.
 
+## The back of the book
+
+Seven riddles, one in every area that had no secret yet. Behind each one is an animal that knows a move its kind never
+learns. Hanne's grandmother wrote them in the back of the monster book, and somebody wrote each of them down again near
+the place itself. Nobody knows who. They are all in `Global/secrets.gd`.
+
+- The valley: read the signposts from east to west, like the sun.
+- The first forest: put out the seventh lamp, counted from the valley.
+- The far shore: bring somebody who belongs to the wind to the post on the cliff.
+- The mountain: go to the swept seat without a light.
+- The deep forest: sit down by the pond and don't move for ten seconds.
+- The crypt: visit the choir mistress with less than half of your health.
+- The dead lands: leave an apple on the stump.
+
+Whoever beats one instead of catching it can do the same again. Hanne only wants to hear about them. After four she
+tells you how to whistle for the wind, after seven she gives you what she has saved.
+
 ## What nobody knows
 
 - What the Caller was before it had one voice, and if there are more of them.

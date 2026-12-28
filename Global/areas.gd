@@ -18,7 +18,7 @@ const LIST := {
 	],
 	"Forest": [
 		{"rect": Rect2(576, 0, 576, 648), "lvl": [3, 5],
-			"who": {"wolfnature_evo1": 4, "orc_evo1": 2, "wolfearth_evo1": 2, "warbear_evo1": 1, "PixieFire": 1, "PixieWater": 1, "kabout": 1}},
+			"who": {"wolfnature_evo1": 4, "orc_evo1": 2, "wolfearth_evo1": 2, "warbear_evo1": 2, "PixieFire": 1, "PixieWater": 1, "kabout": 1}},
 		# closer to the deep forest
 		{"lvl": [4, 6],
 			"who": {"warbear_evo1": 3, "wolfnature_evo1": 3, "wolffire_evo1": 2, "res_battle_spider": 2, "kabout": 1, "Ent": 1, "PixieFire": 1, "PixieWater": 1}},

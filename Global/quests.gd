@@ -140,9 +140,16 @@ func main_objective() -> String:
 		return "The orcs are gone. The pixies saw an old woman in the middle of the forest, with wolves around her."
 	if p["crypt"] == 0 and not player.flags.get("ride", false):
 		return "The forest is safe. Go back to the hooded figure at the dock."
-	if p["crypt"] == 0:
-		return "You have seen the paintings of the great war. Talk to %s at the dock." % ferryman()
-	if p["crypt"] == 1:
+	if p["crypt"] < 2:
+		# the shore and the halls are easier than the crypt, so they come first
+		if not done("storm"):
+			return "You have seen the paintings of the great war. On the far shore, at the end of the river, somebody shouted at you from the beach."
+		if not done("murr"):
+			if stage("murr") > 0:
+				return "Something with red hair went into the rock behind the waterfall. There is a crack at the start of the painted wall."
+			return "Azuur has his guard post back. Take another look at the paintings behind the waterfall, the one with the red demon first."
+		if p["crypt"] == 0:
+			return "There is trouble at the crypt. Talk to %s at the dock." % ferryman()
 		return "The dead are walking in the crypt, in the north. Don't go down there alone."
 	if done("song"):
 		if int(player.flags.get("feast", 0)) == 1:
@@ -152,8 +159,19 @@ func main_objective() -> String:
 		return "Roy the Terrible is beaten. He said that something was calling him. Talk to the hooded figure at the dock."
 	for id in ["storm", "murr", "bones", "versions", "song"]:
 		if not done(id):
-			return "Roy the Terrible is beaten. He said that something was calling him. Perhaps the paintings behind the waterfall can tell you more." + (" Next: %s." % LIST[id]["title"] if active(id) else "")
+			return _road(id) + (" Next: %s." % LIST[id]["title"] if active(id) else "")
 	return ""
+
+## Where the big story is after Roy
+func _road(id: String) -> String:
+	match id:
+		"storm": return "Roy the Terrible is beaten. He said that something was calling him. Somebody on the far shore may know more."
+		"murr": return "Roy the Terrible is beaten. He said that something was calling him. Look at the painting of the red demon, behind the waterfall."
+		"bones": return "Roy the Terrible is beaten, but his skull still talks. He said that something was calling him."
+		"versions": return "Roy has his bones back. He says he was there, on the last night of the war. The painting of the three friends shows it."
+	if stage("song") == 3:
+		return "This is the last evening. Everything walks towards the mountain. The others wait for you below the shrine."
+	return "%s told you everything. The song that should have locked something away was never finished." % ferryman()
 
 func objective(id: String) -> String:
 	if id == "murr" and done(id) and player.flags.get("murr_dead", false):

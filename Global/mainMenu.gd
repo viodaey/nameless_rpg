@@ -339,7 +339,7 @@ func show_monsters() -> void:
 func _about(m: monSlot) -> String:
 	var kind := ("" if m.nickname == "" else m.species._name + ", ") + (m.species.element if m.species.element != "none" else "no element")
 	var text := "%s     HP %d / %d     Damage %d" % [kind.capitalize() if m.nickname == "" else kind, m.hp, m.max_hp(), m.damage()]
-	text += "\nMoves: " + ", ".join(m.species._abilities.map(func(a): return a._name))
+	text += "\nMoves: " + ", ".join(m.moves().map(func(a): return a._name))
 	if m.species.evolution:
 		text += "     Changes at level %d" % m.species.evo_lvl
 	text += "\nXP %d / %d" % [m.xp, calc.xp_needed(m.lvl)]
@@ -385,6 +385,8 @@ func show_book() -> void:
 			small = MonsterBook.LINES[id] if id in caught else "Travel with one to find out more."
 			if player.book[id].get("hit", false):
 				small += "\n" + _weakness(sp.element)
+			if id in caught or player.book[id].get("hit", false):
+				small += MonsterBook.habit(sp)
 		var row := _row(_portrait(sp), "%s%s" % [sp._name if seen else "???", "  (%s)" % sp.element if seen and sp.element != "none" else ""], small, sp.battle_frames != null)
 		row.focus_mode = Control.FOCUS_ALL
 		row.focus_entered.connect(func(): row.modulate = Color(1.25, 1.15, 0.85))
@@ -401,6 +403,8 @@ func show_journal() -> void:
 	_entry("The road so far", quests.main_objective(), Color("ffe2a8"))
 	for id in quests.LIST.keys().filter(quests.active):
 		_entry(quests.LIST[id]["title"], quests.objective(id), Color("ffd76b"))
+	for id in Secrets.LIST.keys().filter(func(i): return Secrets.known(i) and not Secrets.found(i)):
+		_entry("A riddle: " + Secrets.LIST[id]["name"].to_lower(), Secrets.LIST[id]["riddle"], Color("a9ecff"))
 	for id in quests.LIST.keys().filter(quests.done):
 		_entry(quests.LIST[id]["title"] + "  (done)", quests.objective(id), Color("8cf07a"), true)
 	if OS.is_debug_build():

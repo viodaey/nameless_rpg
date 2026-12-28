@@ -6,7 +6,7 @@ out=$(mktemp -d)
 # a typing mistake would make every part wait until its time is up
 wrong=$(timeout 20 "$GODOT" --headless --path . res://tests/tests.tscn --quit-after 2 -- none 2>&1 | grep -A1 -E "Parse Error|Compile Error|Failed to load script")
 [ -n "$wrong" ] && echo "$wrong" && exit 1
-[ $# -eq 0 ] && set -- formulas species inventory statuses capture maps walking redrawn spawning save story rescue input ride storm murr bones versions song lute chapters crystal title companions surprise sound hearths hearthfights morning bedtime order orchard toll minutes areas lesson early \
+[ $# -eq 0 ] && set -- formulas species inventory statuses capture maps walking redrawn spawning save story rescue input ride storm murr bones versions song lute chapters crystal title companions surprise sound hearths hearthfights morning bedtime order orchard toll minutes areas lesson early secrets habits cursor \
 	areafights:elder_ent areafights:old_orchard areafights:warbear_evo1 areafights:cantor areafights:drowned \
 	balance:overworld balance:Forest balance:Forest2 balance:cave_001 balance:Deadland balance:orcs balance:Roy \
 	murr/murr2 murr/rumours murr/crack murr/oldsaves murr/murrrules murr/murrfights halls/halls halls/bells halls/warden finale/world finale/skyfall finale/undertown finale/after finale/laststand play/run:1 play/run:0.5

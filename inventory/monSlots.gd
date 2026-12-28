@@ -14,6 +14,8 @@ class_name monSlot
 ## Where you met: a map from quests.PLACES, and at which level
 @export var met := ""
 @export var met_lvl := 0
+## Moves that its kind doesn't know: files in Global/Abilities
+@export var extra := []
 
 
 static func create(sp: Enemy, level: int) -> monSlot:
@@ -25,6 +27,17 @@ static func create(sp: Enemy, level: int) -> monSlot:
 
 func shown_name() -> String:
 	return nickname if nickname != "" else species._name
+
+func moves() -> Array[abilities]:
+	return all_moves(species, extra)
+
+static func all_moves(sp: Enemy, more: Array) -> Array[abilities]:
+	var list: Array[abilities] = sp._abilities.duplicate()
+	for file in more:
+		var a: abilities = load("res://Global/Abilities/%s.tres" % file)
+		if a and not a in list:
+			list.append(a)
+	return list
 
 func max_hp() -> int:
 	return species.max_health_at(lvl)
@@ -58,7 +71,7 @@ func can_evolve() -> bool:
 
 ## Returns the moves it learned by it
 func evolve() -> Array:
-	var before := species._abilities
+	var before := moves()
 	var ratio := float(hp) / max_hp()
 	species = species.evolution
 	hp = roundi(max_hp() * ratio)
@@ -67,7 +80,7 @@ func evolve() -> Array:
 
 func to_dict() -> Dictionary:
 	return {"species": species.id(), "lvl": lvl, "xp": xp, "hp": hp, "mp": mp,
-			"nickname": nickname, "met": met, "met_lvl": met_lvl}
+			"nickname": nickname, "met": met, "met_lvl": met_lvl, "extra": extra}
 
 static func from_dict(d: Dictionary) -> monSlot:
 	var sp := Enemy.by_id(d["species"])
@@ -82,4 +95,5 @@ static func from_dict(d: Dictionary) -> monSlot:
 	m.nickname = str(d.get("nickname", ""))
 	m.met = str(d.get("met", ""))
 	m.met_lvl = int(d.get("met_lvl", 0))
+	m.extra = d.get("extra", [])
 	return m

@@ -31,9 +31,9 @@ func _setup() -> void:
 	Sfx.put("amb_fall", fall, 420)
 	add_interactable($Knight.position, "Talk", _knight, 40)
 	add_interactable(_tile(71, 13), "Read", _stone, 40)
-	add_interactable(_tile(51, 28), "Read", _signpost.bind("North: the crypt.  West: the dock.\nSouthwest, over the bridge: the forest.  East: the camp."), 28)
-	add_interactable(_tile(72, 39), "Read", _signpost.bind("West: the crossroads.  East: the camp."), 28)
-	add_interactable(_tile(29, 39), "Read", _signpost.bind("Forest ahead. Travel in company."), 28)
+	add_interactable(_tile(51, 28), "Read", _signpost.bind("North: the crypt.  West: the dock.\nSouthwest, over the bridge: the forest.  East: the camp.", 1), 28)
+	add_interactable(_tile(72, 39), "Read", _signpost.bind("West: the crossroads.  East: the camp.", 0), 28)
+	add_interactable(_tile(29, 39), "Read", _signpost.bind("Forest ahead. Travel in company.", 2), 28)
 	add_chest($ChestCircle, inv.item_id[1], 2)
 	add_chest($ChestLake, inv.item_id[0], 2)
 	add_chest($ChestNorth, inv.item_id[2], 2)
@@ -206,12 +206,24 @@ func _note() -> void:
 	player.flags["hanne_note"] = true
 	quests.advance("hanne", 1)
 
-func _signpost(text: String) -> void:
+## How many signposts you have read from east to west, the way the sun goes
+var _with_the_sun := 0
+
+## number: counted from the east
+func _signpost(text: String, number: int) -> void:
 	await dialog.say("Signpost", text)
+	_with_the_sun = number + 1 if number == _with_the_sun else int(number == 0)
+	if _with_the_sun == 3:
+		_with_the_sun = 0
+		if Secrets.around("valley"):
+			await Secrets.meet(self, "valley", _tile(29, 39) + Vector2(20, -4))
 
 func _stone() -> void:
 	await dialog.say("", "Most of the runes have worn away.")
 	await dialog.say("", "\"...laid to rest below the mountain, and may no one wake them.\"")
+	if not Secrets.found("valley"):
+		await dialog.say("", "Lower down, somebody has scratched something with a nail. It is much newer.")
+		await Secrets.read("valley")
 
 func _hooded_figure() -> void:
 	if quests.stage("versions") == 4:

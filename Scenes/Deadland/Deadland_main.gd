@@ -189,6 +189,20 @@ func _raid_over(orcs: Array[AnimatedSprite2D]) -> void:
 	_from = player_body.position
 	release()
 
+## A secret, in the gap between the trees of the old orchard
+const STUMP := Vector2(731, 336)
+
+func _stump() -> void:
+	await narrate(["A stump, worn smooth. There are tusk marks in the wood, and words."])
+	await Secrets.read("apple")
+	var apple: item = inv.item_id[2]
+	if not Secrets.around("apple") or inv.count(apple) == 0:
+		return
+	if await dialog.choose("", "You have %d apple%s." % [inv.count(apple), "" if inv.count(apple) == 1 else "s"], ["Leave one on the stump", "Keep them"]) == 1:
+		return
+	inv.sub_item(apple)
+	await Secrets.meet(self, "apple", STUMP + Vector2(34, 4))
+
 func _notches() -> void:
 	await narrate(["Somebody has cut notches into this tree, in neat rows of ten. There are hundreds. The last one is fresh."])
 
@@ -225,6 +239,9 @@ func _orchards() -> void:
 	add_chest($ChestSpring, inv.item_id[4], 2)
 	add_chest($ChestRock, inv.item_id[3], 3)
 	add_interactable(NOTCHES, "Look", _notches, 30)
+	if Secrets.around("apple"):
+		prop("post_cut", STUMP)
+		add_interactable(STUMP + Vector2(0, 6), "Look", _stump, 34)
 	for t in $Dead.get_children():
 		if t.name in _white():
 			t.modulate = WHITE

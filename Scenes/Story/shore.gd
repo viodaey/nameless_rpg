@@ -9,6 +9,8 @@ const PAGES := [
 	[Vector2(1000, 620), Vector2(940, 720), Vector2(1050, 780)],
 	[Vector2(600, 410), Vector2(470, 470), Vector2(640, 340)],
 ]
+## On the sand above the last cliff. No path goes there
+const LONE_POST := Vector2(196, 170)
 ## How far a bolt reaches on the map
 const REACH := 26.0
 
@@ -46,6 +48,9 @@ func _setup() -> void:
 	chest("ChestCliff", Vector2(1056, 84), inv.item_id[3], 2)
 	chest("ChestWest", Vector2(236, 390), inv.item_id[0], 3)
 	chest("ChestBeach", Vector2(1060, 1050), inv.item_id[1], 3)
+	if Secrets.around("shore"):
+		prop("post", LONE_POST)
+		add_interactable(LONE_POST + Vector2(0, 6), "Read", _lone_post, 34)
 	if quests.done("storm"):
 		_minutes()
 	_talk = add_interactable(at, "Talk", _azuur, 44)
@@ -67,6 +72,16 @@ func _pup(at: Vector2) -> void:
 
 func _boat() -> void:
 	await StoryMap.sail("shore")
+
+func _lone_post() -> void:
+	await Secrets.read("shore")
+	if not Secrets.around("shore"):
+		return
+	var windy := inv.party().filter(func(m): return m.species.element == "wind" and m.hp > 0)
+	if windy.is_empty():
+		await narrate(["Something moves behind the trees. It looks at who is with you, and stays there."])
+		return
+	await Secrets.meet(self, "shore", LONE_POST + Vector2(40, 0), windy[0].shown_name())
 
 func _arrive() -> void:
 	freeze()

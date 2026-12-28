@@ -6,7 +6,11 @@ func _halls() -> void:
 	add_exit($Exit, GATE, Vector2(0, -48))
 	add_door("Door", BELLS, Vector2(0, 44), lit(2) and lit(4),
 			"Shut. Two bowls are carved into it: one far to the left, and one far to the right.")
-	look_here("Racks", ["Racks for spears, row after row. Most of them are empty."])
+	add_interactable($Racks.position, "Look", func():
+		await narrate(["Racks for spears, row after row. Most of them are empty."])
+		if not Secrets.found("seat"):
+			await narrate(["Somebody has scratched words into the last one."])
+			await Secrets.read("seat"), 44.0)
 	look_here("MapTable", ["A map, cut into the stone. The towns have been burnt out of it."])
 	look_here("Shields", ["Swords, bent double. A shield with four holes in it. You can put your fist through them."])
 	hall_chest("Chest1", "chest_halls1", inv.item_id[5], 2)

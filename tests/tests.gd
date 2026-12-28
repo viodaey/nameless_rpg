@@ -1,7 +1,7 @@
 extends Node
 ## Run with:  godot --headless --path . res://tests/tests.tscn
 ## or only some parts, which can run side by side:  ... tests.tscn -- maps save
-## (parts: formulas species inventory statuses capture maps walking redrawn spawning save story rescue input ride storm murr bones versions song lute chapters crystal title surprise hearths hearthfights morning bedtime order orchard toll minutes areas lesson early areafights,
+## (parts: formulas species inventory statuses capture maps walking redrawn spawning save story rescue input ride storm murr bones versions song lute chapters crystal title surprise hearths hearthfights morning bedtime order orchard toll minutes areas lesson early areafights secrets habits cursor,
 ##  balance, or one row of it such as balance:Forest)
 ## Exit code is the number of failed checks.
 
@@ -47,7 +47,7 @@ func _ready() -> void:
 	Engine.time_scale = 5
 	var parts := OS.get_cmdline_user_args()
 	if parts.is_empty():
-		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "companions", "surprise", "sound", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areas", "lesson", "early", "areafights"]
+		parts = ["formulas", "species", "inventory", "statuses", "balance", "capture", "maps", "walking", "redrawn", "spawning", "save", "story", "rescue", "input", "ride", "storm", "murr", "bones", "versions", "song", "lute", "chapters", "crystal", "title", "companions", "surprise", "sound", "hearths", "hearthfights", "morning", "bedtime", "order", "orchard", "toll", "minutes", "areas", "lesson", "early", "areafights", "secrets", "habits", "cursor"]
 	for p in parts:
 		var t := Time.get_ticks_msec()
 		if ":" in p:
@@ -1667,3 +1667,249 @@ func test_early() -> void:
 			print("early, %s, lvl %d: %d%% won, %d%% hp left" % [f[0], lvl, won * 100 / 40, left * 100 / 40])
 			if lvl >= 3:
 				check(won * 100 / 40 >= f[2], "%s, level %d, alone: %d%% won" % [f[0], lvl, won * 100 / 40])
+
+## A riddle monster: catches it (or beats it), and goes back to the map
+func secret_fight(id: String, catch_it := true) -> void:
+	if not await until(func(): return sceneManager.in_battle() and sceneManager.current_scene is Control and not sceneManager.busy, 3000):
+		check(false, "%s: nobody shows up" % id)
+		return
+	var b = sceneManager.current_scene
+	var s: Dictionary = Secrets.LIST[id]
+	var move: abilities = load("res://Global/Abilities/%s.tres" % s["knows"])
+	check(b.foes.size() == 1 and b.foes[0].species.id() == s["who"] and move in b.foes[0].known and not move in b.foes[0].species._abilities, "%s: it knows something its kind doesn't" % id)
+	check(b.can_catch, "%s: it can be caught" % id)
+	sceneManager.battle_setup["sure_catch"] = catch_it
+	b.instant = true
+	b.decider = func(_c, x): return {"type": "item", "item": inv.item_id[1], "targets": [x.living(x.foes)[0]]} if catch_it else {"type": "attack", "targets": [x.living(x.foes)[0]]}
+	await until(func(): return not sceneManager.in_battle() and not sceneManager.busy and not sceneManager.map().player_body.frozen)
+	# the scene behind the fight has to end as well before the next map comes
+	for i in 5:
+		await get_tree().process_frame
+
+func test_secrets() -> void:
+	hero()
+	inv.itemInventory.monsterlist.clear()
+	inv.add_item(inv.item_id[1], 30)
+	check(Secrets.count() == 0 and not Secrets.news(), "nothing found yet")
+	# the old wolf: signposts, from east to west
+	var map = await go(MAPS["overworld"])
+	map.player_body.disabled_spawn = true
+	await map._stone()
+	check(Secrets.known("valley"), "the riddle is on the stone")
+	for n in [2, 1, 0, 2, 1]:
+		await map._signpost("...", n)
+	check(not sceneManager.busy and not sceneManager.in_battle(), "any other order does nothing")
+	for n in [0, 1, 2]:
+		await map._signpost("...", n)
+	await secret_fight("valley", false)
+	check(not Secrets.found("valley"), "beating it isn't catching it")
+	for n in [0, 1, 2]:
+		await map._signpost("...", n)
+	await secret_fight("valley")
+	check(Secrets.found("valley") and inv.itemInventory.monsterlist[-1].extra == ["tailwind_1"], "the second time it comes along, with its move")
+	# it keeps that move, also in a save and when it evolves
+	var m := monSlot.from_dict(JSON.parse_string(JSON.stringify(inv.itemInventory.monsterlist[-1].to_dict())))
+	check(m.moves().size() == m.species._abilities.size() + 1, "saved with its move")
+	m.evolve()
+	check(load("res://Global/Abilities/tailwind_1.tres") in Combatant.from_slot(m).known, "and it can use it in a fight")
+	# the seventh lamp
+	map = await go(MAPS["Forest"])
+	map.player_body.disabled_spawn = true
+	check(not map.interactables.any(func(i): return i["prompt"] == "Put it out"), "nobody touches the lamps for no reason")
+	await Secrets.read("lamp")
+	map._lamps_can_go_out()
+	check(map.interactables.filter(func(i): return i["prompt"] == "Put it out").size() == 12, "twelve lamps")
+	await map._put_out(5)
+	check(not sceneManager.busy and map._lamps[5].get_child(0).visible, "the sixth lights itself again")
+	await map._put_out(6)
+	await secret_fight("lamp")
+	# the one on the cliff
+	map = await go(MAPS["shore"])
+	map.player_body.disabled_spawn = true
+	await map._lone_post()
+	check(not sceneManager.busy, "it doesn't come for these two")
+	inv.itemInventory.monsterlist.push_front(monSlot.create(Enemy.by_id("wolfwind_evo1"), 8))
+	await map._lone_post()
+	await secret_fight("shore")
+	# the swept seat
+	map = await go(MAPS["bells"])
+	map.player_body.disabled_spawn = true
+	Halls.coal = 100.0
+	await map._seat()
+	check(not sceneManager.busy and Halls.coal > 0, "nobody sits there in the light")
+	Halls.coal = 0.0
+	await map._seat()
+	check(not sceneManager.busy and not sceneManager.in_battle(), "and nobody attacks you before you have read about him")
+	Halls.coal = 100.0
+	await Secrets.read("seat")
+	await map._seat()
+	check(Halls.coal == 0, "you can blow out the coal")
+	await secret_fight("seat")
+	# sit still
+	map = await go(MAPS["Forest2"])
+	map.player_body.disabled_spawn = true
+	map.player_body.position = map.SIT + Vector2(0, 20)
+	map._sit()
+	await until(func(): return map._sitting)
+	map.player_body.position += Vector2(12, 0)
+	await until(func(): return not map._sitting)
+	check(not sceneManager.busy and not sceneManager.in_battle(), "whoever moves is no stone")
+	map._sit()
+	await secret_fight("stone")
+	# the choir mistress
+	map = await go(MAPS["cave_001"])
+	map.player_body.disabled_spawn = true
+	player.full_heal()
+	await map._mistress()
+	check(not sceneManager.busy, "she doesn't sing for the healthy")
+	player.health = roundi(player.max_health * 0.4)
+	await map._mistress()
+	await secret_fight("mistress")
+	# one apple
+	player.flags["deadland_seen"] = true
+	map = await go(MAPS["Deadland"])
+	map.player_body.disabled_spawn = true
+	while inv.count(inv.item_id[2]) > 0:
+		inv.sub_item(inv.item_id[2])
+	await map._stump()
+	check(not sceneManager.busy, "no apple, no tree")
+	inv.add_item(inv.item_id[2])
+	await map._stump()
+	await secret_fight("apple")
+	check(inv.count(inv.item_id[2]) == 0 and Secrets.count() == Secrets.LIST.size(), "all of them found")
+	# and home to Hanne
+	map = await go(MAPS["H1"])
+	player.flags["has_book"] = true
+	check(Secrets.news(), "Hanne wants to hear about them")
+	await map._hanne()
+	check(not Secrets.news() and "gale_1" in player.flags["learned"], "she tells you how to whistle for the wind")
+	# they are gone from the maps
+	for name in ["Forest", "shore", "Forest2", "cave_001", "Deadland"]:
+		map = await go(MAPS[name])
+		check(not map.interactables.any(func(i): return i["prompt"] == "Put it out" or (name == "Deadland" and i["pos"].distance_to(map.STUMP) < 10)), "%s: nothing left to solve" % name)
+
+## Every family has something you can play against, and small things that make a fight go smoothly
+func test_habits() -> void:
+	new_game(6)
+	inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), 6))
+	var nothing := func(_c, _b): return {"type": "guard"}
+	# wolves stumble over a guard
+	sceneManager.battle_setup = {"enemies": ["wolfnature_evo1"], "lvl": 4}
+	var b = BATTLE.instantiate()
+	b.instant = true
+	b.report_result = false
+	b.decider = nothing
+	b.set_process(false)
+	get_tree().root.add_child(b)
+	var hero_: Combatant = b.party[0]
+	var foe: Combatant = b.foes[0]
+	b._deal(foe, hero_, 5, "none")
+	check(not foe.stumbles, "a hit is a hit")
+	hero_.guarding = true
+	b._deal(foe, hero_, 5, "none")
+	check(foe.stumbles, "a wolf stumbles over a guard")
+	b.result = "escaped"
+	b.queue_free()
+	# thorns, but not for a move
+	sceneManager.battle_setup = {"enemies": ["Ent"], "lvl": 4}
+	b = BATTLE.instantiate()
+	b.instant = true
+	b.report_result = false
+	b.decider = nothing
+	get_tree().root.add_child(b)
+	hero_ = b.party[0]
+	var hp := hero_.hp
+	await b._attack(hero_, b.foes[0])
+	check(hero_.hp < hp, "thorns scratch whoever hits them")
+	hp = hero_.hp
+	await b._use_ability(hero_, load("res://Global/Abilities/Fireball_1.tres"), [b.foes[0]])
+	check(hero_.hp == hp, "a move doesn't touch them")
+	hero_.hp = 1
+	await b._attack(hero_, b.foes[0])
+	check(hero_.hp == 1, "and thorns never knock you out")
+	b.result = "escaped"
+	b.queue_free()
+	# the dead show whom they are after
+	sceneManager.battle_setup = {"enemies": ["skellywarrior_evo1", "skellywarrior_evo1"], "lvl": 4}
+	b = BATTLE.instantiate()
+	b.instant = true
+	b.report_result = false
+	b.decider = nothing
+	get_tree().root.add_child(b)
+	b._prey = b.party[1]
+	b._mark_prey()
+	check(b.party[1].hunted and not b.party[0].hunted, "you can see whom the pack is after")
+	b.result = "escaped"
+	b.queue_free()
+	check(Enemy.by_id("warbear_evo1").winds_up and "warbear_evo1" in Areas.zones("Forest")[0]["who"], "the first forest has something with a heavy blow")
+	for sp in all_species():
+		if sp.catch_rate > 0:
+			check(MonsterBook.habit(sp) != "", "%s has a habit" % sp.id())
+	# a turn of waiting
+	var sweep: abilities = load("res://Global/Abilities/Multistrike_1.tres")
+	var c := Combatant.from_hero()
+	c.mp = 10
+	c.pay(sweep)
+	c.begin_turn()
+	check(not c.can_use(sweep), "Multistrike has to wait a turn")
+	c.begin_turn()
+	check(c.can_use(sweep), "and no more than one")
+
+## The cursor remembers, and the battle speed only counts while nobody chooses
+func test_cursor() -> void:
+	new_game(6)
+	var before := Engine.time_scale
+	var old: String = settings.values["Battle speed"]
+	settings.values["Battle speed"] = "Very fast"
+	sceneManager.battle_setup = {"enemies": ["golem", "golem"], "lvl": 5}
+	var b = BATTLE.instantiate()
+	b.report_result = false
+	get_tree().root.add_child(b)
+	check(is_equal_approx(Engine.time_scale, before * 2.25), "a very fast battle")
+	check(await until(func(): return b.menu.visible), "your turn")
+	check(is_equal_approx(Engine.time_scale, before), "nobody hurries you")
+	var at := func(): return get_viewport().gui_get_focus_owner().text
+	check(at.call() == "Attack", "it starts at Attack")
+	b._choice.emit("ability")
+	await until(func(): return b.menu.visible and b.menu_title.text == "Abilities")
+	var ball: abilities = load("res://Global/Abilities/Fireball_1.tres")
+	b._choice.emit(ball)
+	await until(func(): return not b._targets.is_empty())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var second: Combatant = b._targets[1]
+	b._show_target(1)
+	b._confirm_target()
+	check(await until(func(): return b.menu.visible and b.menu_title.text != "Abilities"), "your turn again")
+	check(at.call() == "Abilities", "the cursor is where you left it")
+	b._choice.emit("ability")
+	await until(func(): return b.menu_title.text == "Abilities" and b.menu.visible)
+	check(at.call().begins_with("Fireball"), "also in the moves (%s)" % at.call())
+	b._choice.emit(ball)
+	await until(func(): return not b._targets.is_empty())
+	check(b._targets[b._target_index] == second, "and on the same enemy")
+	b.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(is_equal_approx(Engine.time_scale, before), "outside a battle time goes on as always")
+	settings.values["Battle speed"] = old
+	# the journal follows the levels: the shore, the mountain, and only then the crypt
+	beginner(6)
+	player.scene_progression["forest"] = 3
+	player.flags["capture"] = true
+	player.flags["ride"] = true
+	for i in 2:
+		player.scene_progression["crypt"] = i
+		player.flags.erase("q_storm")
+		player.flags.erase("q_murr")
+		check("shore" in quests.main_objective(), "first the far shore")
+		player.flags["q_storm"] = quests.DONE
+		check("red demon" in quests.main_objective(), "then the mountain")
+		player.flags["q_murr"] = quests.DONE
+		check("crypt" in quests.main_objective(), "then the crypt")
+	player.scene_progression["crypt"] = 2
+	var said := {}
+	for id in ["bones", "versions", "song"]:
+		said[quests.main_objective()] = true
+		player.flags["q_" + id] = quests.DONE
+	check(said.size() == 3, "and after Roy it says something new every time")

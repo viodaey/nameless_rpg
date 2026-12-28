@@ -40,7 +40,7 @@ func _setup() -> void:
 	add_interactable(Vector2(950, 416), "Read", _books, 36)
 	add_interactable(Vector2(960, 510), "Look", _book, 36)
 	add_interactable(Vector2(1036, 424), "Rest", _rest, 38)
-	mark(SPOT, func(): return not player.flags.get("hanne", false) or _next_report() > 0)
+	mark(SPOT, func(): return not player.flags.get("hanne", false) or _next_report() > 0 or Secrets.news())
 
 func _furniture(file: String, pos: Vector2, width: float) -> Sprite2D:
 	var s := prop(file, pos)
@@ -99,6 +99,9 @@ func _hanne() -> void:
 			"Travel with them for a while. Then come and tell me what they are like."], HANNE)
 		await narrate(["Here, take a copy. It's still mostly empty."], HANNE)
 		dialog.toast("Monster book: in the menu, under Monsters")
+	if player.flags.get("has_book", false):
+		while Secrets.news():
+			await Secrets.tell_hanne()
 	var n := _next_report()
 	if n > 0:
 		player.flags["report_%d" % n] = true
@@ -127,6 +130,9 @@ func _advice() -> String:
 	if inv.party().is_empty():
 		return "Don't travel alone. Weaken a monster, then use a card. It's easier when it is asleep, frozen or stunned."
 	var tips := ["If something big gets ready to hit you, guard. Or kick it.",
+		"Wolves go for whoever is hurt. Let that one guard, and the wolf falls over its own feet.",
+		"The dead all go after the same one. You can see who it is.",
+		"My gran wrote riddles in the back of the book. There is an animal behind every one of them. The first is on the old stone, up the hill from the road.",
 		"Water puts out fire, and fire burns plants. Once you've hit a monster with something it can't stand, it's in the book.",
 		"An ordinary attack gives you a bit of MP back."]
 	var weak := inv.party().filter(func(m): return m.species.evolution != null and m.species.evo_lvl - m.lvl <= 3 and m.species.evo_lvl > m.lvl)

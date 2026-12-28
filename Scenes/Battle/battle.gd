@@ -25,6 +25,10 @@ const HEAVY := 2.0
 ## Guarding costs less time than doing something
 const GUARD_CHARGE := 0.4
 const INSTINCT := 0.65
+## How much later the next turn of a hunter comes, after biting into a guard
+const STUMBLE := 0.35
+## The share of your HP that a plain hit on something with thorns costs you
+const THORNS := 0.07
 const ELEMENT_COLORS := {
 	"fire": Color("ff8a3d"), "water": Color("5cb3ff"), "ice": Color("a9ecff"),
 	"earth": Color("d3a566"), "elec": Color("ffe95c"), "wind": Color("c8f7d8"),
@@ -67,6 +71,10 @@ var instant := false
 ## Tests turn this off to look at the result themselves
 var report_result := true
 
+## What each of them did last: {combatant: {menu title: value, "target": combatant}}. The cursor starts there next time
+var _last := {}
+## How fast time went before the battle
+var _time_scale := 1.0
 var _row_of := {}
 var _guarded_at := {}
 var _targets: Array[Combatant] = []
@@ -98,7 +106,17 @@ func _ready() -> void:
 		var boss := foes.filter(func(f): return f.species.music != "battle01")
 		AudioPlayer.play_music_level(setup.get("music", (boss[0] if not boss.is_empty() else foes[0]).species.music))
 		Sfx.around("")
+	_time_scale = Engine.time_scale
+	_hurry(true)
 	_run.call_deferred()
+
+func _exit_tree() -> void:
+	_hurry(false)
+
+## The battle speed from the settings. Off while you choose, and when the fight is over
+func _hurry(on: bool) -> void:
+	if not instant:
+		Engine.time_scale = _time_scale * (settings.battle_speed() if on else 1.0)
 
 func _create_party(setup: Dictionary) -> void:
 	if setup.has("as"):
@@ -143,6 +161,9 @@ func _create_foes(setup: Dictionary, map: MapScene) -> void:
 			f.hp = f.max_hp
 			f.damage = roundi(f.damage * FULL_PARTY_DAMAGE)
 		f.hp = maxi(1, roundi(f.hp * setup.get("foe_hp", 1.0)))
+		if i == 0 and setup.has("knows"):
+			f.extra = setup["knows"]
+			f.known = monSlot.all_moves(f.species, f.extra)
 		foes.append(f)
 		player.meet(id)
 	# tell doubles apart
@@ -234,7 +255,9 @@ func _run() -> void:
 			_refresh_charge()
 			continue
 		await _take_turn(next)
-		next.charge = GUARD_CHARGE if next.guarding and next.turns == _guarded_at.get(next, -1) else 0.0
+		next.charge = GUARD_CHARGE if next.guarding and next.turns == _guarded_at.get(next, -1) else -STUMBLE if next.stumbles else 0.0
+		next.stumbles = false
+		_mark_prey()
 		_refresh_charge()
 		_check_end()
 	await _finish()
@@ -279,7 +302,9 @@ func _take_turn(c: Combatant) -> void:
 			_row_of[c].highlight(true)
 			c.unit.active = true
 			sound("turn_ready")
+			_hurry(false)
 			action = await _ask(c)
+			_hurry(true)
 			_row_of[c].highlight(false)
 			c.unit.active = false
 		await perform(c, action)
@@ -287,7 +312,9 @@ func _take_turn(c: Combatant) -> void:
 	_refresh(c)
 	# somebody who couldn't move didn't do anything
 	if rule and result == "" and skip == "":
+		_hurry(false)
 		await rule.after_turn(c)
+		_hurry(true)
 
 ## action: {"type": "attack"|"ability"|"item"|"escape", "ability", "item", "targets"}
 func perform(c: Combatant, action: Dictionary) -> void:
@@ -299,7 +326,11 @@ func perform(c: Combatant, action: Dictionary) -> void:
 		"guard": await _guard(c)
 		"windup": await _wind_up(c, action["targets"][0])
 		"heavy": await _heavy(c, action["targets"][0])
-		"rule": await rule.perform(c, action["value"])
+		"rule":
+			# it can hold a piece on the lute, and that has its own rhythm
+			_hurry(false)
+			await rule.perform(c, action["value"])
+			_hurry(true)
 
 func _guard(c: Combatant) -> void:
 	c.guarding = true
@@ -349,6 +380,10 @@ func _attack(c: Combatant, target: Combatant) -> void:
 		await c.unit.lunge()
 	_play_fx("slash" if c.is_hero else "gash", target)
 	_deal(c, target, c.damage, "none")
+	# branches and thorns: better use a move. It never knocks you out
+	if target.species and target.species.instinct == "thorns" and c.hp > 1:
+		say("%s scratches itself on the thorns." % c.name if not c.is_hero else "You scratch yourself on the thorns.")
+		_hurt(c, mini(c.hp - 1, maxi(1, roundi(c.max_hp * THORNS))), ELEMENT_COLORS["nature"])
 	await wait(0.55)
 
 func _use_ability(c: Combatant, a: abilities, targets: Array) -> void:
@@ -403,6 +438,10 @@ func _deal(by: Combatant, target: Combatant, raw: float, element: String) -> int
 	var crit := randi_range(1, 100) <= by.critc
 	raw *= by.fury() * (0.5 if target.guarding else 1.0)
 	target.last_hit_by = by
+	# whoever jumps at the weakest one lands badly when that one is ready for it
+	if by.is_foe and target.guarding and by.species.instinct == "weakest" and not by.stumbles:
+		by.stumbles = true
+		say("[color=#9fd0ff]%s bounces off the guard and stumbles.[/color]" % by.name)
 	if element != "none" and target.is_foe:
 		# from now on you know how it takes this
 		player.meet(target.species.id())["hit"] = true
@@ -488,6 +527,9 @@ func _capture(card: item, target: Combatant) -> void:
 	if sceneManager.map():
 		m.met = sceneManager.map().scene_file_path.get_file().get_basename()
 	m.met_lvl = m.lvl
+	m.extra = target.extra.duplicate()
+	if sceneManager.battle_setup.has("secret"):
+		player.flags["found_" + sceneManager.battle_setup["secret"]] = true
 	_new_friends.append(m)
 	inv.add_monster(m)
 	player.meet(target.species.id())["caught"] = true
@@ -587,6 +629,15 @@ func _prefer(c: Combatant, enemies: Array) -> Combatant:
 			return _prey
 	return anyone
 
+## Shows whom the ones that hunt together are after, so that you can guard with the right one
+func _mark_prey() -> void:
+	var pack := living(foes).filter(func(f): return f.species.instinct == "together")
+	for p in party:
+		var hunted: bool = p == _prey and p.alive() and not pack.is_empty()
+		if hunted != p.hunted:
+			p.hunted = hunted
+			_refresh(p)
+
 func _ask(c: Combatant) -> Dictionary:
 	while true:
 		var main := [
@@ -599,12 +650,14 @@ func _ask(c: Combatant) -> Dictionary:
 		]
 		if rule:
 			main = rule.options(c, main)
-		var picked = await _pick("%s's turn" % c.name, main, false)
+		var mine: Dictionary = _last.get_or_add(c, {})
+		var picked = await _pick("%s's turn" % c.name, main, false, mine.get("main"))
+		mine["main"] = picked
 		if picked is Dictionary:
 			return {"type": "rule", "value": picked}
 		match picked:
 			"attack":
-				var t = await _pick_target(living(foes), false, _hint.bind(c, c.damage, "none"))
+				var t = await _pick_target(living(foes), false, _hint.bind(c, c.damage, "none"), mine)
 				if t != null:
 					return {"type": "attack", "targets": t}
 			"escape":
@@ -612,20 +665,22 @@ func _ask(c: Combatant) -> Dictionary:
 			"guard":
 				return {"type": "guard"}
 			"ability":
-				var a = await _pick("Abilities", c.known.map(_ability_option.bind(c)))
+				var a = await _pick("Abilities", c.known.map(_ability_option.bind(c)), true, mine.get("ability"))
 				if a == null:
 					continue
+				mine["ability"] = a
 				var side := living(party if a.target == "ally" else foes)
 				var t = await _pick_target(side, a.target_amount > 1, _hint.bind(c, c.power(a), a.eff_1_ele) if a.eff_1 == "dmg"
-						else (func(x): return "+%d HP" % mini(x.max_hp - x.hp, c.healing(a, x))) if a.eff_1 == "heal" else Callable())
+						else (func(x): return "+%d HP" % mini(x.max_hp - x.hp, c.healing(a, x))) if a.eff_1 == "heal" else Callable(), mine)
 				if t != null:
 					return {"type": "ability", "ability": a, "targets": t}
 			"item":
-				var i = await _pick("Items", inv.itemInventory.list.map(_item_option))
+				var i = await _pick("Items", inv.itemInventory.list.map(_item_option), true, mine.get("item"))
 				if i == null:
 					continue
+				mine["item"] = i
 				var t = await _pick_target(item_targets(i), false,
-						func(x): return "%d%% chance" % capture_chance(i, x) if i.effects.has("Capture") else "")
+						func(x): return "%d%% chance" % capture_chance(i, x) if i.effects.has("Capture") else "", mine)
 				if t != null:
 					return {"type": "item", "item": i, "targets": t}
 	return {}
@@ -667,8 +722,9 @@ func item_targets(it: item) -> Array[Combatant]:
 		return living(party).filter(func(p): return p.mp < p.max_mp)
 	return living(party)
 
-## Shows buttons and waits for a click. Returns the value, or null for "back"
-func _pick(title: String, options: Array, can_go_back := true) -> Variant:
+## Shows buttons and waits for a click. Returns the value, or null for "back".
+## The cursor starts at "last", if you can still choose that
+func _pick(title: String, options: Array, can_go_back := true, last: Variant = null) -> Variant:
 	menu_title.text = title
 	for b in menu_grid.get_children():
 		menu_grid.remove_child(b)
@@ -704,14 +760,18 @@ func _pick(title: String, options: Array, can_go_back := true) -> Variant:
 		b.mouse_entered.connect(b.grab_focus)
 		menu_grid.add_child(b)
 	menu.show()
-	menu_grid.get_child(0).grab_focus()
+	var start := 0
+	for i in options.size():
+		if last != null and typeof(options[i]["value"]) == typeof(last) and options[i]["value"] == last and not options[i].get("disabled", false):
+			start = i
+	menu_grid.get_child(start).grab_focus()
 	menu.set_meta("back", can_go_back)
 	var value = await _choice
 	menu.hide()
 	return value
 
-## Returns the chosen targets, or null for "back"
-func _pick_target(options: Array[Combatant], all := false, hint := Callable()) -> Variant:
+## Returns the chosen targets, or null for "back". "mine" remembers whom you went for, friend or foe
+func _pick_target(options: Array[Combatant], all := false, hint := Callable(), mine := {}) -> Variant:
 	if options.is_empty():
 		return null
 	_targets = options
@@ -720,13 +780,16 @@ func _pick_target(options: Array[Combatant], all := false, hint := Callable()) -
 	_target_all = all
 	for t in _targets:
 		t.unit.hint.text = hint.call(t) if hint.is_valid() else ""
-	_target_index = 0
-	_show_target(0)
+	var side := "foe" if _targets[0].is_foe else "friend"
+	_target_index = maxi(0, _targets.find(mine.get(side)))
+	_show_target(_target_index)
 	banner.text = "Choose a target   [E] confirm   [Esc] back"
 	banner.modulate.a = 1
 	# don't let the key press that opened this also confirm it
 	await get_tree().process_frame
 	var value = await _choice
+	if value != null and not all:
+		mine[side] = value[0]
 	banner.modulate.a = 0
 	for t in _targets:
 		t.unit.selected = false
@@ -876,6 +939,7 @@ func _shake_screen() -> void:
 # --- the end -----------------------------------------------------------------
 
 func _finish() -> void:
+	_hurry(false)
 	AudioPlayer.calling = 0.0
 	for c in party:
 		c.write_back()
