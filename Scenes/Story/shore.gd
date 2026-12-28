@@ -48,9 +48,15 @@ func _setup() -> void:
 	chest("ChestCliff", Vector2(1056, 84), inv.item_id[3], 2)
 	chest("ChestWest", Vector2(236, 390), inv.item_id[0], 3)
 	chest("ChestBeach", Vector2(1060, 1050), inv.item_id[1], 3)
+	_islet()
 	if Secrets.around("shore"):
 		prop("post", LONE_POST)
 		add_interactable(LONE_POST + Vector2(0, 6), "Read", _lone_post, 34)
+	if quests.stage("lamp") > 0:
+		# the anchor chain of the last city, see skyway.gd
+		prop("sky_chain", Skyway.CHAIN)
+		add_interactable(Skyway.CHAIN + Vector2(0, 14), "Climb", _climb, 34)
+		mark(Skyway.CHAIN + Vector2(0, 20), func(): return quests.stage("lamp") == 1)
 	if quests.done("storm"):
 		_minutes()
 	_talk = add_interactable(at, "Talk", _azuur, 44)
@@ -58,7 +64,40 @@ func _setup() -> void:
 	$Gate2.body_entered.connect(_gate.bind(2))
 	$Top.body_entered.connect(_gate.bind(3))
 
+# --- the island: you see it from the beach, but there is no boat to it ---------
+
+const ISLET := Vector2(60, 446)
+const ISLET_LAYER := 1 << 10
+
+func _islet() -> void:
+	prop("islet", ISLET + Vector2(0, 22)).z_index = -8
+	prop("three_cups", ISLET + Vector2(4, -10))
+	var spot := add_interactable(ISLET + Vector2(4, -4), "Look", func(): await narrate([
+		"A flat stone, with three cups on it. One of them is broken.",
+		"There is a letter scratched under each cup. An R, a W, and a J."]), 26)
+	spot["away"] = true
+	# the sea is one big wall, so whoever is on the island gets walls of its own
+	var shore := StaticBody2D.new()
+	shore.collision_layer = ISLET_LAYER
+	shore.collision_mask = 0
+	for i in 16:
+		var c := CollisionShape2D.new()
+		var s := SegmentShape2D.new()
+		s.a = Vector2.from_angle(TAU * i / 16) * Vector2(36, 18)
+		s.b = Vector2.from_angle(TAU * (i + 1) / 16) * Vector2(36, 18)
+		c.shape = s
+		shore.add_child(c)
+	shore.position = ISLET + Vector2(0, 11)
+	add_child(shore)
+	Field.ferry(self, Vector2(158, 440), ISLET + Vector2(20, 2), _on_islet)
+
+func _on_islet(yes: bool) -> void:
+	player_body.collision_mask = ISLET_LAYER if yes else 1
+	player_body.disabled_spawn = yes
+
 func _enter() -> void:
+	if player_body.position.distance_to(ISLET) < 48:
+		_on_islet(true)
 	if player.flags.get("arriving", false):
 		player.flags.erase("arriving")
 		_arrive()
@@ -288,7 +327,21 @@ func _on_top() -> void:
 	add_interactable($AzuurTop.position, "Talk", _azuur, 44)
 	release()
 
+func _climb() -> void:
+	if Tonight.now():
+		return
+	sceneManager.goto_scene("res://Scenes/Story/skyway.tscn")
+
 func _after() -> void:
+	if quests.stage("lamp") == 1 and not player.flags.get("azuur_chain", false):
+		player.flags["azuur_chain"] = true
+		await narrate(["It came down in the night. That's an anchor chain, one of ours.",
+			"I gave that city an order. I don't think I should be the first one to knock."], WHO)
+		return
+	if quests.done("lamp") and not player.flags.get("azuur_lamp", false):
+		player.flags["azuur_lamp"] = true
+		await narrate(["So there was one missing, and he waited.", "I counted cities that night. He counted people."], WHO)
+		return
 	if quests.stage("song") == 1 and not quests.heard(0):
 		await narrate(["The song? Every people had one part, and nobody was told the others. Ours is the beginning.", "Listen."], WHO)
 		if await Lute.learn("The start of the song, the part of the sky", quests.SONG.slice(0, 4)):

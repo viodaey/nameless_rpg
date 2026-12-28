@@ -12,6 +12,8 @@ func _halls() -> void:
 	add_door("Door", MUSTER, Vector2(0, 44), lit(1) and lit(2), "Shut. Two cold bowls stand beside it.")
 	add_door("Side", BELLS, Vector2(0, 44), player.flags.get("halls_open", false), "A smaller door. It is barred from the other side.")
 	look_here("Claws", ["Scratches in the rock, high above your head. Four at a time."])
+	Field.dark(self, "notches", Vector2(134, 704), ["An old doorpost, with notches in it. There are signs beside them that you can't read.",
+		"The highest notch is far above your head. The lowest one comes up to your chest, and next to it somebody drew a flower."], [])
 	look_here("OldDoors", ["Two bronze doors lie flat on the ground. They were broken from the inside."])
 	if not (lit(1) or lit(2)):
 		mark($Bowl0.position, func(): return coal <= 0 and not (lit(1) or lit(2)))

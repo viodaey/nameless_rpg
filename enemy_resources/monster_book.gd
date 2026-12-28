@@ -47,6 +47,12 @@ const LINES := {
 	"cinderwraith": "Found where there has been a great fire.",
 	"drowned": "Soldiers who never made it across the river.",
 	"res_battle_spider": "Has eight legs, and uses all of them.",
+	"mole": "Every one of them wears a scarf. It digs up what others have buried.",
+	"turtle": "So old that things grow on it. It doesn't mind passengers.",
+	"salamander": "Sleeps in campfires. Look before you put on more wood.",
+	"cloudsheep": "It looks soft. It is mostly thunder.",
+	"skyray": "Swims through the air as if it were water. Rain tastes of salt when one has passed.",
+	"moth": "Carries its own light, and still flies into every lamp.",
 }
 
 ## How it fights, and what to do about it

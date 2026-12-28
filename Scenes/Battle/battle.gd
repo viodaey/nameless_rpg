@@ -98,6 +98,11 @@ func _ready() -> void:
 	_create_party(setup)
 	_create_foes(setup, map)
 	_place()
+	if int(player.flags.get("soup", 0)) > 0 and not setup.has("as"):
+		# Tove's soup, see town.gd
+		player.flags["soup"] = int(player.flags["soup"]) - 1
+		for c in party:
+			c.charge = maxf(c.charge, 0.7)
 	rule = setup.get("rule")
 	if rule:
 		rule.battle = self

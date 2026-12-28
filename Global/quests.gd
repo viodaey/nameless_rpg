@@ -33,6 +33,15 @@ const LIST := {
 		2: "The girl in the last fire lost a shoe. You have seen it before, in Murr's den.",
 		3: "Take Tilly's shoe home. There is a doorpost with names on it, close to the beach of Saltmere.",
 		99: "Murr knocked, and Tilly got away. Her brother Roy never knew."}},
+	"town": {"title": "There Is Soup", "steps": {
+		1: "Tove lives in the burnt town, south of the road. When the world gets safer, more people may come. Have a look now and then.",
+		2: "The town has a bell, but no name. The board by the road is still empty.",
+		99: "People live in the burnt town again. It has a name, and one of the doors is yours."}},
+	"lamp": {"title": "The Light Left On", "steps": {
+		1: "When the bell rang, something long came down out of the clouds, on the cliff of the far shore. Azuur has his post there.",
+		2: "You have reached the last city. Everything is swept, and nobody is there. The lamp is in the tower at the north end.",
+		3: "The weathercock in the east of the city keeps the clouds shut, so nobody can see the lamp from below. It runs on a spring.",
+		99: "The clouds are open. Ivo's daughter was late, but she had a grandson, and there was a plate."}},
 	"hanne": {"title": "Back for Supper", "steps": {
 		1: "The pixies saw an old woman in the middle of their forest, with wolves around her.",
 		2: "Hanne is back home, in the house by the road. She has a book to show you.",
@@ -96,20 +105,26 @@ const SCENES := {
 	"saltmere": "res://Scenes/Story/saltmere.tscn",
 	"roy": "res://Scenes/Cave/cave_00b.tscn",
 	"dock": "res://Scenes/Overworld/overworld.tscn",
+	"town": "res://Scenes/Story/town.tscn",
+	"skyway": "res://Scenes/Story/skyway.tscn", "lastcity": "res://Scenes/Story/lastcity.tscn",
 }
 
 
 const PLACES := {
 	"overworld": "The valley", "H1": "The house by the road", "Forest": "The pixies' forest", "Forest2": "The deep forest",
-	"cave_001": "The crypt", "cave_00b": "Roy's hall", "Deadland": "The dead lands", "river": "The painted river",
+	"cave_001": "The crypt", "crypt_a": "The candle rooms", "crypt_b": "The candle rooms", "cave_00b": "Roy's hall", "Deadland": "The dead lands", "river": "The painted river",
 	"shore": "The far shore", "den": "The end of the halls", "crater": "The mountain, long ago", "below": "Below the world", "skyfall": "The fallen city", "undertown": "The town below", "saltmere": "Saltmere",
-	"gate": "The hollow mountain", "muster": "The hall of spears", "bells": "The singing hall",
+	"town": "The burnt town", "skyway": "Above the clouds", "lastcity": "The last city", "gate": "The hollow mountain", "muster": "The hall of spears", "bells": "The singing hall",
 }
 
 func place(scene: String) -> String:
 	var id := scene.get_file().get_basename()
 	if id == "den" and demon() == "Murr":
 		return "Murr's den"
+	if id == "town":
+		# not over there: a script that is always loaded can't ask for a map
+		var many := ["tove", "rafe", "kite", "obe", "urga", "bell"].filter(func(w): return player.flags.get("town_" + w, false)).size()
+		return player.flags.get("town_name", "The burnt town" if many < 3 else "The town without a name")
 	return PLACES.get(id, "Somewhere")
 
 ## The demon only has a name once he has told it to you, or somebody who was there has
@@ -154,7 +169,11 @@ func main_objective() -> String:
 	if done("song"):
 		if int(player.flags.get("feast", 0)) == 1:
 			return "The song is finished. Everybody is waiting for you at the campfire."
-		return "The song is finished. Far up, above the clouds, there is a light that isn't a star."
+		if done("lamp"):
+			return "The song is finished, and the last city has been found. Everybody who was missing has been counted."
+		if stage("lamp") > 0:
+			return objective("lamp")
+		return "The song is finished. Far up, above the clouds, there is a light that isn't a star." + (" The bell in the town might reach it." if player.flags.get("town_bell", false) else "")
 	if not player.flags.get("ride", false):
 		return "Roy the Terrible is beaten. He said that something was calling him. Talk to the hooded figure at the dock."
 	for id in ["storm", "murr", "bones", "versions", "song"]:
@@ -226,6 +245,7 @@ func jump(c: Dictionary) -> void:
 			"chest_halls1", "chest_halls2", "muster.tscn/chest_halls1", "bells.tscn/chest_halls2", "bell_heard", "wim_bell", "wim_quiet", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "below_met", "sky_seen", "sky_bells", "sky_flock", "town_seen", "voices", "tonight_seen", "feast", "comes_pixie", "comes_quill", "comes_gnome", "comes_grakk", "comes_maud", "hanne_tonight", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen", "pixie_rows", "pixie_sang", "pixie_heard", "pixie_stone", "orcs_met", "white_trees",
 			"hearth_0", "hearth_1", "hearth_2", "hearth_lesson", "saltmere_seen", "roy_home", "murr_shoe",
 			"maud", "maud_tilly", "chimneys", "chimney_down",
+			"town_tove", "town_rafe", "town_kite", "town_obe", "town_urga", "town_bell", "town_name", "town_grew", "soup", "urga_met", "own_door", "bell_new", "lamp_answers", "skyway_seen", "cock_down", "ivo_supper", "azuur_chain", "azuur_lamp",
 			"ring", "levers", "bear_chest", "morning_0", "morning_1", "morning_2", "shard_0", "shard_1", "shard_2", "drowned_down",
 			"page_0", "page_1", "page_2", "minutes_read", "forest_told"]:
 		player.flags.erase(f)

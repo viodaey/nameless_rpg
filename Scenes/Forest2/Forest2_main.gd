@@ -16,6 +16,7 @@ var sleeper: AnimatedSprite2D
 func _setup() -> void:
 	add_exit($Forest2Exit, "res://Scenes/Forest/Forest.tscn", Vector2(-34, -16))
 	add_chest($item_1, inv.item_id[5], 2)
+	Field.brambles(self, "deep", Vector2(1408, 180), 60)
 	add_chest($Item_2, inv.item_id[4], 1)
 	add_chest($ChestDeep, inv.item_id[3], 3)
 	actor("kabout", $Gnome.position, false)

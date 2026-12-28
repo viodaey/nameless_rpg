@@ -43,7 +43,7 @@ func story(name: String) -> Dictionary:
 		"ent": return {"enemies": ["elder_ent"], "lvl": s["ent"], "rule": BossRule.new("", {0.75: [], 0.5: [], 0.25: []}, 0.88, true)}
 		"chimney": return {"enemies": ["hearth_golem"], "lvl": s["chimney"], "rule": HearthRule.new()}
 		"graves": return {"enemies": ["cantor", "skellywarrior_evo1"], "lvl": s["graves"]}
-		"roy": return {"enemies": ["roy_the_terrible"], "lvl": s["roy"], "rule": BossRule.new("", {0.75: [], 0.5: [], 0.2: []}, 1.07)}
+		"roy": return {"enemies": ["roy_the_terrible"], "lvl": s["roy"], "rule": RoyRule.new("", {0.75: [], 0.5: [], 0.2: []}, 1.07)}
 		"flock": return {"enemies": ["birdman_Evo2", "birdman_evo3", "birdman_Evo2"], "lvl": s["flock"]}
 		"voices": return {"enemies": ["cinderwraith", "cinderwraith", "cinderwraith"], "lvl": s["voices"]}
 		"bones": return {"enemies": ["skellywarrior_evo1", "skellywarrior_evo1"], "lvl": s["bones"]}

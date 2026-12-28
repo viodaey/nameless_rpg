@@ -51,6 +51,7 @@ func _setup() -> void:
 	for i in _pictures:
 		add_interactable(Vector2(_pictures[i].position.x, 292), "Look", _look_at.bind(i), 44)
 	add_interactable($DenDoor.position + Vector2(0, 14), "Squeeze through", _to_den, 34)
+	Field.dark(self, "paint", Vector2(553, 276), ["Pots of paint, eleven of them, in a row. Most have dried out long ago.", "The red one is still wet."], [[3, 2]])
 	add_interactable($Boat.position + Vector2(-30, -10), "Boat", _boat, 60)
 	add_interactable($Shrine.position, "Look", _shrine, 46)
 	add_interactable(Vector2(272, 424), "Look", _posts, 60)

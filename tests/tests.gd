@@ -13,11 +13,15 @@ const MAPS := {
 	"Forest2": "res://Scenes/Forest2/Forest2.tscn",
 	"cave_001": "res://Scenes/Cave/cave_001.tscn",
 	"cave_00b": "res://Scenes/Cave/cave_00b.tscn",
+	"crypt_a": "res://Scenes/Cave/crypt_a.tscn",
+	"crypt_b": "res://Scenes/Cave/crypt_b.tscn",
 	"Deadland": "res://Scenes/Deadland/Deadland.tscn",
 	"river": "res://Scenes/Story/river.tscn",
 	"shore": "res://Scenes/Story/shore.tscn",
 	"den": "res://Scenes/Story/den.tscn",
 	"gate": "res://Scenes/Story/gate.tscn",
+	"town": "res://Scenes/Story/town.tscn",
+	"skyway": "res://Scenes/Story/skyway.tscn", "lastcity": "res://Scenes/Story/lastcity.tscn",
 	"muster": "res://Scenes/Story/muster.tscn",
 	"bells": "res://Scenes/Story/bells.tscn",
 	"crater": "res://Scenes/Story/crater.tscn",
@@ -163,7 +167,9 @@ func smart(c: Combatant, b) -> Dictionary:
 	var potion: item = inv.item_id[0]
 	if c.hp < c.max_hp * 0.35 and inv.count(potion) > 0:
 		return {"type": "item", "item": potion, "targets": [c]}
-	if foes.any(func(f): return f.winding == c):
+	if b.rule is RoyRule and b.rule.can_step(c):
+		return {"type": "rule", "value": {"front": true}}
+	if foes.any(func(f): return f.winding == c) and not (b.rule is RoyRule and b.rule.in_front):
 		return {"type": "guard"}
 	# whatever does most, on the one that is almost down
 	var best := {"type": "attack", "targets": [foes[0]]}
@@ -189,7 +195,14 @@ func simple(c: Combatant, b) -> Dictionary:
 		return {"type": "item", "item": potion, "targets": [c]}
 	return {"type": "attack", "targets": [foes[0]]}
 
+## Remembers what happened in the last fight, so every fight needs its own
+func roy_rule() -> RoyRule:
+	return RoyRule.new("Roy", {0.75: [], 0.5: [], 0.2: []}, 1.07)
+
 func fight(setup: Dictionary, choose := smart) -> Node:
+	if setup.has("make_rule"):
+		setup = setup.duplicate()
+		setup["rule"] = setup["make_rule"].call()
 	sceneManager.battle_setup = setup
 	var b := BATTLE.instantiate()
 	b.instant = true
@@ -300,16 +313,22 @@ func test_balance(only := "") -> void:
 					if bot == smart:
 						check(r[0] >= bands[helpers], "%s lvl %d with %d monsters: %d%% won" % [map_name, lvl, helpers, r[0]])
 				print(out)
-	for boss in [["orcs", ["orc_evo2", "orc_evo1", "orc_evo1"], [3, 5, 7]], ["Roy", ["roy_the_terrible"], [12, 14, 16]]]:
+	for boss in [["orcs", ["orc_evo2", "orc_evo1", "orc_evo1"], [3, 5, 7]], ["Roy", ["roy_the_terrible"], [12, 14, 16]], ["cock", ["weathercock"], [15, 17, 19]]]:
 		if only != "" and only != boss[0]:
 			continue
 		for lvl in boss[2]:
-			var out := "%-6s hero lvl %2d" % [boss[0], lvl]
-			for helpers in 4:
-				var setup := {"enemies": boss[1], "lvl": 16 if boss[0] == "Roy" else clampi(lvl, 3, 9), "can_escape": false}
-				var r: Array = await rate(30, lvl, helpers, setup, smart, maxi(1, lvl - 1))
-				out += " | +%d won %3d%% hp %2d%% t%4.1f" % [helpers, r[0], r[1], r[2]]
-			print(out)
+			for bot in [smart, simple]:
+				var out := "%-6s hero lvl %2d %-6s" % [boss[0], lvl, bot.get_method()]
+				for helpers in 4:
+					var setup := {"enemies": boss[1], "lvl": Areas.STORY["roy"] if boss[0] == "Roy" else clampi(lvl, 3, 9), "can_escape": false}
+					if boss[0] == "Roy":
+						setup["make_rule"] = roy_rule
+					if boss[0] == "cock":
+						setup["lvl"] = Areas.STORY["cock"]
+						setup["make_rule"] = func(): return CockRule.new()
+					var r: Array = await rate(30, lvl, helpers, setup, bot, maxi(1, lvl - 1))
+					out += " | +%d won %3d%% hp %2d%% t%4.1f" % [helpers, r[0], r[1], r[2]]
+				print(out)
 
 func test_capture() -> void:
 	new_game(6)
@@ -345,11 +364,12 @@ func test_maps() -> void:
 	# every exit leads somewhere, and leads back without bouncing
 	var routes := [
 		["overworld", "CaveEntrance", "cave_001"], ["cave_001", "CaveExit", "overworld"],
+		["overworld", "TownRoad", "town"], ["town", "North", "overworld"], ["skyway", "North", "lastcity"], ["lastcity", "South", "skyway"],
 		["overworld", "ForestEntrance", "Forest"], ["Forest", "ForestExit", "overworld"],
 		["overworld", "H1Entrancefront", "H1"], ["H1", "H1Exitfront", "overworld"],
 		["overworld", "H1Entranceback", "H1"], ["H1", "H1Exitback", "overworld"],
 		["Forest", "Forest2Entrance", "Forest2"], ["Forest2", "Forest2Exit", "Forest"],
-		["cave_001", "CaveRoyEntrance", "cave_00b"], ["cave_00b", "CaveExit", "cave_001"],
+		["cave_001", "CaveRoyEntrance", "crypt_a"], ["crypt_a", "In", "cave_001"], ["crypt_b", "In", "crypt_a"], ["crypt_b", "Out", "cave_00b"], ["cave_00b", "CaveExit", "crypt_b"],
 		["Deadland", "Cave_00bEntrance", "cave_00b"],
 	]
 	for r in routes:
@@ -382,7 +402,12 @@ func test_walking() -> void:
 	player.flags["q_storm"] = quests.DONE
 	player.flags["q_toll"] = 1
 	player.flags["q_minutes"] = 1
-	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "cave_00b", "river", "shore", "gate", "muster", "bells", "den", "below", "skyfall", "undertown", "saltmere", "Deadland"]:
+	player.flags["tunnel_meadow"] = true
+	player.flags["burnt_deep"] = true
+	for who in Town.COMERS:
+		player.flags["town_" + who] = true
+	player.flags.merge({"crypt_a_done": true, "crypt_b_done": true}, true)
+	for name in ["overworld", "H1", "Forest", "Forest2", "cave_001", "crypt_a", "crypt_b", "cave_00b", "river", "shore", "gate", "muster", "bells", "den", "below", "skyfall", "undertown", "saltmere", "Deadland", "town"]:
 		player.flags.merge({"bowls_gate": 7, "bowls_muster": 31, "bowls_bells": 15, "warden_down": true, "halls_open": true}, true)
 		var map := await go(MAPS[name])
 		map.player_body.disabled_spawn = true
@@ -393,7 +418,7 @@ func test_walking() -> void:
 		await get_tree().physics_frame
 		var seen := reachable(map)
 		var goals := {}
-		for i in map.interactables:
+		for i in map.interactables.filter(func(i): return not i.get("away", false)):
 			goals[i["prompt"] + str(i["pos"])] = [i["pos"], i["radius"]]
 		for n in map.find_children("*", "Area2D", true, false):
 			if n.collision_mask > 0:
@@ -616,6 +641,7 @@ func reachable(map: MapScene) -> Dictionary:
 	for n in map.get_children():
 		if n is Area2D and n.name in MAP_EXITS:
 			starts.append(map.to_local(n.find_children("*", "CollisionShape2D", true, false)[0].global_position))
+	starts.append_array(map.tunnels)
 	for s in starts:
 		for dx in range(-8, 9):
 			for dy in range(-8, 9):
@@ -1913,3 +1939,434 @@ func test_cursor() -> void:
 		said[quests.main_objective()] = true
 		player.flags["q_" + id] = quests.DONE
 	check(said.size() == 3, "and after Roy it says something new every time")
+
+## Presses E at the interactable that is closest to a spot
+func press_at(map: MapScene, pos: Vector2) -> void:
+	var list := map.interactables.duplicate()
+	list.sort_custom(func(a, b): return a["pos"].distance_to(pos) < b["pos"].distance_to(pos))
+	await list[0]["action"].call()
+
+func test_field() -> void:
+	hero()
+	var team := inv.itemInventory.monsterlist
+	team.clear()
+	team.append(monSlot.create(Enemy.by_id("PixieWater"), 5))
+	var hill := Vector2(262, 200)
+	var road := Vector2(1064, 412)
+	var map = await go(MAPS["overworld"], Vector2(262, 215))
+	map.player_body.disabled_spawn = true
+	var potions := inv.count(inv.item_id[0])
+	await press_at(map, road)
+	await press_at(map, hill)
+	check(inv.count(inv.item_id[0]) == potions and map.player_body.position.x > 200, "nobody here can dig")
+	# a wolf digs things up, but doesn't fit through the tunnel
+	team.append(monSlot.create(Enemy.by_id("wolfearth_evo1"), 5))
+	await press_at(map, road)
+	check(inv.count(inv.item_id[0]) == potions + 2, "the wolf digs up the bottles")
+	check(not map.interactables.any(func(i): return i["pos"] == road), "only once")
+	await press_at(map, hill)
+	check(not player.flags.get("tunnel_meadow", false), "the wolf is too big for the tunnel")
+	# the mole opens it, also when it only travels along
+	for i in 3:
+		team.append(monSlot.create(Enemy.by_id("PixieWater"), 5))
+	team.append(monSlot.create(Enemy.by_id("mole"), 5))
+	await press_at(map, hill)
+	check(player.flags.get("tunnel_meadow", false) and map.player_body.position.distance_to(Vector2(68, 136)) < 8, "out in the meadow")
+	check(not map.player_body.frozen, "and he can walk")
+	await press_at(map, Vector2(50, 252))
+	check(player.flags.get("dug_box", false), "Hanne's box")
+	var seen := reachable(map)
+	for p in [Vector2(98, 100), Vector2(50, 252)]:
+		check(seen.keys().any(func(c): return Vector2(c * GRID).distance_to(p) < 34), "you can walk to %s in the meadow" % p)
+	await press_at(map, Vector2(68, 130))
+	check(map.player_body.position.distance_to(Vector2(262, 206)) < 8, "and back again")
+	# it stays open without the mole
+	team.clear()
+	map = await go(MAPS["overworld"], Vector2(262, 215))
+	map.player_body.disabled_spawn = true
+	check(not map.interactables.any(func(i): return i["pos"] == road), "still dug up")
+	await press_at(map, hill)
+	check(map.player_body.position.x < 100, "the tunnel stays open")
+	# Hanne knows the box
+	map = await go(MAPS["H1"])
+	await map._hanne()
+	check(player.flags.get("told_box", false), "Hanne hears about her box")
+
+	# a fire burns the brambles, and behind them is a chest
+	map = await go(MAPS["Forest2"])
+	map.player_body.disabled_spawn = true
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var behind := func() -> bool: return reachable(map).keys().any(func(c): return Vector2(c * GRID).distance_to(Vector2(1420, 114)) < 34)
+	check(not behind.call(), "the brambles are in the way")
+	var thorns := Vector2(1408, 188)
+	await press_at(map, thorns)
+	check(not player.flags.get("burnt_deep", false), "nobody here can burn them")
+	team.append(monSlot.create(Enemy.by_id("wolffire_evo2"), 9))
+	await press_at(map, thorns)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	check(behind.call(), "the way to the chest is free")
+	# the turtle: to the island and back, also after loading
+	map = await go(MAPS["shore"])
+	map.player_body.disabled_spawn = true
+	var beach := Vector2(158, 440)
+	await press_at(map, beach)
+	check(map.player_body.position.distance_to(map.ISLET) > 60, "no turtle, no ride")
+	team.append(monSlot.create(Enemy.by_id("turtle"), 6))
+	await press_at(map, beach)
+	check(map.player_body.position.distance_to(map.ISLET) < 30 and not map.player_body.frozen, "on the island")
+	player.save_game()
+	var old: int = map.get_instance_id()
+	player.load_game()
+	await until(func(): return not sceneManager.busy and sceneManager.map() != null and sceneManager.map().get_instance_id() != old)
+	map = sceneManager.map()
+	map.player_body.disabled_spawn = true
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	seen = reachable(map)
+	check(seen.size() > 30 and seen.keys().all(func(c): return Vector2(c * GRID).distance_to(map.ISLET) < 60), "he can walk around on it, but not off it (%d)" % seen.size())
+	await press_at(map, map.ISLET + Vector2(20, 2))
+	check(map.player_body.position.distance_to(beach) < 2 and map.player_body.collision_mask == 1, "back on the beach")
+	map = await go(MAPS["overworld"], Vector2(230, 172))
+	await press_at(map, Vector2(230, 172))
+	check(map.player_body.position.x < 100, "the turtle knows the way to the meadow too")
+	# the moth lights up a hole, and a fire monster doesn't solve the mountain
+	map = await go(MAPS["river"])
+	await press_at(map, Vector2(553, 290))
+	check(not player.flags.get("seen_paint", false), "too dark")
+	team = inv.itemInventory.monsterlist
+	team.append(monSlot.create(Enemy.by_id("moth"), 6))
+	await press_at(map, Vector2(553, 290))
+	check(player.flags.get("seen_paint", false), "with a light you see the paint")
+	map = await go(MAPS["gate"])
+	await map._touch(1)
+	check(not map.lit(1), "the bowls want a coal, not a fire")
+
+func test_field_words() -> void:
+	for what in Field.WHO:
+		check(Field.WORDS.has(what) and all_species().any(func(s): return Field.WORDS[what] in Field.can(s)), "the book tells who can " + what)
+	check(Field.can(Enemy.by_id("orc_evo1")) == "", "an orc can do nothing special")
+
+## Can he walk to this spot from where he is?
+func can_walk_to(map: MapScene, spot: Vector2, near := 12.0) -> bool:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	return reachable(map).keys().any(func(c): return Vector2(c * GRID).distance_to(spot) < near)
+
+## Walks to a grave if he can get there, on the side of that chamber (column, row from below), and does whatever E does
+func at_grave(map: Crypt, i: int, column := 0, row := 0) -> bool:
+	var from := Vector2([188, 556][column], [764, 484, 210][row])
+	var at: Vector2 = map.graves[i]["at"]
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var best := Vector2.INF
+	for c in reachable(map):
+		var p := Vector2(c * GRID)
+		if p.distance_to(at) < 40 and (best == Vector2.INF or p.distance_to(from) < best.distance_to(from)):
+			best = p
+	if best == Vector2.INF:
+		return false
+	map.player_body.position = best
+	await map._use(i)
+	return true
+
+func test_candles() -> void:
+	hero()
+	inv.itemInventory.monsterlist.clear()
+	player.scene_progression["crypt"] = 1
+	# the first room: every beat on its own
+	var map: Crypt = await go(MAPS["crypt_a"])
+	map.player_body.disabled_spawn = true
+	var out := Vector2(130, 112)
+	check(not await can_walk_to(map, Vector2(188, 484)), "a: the first doorway is blocked")
+	for step in [[0, 0, 0], [1, 0, 0], [1, 0, 1], [2, 0, 1]]:
+		check(await at_grave(map, step[0], step[1], step[2]), "a: he gets to grave %d" % step[0])
+	check(await can_walk_to(map, Vector2(188, 210)), "a: up to the last chamber")
+	check(not map.gate_open() and not await can_walk_to(map, out), "a: the gate is shut")
+	check(await at_grave(map, 4, 0, 2), "a: the grave on the plate")
+	check(map.gate_open() and await can_walk_to(map, out), "a: he stands on the plate, and the gate opens")
+	check(await at_grave(map, 3, 0, 1) and await can_walk_to(map, Vector2(640, 500)), "a: the candle that is left opens the alcove")
+	# the second room: the long way, both sides
+	map = await go(MAPS["crypt_b"])
+	map.player_body.disabled_spawn = true
+	for step in [[1, 0, 0], [4, 0, 0], [4, 0, 1], [3, 0, 1], [0, 0, 2], [3, 0, 1], [4, 0, 1], [1, 0, 0], [1, 1, 0], [2, 1, 0]]:
+		check(await at_grave(map, step[0], step[1], step[2]), "b: he gets to grave %d" % step[0])
+	check(map.gate_open() and await can_walk_to(map, Vector2(620, 112)), "b: up the other side and out")
+	# half way: a save keeps the candles, a door doesn't
+	map = await go(MAPS["crypt_b"])
+	map.player_body.disabled_spawn = true
+	await at_grave(map, 1)
+	check(map.has() == 1, "one in the hand")
+	player.save_game()
+	var old := map.get_instance_id()
+	player.load_game()
+	await until(func(): return not sceneManager.busy and sceneManager.map() != null and sceneManager.map().get_instance_id() != old)
+	map = sceneManager.map()
+	check(map.has() == 1 and not map.lit(1), "still in the hand after loading")
+	map = await go(MAPS["crypt_b"])
+	check(map.has() == 0 and map.lit(1), "whoever comes in through the door finds it as it was")
+	# no combination of candles gets you stuck: try everything there is
+	for room in Crypt.ROOMS:
+		check(_stuck(Crypt.ROOMS[room], room) == 0, room + ": you can always get out")
+	# once Roy is down, nobody has to solve it again
+	player.scene_progression["crypt"] = 2
+	for room in ["crypt_a", "crypt_b"]:
+		map = await go(MAPS[room])
+		check(await can_walk_to(map, Vector2(130 if room == "crypt_a" else 620, 112)), room + ": free to walk through")
+
+## Counts the situations from which there is no way out any more. Chambers are numbered column + 2 * row, from below
+func _stuck(room: Dictionary, name: String) -> int:
+	var g: Array = room["graves"]
+	var chamber := func(p: Vector2) -> int: return (0 if p.x < 372 else 1) + 2 * (0 if p.y > 624 else 1 if p.y > 344 else 2)
+	var links := []
+	for i in g.size():
+		if g[i]["kind"] == "door":
+			var side := Vector2(60, 0) if g[i].get("side", false) else Vector2(0, 80)
+			links.append([chamber.call(g[i]["at"] + side), chamber.call(g[i]["at"] - side), i, true])
+	var goal := 6 if name == "crypt_a" else 5
+	links.append([4, 6, room["opens"], false] if name == "crypt_a" else [3, 5, room["opens"], false])
+	var flood := func(from: int, lit: int) -> int:
+		var seen := 1 << from
+		for n in 8:
+			for l in links:
+				if (lit >> l[2] & 1 == 1) == l[3] and (seen >> l[0] & 1) != (seen >> l[1] & 1):
+					seen |= 1 << l[0] | 1 << l[1]
+		return seen
+	var start := [flood.call(0, room["lit"]), room["lit"], 0]
+	var next := {start: []}
+	var todo := [start]
+	while not todo.is_empty():
+		var s: Array = todo.pop_back()
+		for i in g.size():
+			var from := [chamber.call(g[i]["at"])]
+			for l in links:
+				if l[2] == i and l[3]:
+					from = [l[0], l[1]]
+			for c in from:
+				if s[0] >> c & 1 == 0 or (s[1] >> i & 1 == 0 and s[2] == 0):
+					continue
+				var on: bool = s[1] >> i & 1 == 0
+				var t := [flood.call(c, s[1] ^ 1 << i), s[1] ^ 1 << i, s[2] + (-1 if on else 1)]
+				next[s].append(t)
+				if not next.has(t):
+					next[t] = []
+					todo.append(t)
+	var good := {}
+	for s in next:
+		if s[0] >> goal & 1 == 1:
+			good[s] = true
+	for n in next.size():
+		var more := false
+		for s in next:
+			if not good.has(s) and next[s].any(func(t): return good.has(t)):
+				good[s] = true
+				more = true
+		if not more:
+			break
+	return next.size() - good.size() if not good.is_empty() else -1
+
+## Roy aims at one of you, and can't let go when somebody else steps in front
+func test_roy_rule() -> void:
+	for brave in [true, false]:
+		new_game(15)
+		player.max_health = 3000
+		player.health = 3000
+		inv.add_monster(monSlot.create(Enemy.by_id("wolfearth_evo1"), 15))
+		var seen := {"steps": 0, "aimed": 0}
+		var last := [null]
+		var b := await fight({"enemies": ["roy_the_terrible"], "lvl": 15, "can_escape": false, "make_rule": roy_rule}, func(c, f):
+			var at: Combatant = f.foes[0].winding
+			if at and at != last[0]:
+				seen["aimed"] += 1
+			last[0] = at
+			var menu: Array = f.rule.options(c, [{"value": "attack"}])
+			if at == c:
+				check(menu.size() == 1, "you can't step in front of yourself")
+			if brave and menu.size() > 1:
+				seen["steps"] += 1
+				return {"type": "rule", "value": menu[0]["value"]}
+			return {"type": "guard"} if seen["aimed"] < 4 else {"type": "attack", "targets": f.living(f.foes)})
+		check(b.result in ["won", "lost"], "the fight ends")
+		check(seen["aimed"] > 0, "Roy aims")
+		check((b.rule.times > 0) == brave, "he hesitates only when somebody steps in front (%d, %s)" % [b.rule.times, seen])
+		b.free()
+
+## The town: who comes when, and what each of them changes
+func test_town() -> void:
+	new_game(12)
+	check(Town.next_comer() == "", "nobody lives there before you saved somebody from the wolves")
+	player.scene_progression["overworld"] = 2
+	check(Town.next_comer() == "tove", "Tove is first")
+	player.flags["q_storm"] = quests.DONE
+	var map: Town = await go(MAPS["town"])
+	await until(func(): return Town.lives("tove") and not map.player_body.frozen)
+	check(quests.stage("town") == 1 and Town.next_comer() == "", "Tove is there, and Kite waits until Rafe can build")
+	check(sceneManager.map() == map, "nobody else came")
+	# soup: five fights in which everybody starts wide awake
+	dialog.auto = true
+	await map._tove()
+	check(int(player.flags["soup"]) == Town.SOUP, "soup")
+	var b := await fight({"enemies": ["wolfearth_evo1"], "lvl": 1})
+	b.free()
+	check(int(player.flags["soup"]) == Town.SOUP - 1, "one fight less")
+	await map._tove()
+	check(int(player.flags["soup"]) == Town.SOUP, "a second bowl fills it up, not more")
+	# everybody else, one at a time
+	player.scene_progression["forest"] = 3
+	player.scene_progression["crypt"] = 2
+	player.flags.merge({"q_order": quests.DONE, "q_orchard": quests.DONE, "q_song": quests.DONE, "feast": 2, "warden_down": true, "chimney_down": true}, true)
+	for who in ["rafe", "kite", "obe", "urga", "bell"]:
+		check(Town.next_comer() == who, "next: " + who)
+		var old := sceneManager.map().get_instance_id()
+		if who == "rafe":
+			await go(MAPS["town"])
+			old = sceneManager.map().get_instance_id()
+		else:
+			sceneManager.map()._arrive(who)
+		await until(func(): return not sceneManager.busy and sceneManager.map() != null and sceneManager.map().get_instance_id() != old and Town.lives(who))
+		if who != "bell":
+			# the next one is already standing there: stop that, and let the loop call it
+			await get_tree().physics_frame
+	map = sceneManager.map()
+	await until(func(): return Town.people() == 6 and not sceneManager.busy)
+	map = await go(MAPS["town"])
+	check(Town.next_comer() == "" and quests.stage("town") == 2, "everybody is here")
+	inv.sub_item(inv.item_id[0], 99)
+	await map._well()
+	check(inv.count(inv.item_id[0]) == Town.BOTTLES, "the well fills your bottles")
+	await map._well()
+	check(inv.count(inv.item_id[0]) == Town.BOTTLES, "but not more than that")
+	check(Town.flights().size() >= 3 and Town.old_fights().size() == 4, "flights and old fights")
+	await map._bell()
+	check(player.flags.get("lamp_answers", false), "somebody up there answers the bell")
+	await map._sign()
+	check(player.flags["town_name"] == "Emberwick" and quests.done("town"), "the town has a name")
+	check(quests.place(MAPS["town"]) == "Emberwick", "and it is on the map")
+	# practice costs nothing
+	player.health = 31
+	var xp := player.xp
+	map._urga()
+	await until(func(): return sceneManager.in_battle() and not sceneManager.busy)
+	sceneManager.current_scene.result = "lost"
+	await until(func(): return not sceneManager.in_battle() and not sceneManager.busy and not sceneManager.map().player_body.frozen)
+	check(sceneManager.map() == map and player.health == 31 and player.xp == xp, "practice: nothing lost, nothing won")
+	# and there is a way there and back
+	map = await go(MAPS["town"])
+	var valley := await go(MAPS["overworld"])
+	valley.player_body.disabled_spawn = true
+	check(await can_walk_to(valley, valley.get_node("TownRoad").position, 24.0), "you can walk to the road south")
+
+## The climb: there is a way up, nobody can get stuck, and the clouds do on the map what the plan says
+func test_skyway() -> void:
+	new_game(17)
+	player.flags["q_lamp"] = 1
+	player.flags["skyway_seen"] = true
+	var plan := Skyway.read()
+	var land: Dictionary = plan["land"]
+	var start: Array[Vector2i] = []
+	start.assign(plan["clouds"])
+	var south: Vector2i = land.keys().filter(func(at): return land[at] == "S")[0]
+	# look at everything that can happen, one gust at a time. A state is where the clouds are, and what you can walk to
+	var key := func(now, can): return str([now, can.min()])
+	var first := Skyway.reach(land, start, south)
+	var seen := {key.call(start, first): []}
+	var todo := [[start, first]]
+	var way := []
+	var falls := 0
+	while not todo.is_empty() and way.is_empty():
+		var s: Array = todo.pop_front()
+		var now: Array[Vector2i] = s[0]
+		var can: Array[Vector2i] = s[1]
+		for w in Skyway.WINDS:
+			var to := Skyway.blow(land, now, Skyway.WINDS[w])
+			for at in can:
+				# standing on ground, or on a cloud that goes along
+				var i := now.find(at)
+				var ends: Vector2i = to[i] if i >= 0 else at
+				var next := Skyway.reach(land, to, ends)
+				if not next.any(func(c): return land.has(c)):
+					falls += 1
+					continue
+				var k: String = key.call(to, next)
+				if seen.has(k):
+					continue
+				seen[k] = seen[key.call(now, can)] + [[w, at]]
+				todo.append([to, next])
+				if next.any(func(c): return land.get(c, "") == "G") and way.is_empty():
+					way = seen[k]
+	check(way.size() >= 5 and way.size() <= 9, "there is a way up: %s" % [way])
+	check(falls > 0, "and you can go wrong")
+	# now for real
+	var map: Skyway = await go(MAPS["skyway"])
+	var walks := true
+	for step in way:
+		walks = walks and await can_walk_to(map, Skyway.middle(step[1]) + Vector2(8, 4), 30.0)
+		map.player_body.position = Skyway.middle(step[1]) + Vector2(8, 4)
+		map._wind = Skyway.WINDS[step[0]]
+		await map._gust()
+	check(walks, "you can walk to every cloud on the way")
+	check(await can_walk_to(map, map.get_node("North").position, 24.0), "and up to the city")
+	# falling costs nothing but the climb
+	map.back()
+	map._safe = south
+	var hp := player.health
+	map.player_body.position = Skyway.middle(map.clouds[0])
+	map._wind = Vector2i.RIGHT
+	await map._gust()
+	map.player_body.position = Skyway.middle(map.clouds[0])
+	if not Skyway.reach(land, map.clouds, map.clouds[0]).any(func(c): return land.has(c)):
+		check(false, "a cloud was left without falling")
+	check(player.health == hp and not map.player_body.frozen, "you are fine")
+	map = null
+	# and it can be reached from below
+	player.flags["q_storm"] = quests.DONE
+	var shore := await go(MAPS["shore"])
+	shore.player_body.disabled_spawn = true
+	check(await can_walk_to(shore, Skyway.CHAIN + Vector2(0, 24), 24.0), "you can walk to the chain")
+
+func test_lastcity() -> void:
+	new_game(17)
+	dialog.auto = true
+	player.flags["q_lamp"] = 1
+	var map: LastCity = await go(MAPS["lastcity"], Vector2(640, 1000))
+	await until(func(): return quests.stage("lamp") == 2 and not map.player_body.frozen)
+	check(not map.get_node("Clear").visible, "the clouds are shut")
+	for at in [LastCity.IVO_AT + Vector2(0, 28), LastCity.COCK_AT + Vector2(0, 34), Vector2(150, 590), LastCity.FOUNTAIN + Vector2(0, 36), Vector2(96, 726), Vector2(1160, 546)]:
+		check(await can_walk_to(map, at, 26.0), "you can walk to %s" % at)
+	await map._meet_cock()
+	check(not sceneManager.in_battle(), "nobody has told you yet what it is")
+	await map._talk()
+	check(quests.stage("lamp") == 3, "Ivo has told you")
+	map._meet_cock()
+	await until(func(): return sceneManager.in_battle() and not sceneManager.busy)
+	sceneManager.end_battle("won")
+	await until(func(): return quests.done("lamp") and not sceneManager.busy and sceneManager.map() and sceneManager.map().get_node("Clear").visible and not sceneManager.map().player_body.frozen, 4000)
+	check(quests.done("lamp") and Town.flights().any(func(f): return f[0] == "The last city"), "Kite knows the way")
+	map = await go(MAPS["lastcity"])
+	player.health = 1
+	await map._fountain()
+	check(player.health == player.max_health, "the fountain works again")
+	await map._talk()
+	check(player.flags.get("ivo_supper", false), "supper")
+
+func test_cock_rule() -> void:
+	# whoever holds the key gets twice the time, and a blow counts double while it stands still
+	for hold in [false, true]:
+		new_game(17)
+		player.max_health = 9000
+		player.health = 9000
+		var seen := {"still": 0, "wound": 0, "open": [], "shut": []}
+		var b := await fight({"enemies": ["weathercock"], "lvl": 18, "can_escape": false, "make_rule": func(): return CockRule.new()}, func(c, f):
+			var rule: CockRule = f.rule
+			var foe: Combatant = f.foes[0]
+			seen["still"] = maxi(seen["still"], int(rule.stopped))
+			if rule.held:
+				seen["wound"] += 1
+			if hold and rule.stopped and not rule.held:
+				return {"type": "rule", "value": {"hold": true}}
+			return {"type": "attack", "targets": [foe]})
+		check(b.result == "won", "it can be beaten")
+		check(seen["still"] == 1, "it runs down")
+		check((seen["wound"] > 0) == hold, "the key was held: %s" % hold)
+		b.free()

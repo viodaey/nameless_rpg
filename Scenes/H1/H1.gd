@@ -40,7 +40,7 @@ func _setup() -> void:
 	add_interactable(Vector2(950, 416), "Read", _books, 36)
 	add_interactable(Vector2(960, 510), "Look", _book, 36)
 	add_interactable(Vector2(1036, 424), "Rest", _rest, 38)
-	mark(SPOT, func(): return not player.flags.get("hanne", false) or _next_report() > 0 or Secrets.news())
+	mark(SPOT, func(): return not player.flags.get("hanne", false) or _next_report() > 0 or Secrets.news() or (player.flags.get("dug_box", false) and not player.flags.get("told_box", false)))
 
 func _furniture(file: String, pos: Vector2, width: float) -> Sprite2D:
 	var s := prop(file, pos)
@@ -99,6 +99,12 @@ func _hanne() -> void:
 			"Travel with them for a while. Then come and tell me what they are like."], HANNE)
 		await narrate(["Here, take a copy. It's still mostly empty."], HANNE)
 		dialog.toast("Monster book: in the menu, under Monsters")
+	if player.flags.get("dug_box", false) and not player.flags.get("told_box", false):
+		player.flags["told_box"] = true
+		await narrate(["You found my box! I buried that behind the lake. We still had a boat then.",
+			"My gran knitted a scarf for that mole. I suppose the others wanted one too."], HANNE)
+		await narrate(["Keep the drawing with you. No? Then it goes on the wall. And you take these."], HANNE)
+		await gift([[4, 2], [3, 2]])
 	if player.flags.get("has_book", false):
 		while Secrets.news():
 			await Secrets.tell_hanne()
@@ -130,6 +136,7 @@ func _advice() -> String:
 	if inv.party().is_empty():
 		return "Don't travel alone. Weaken a monster, then use a card. It's easier when it is asleep, frozen or stunned."
 	var tips := ["If something big gets ready to hit you, guard. Or kick it.",
+		"There are moles near the graveyard, with scarves. They can dig better than any wolf.",
 		"Wolves go for whoever is hurt. Let that one guard, and the wolf falls over its own feet.",
 		"The dead all go after the same one. You can see who it is.",
 		"My gran wrote riddles in the back of the book. There is an animal behind every one of them. The first is on the old stone, up the hill from the road.",

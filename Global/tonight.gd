@@ -5,7 +5,7 @@ class_name Tonight
 ## Where they are all going: map name and the way to the mountain
 const TOWARDS := {
 	"overworld": Vector2(230, 150), "Forest": Vector2(1140, 200), "Forest2": Vector2(1500, 500), "shore": Vector2(330, 1000),
-	"saltmere": Vector2(600, 790), "Deadland": Vector2(60, 60),
+	"saltmere": Vector2(600, 790), "town": Vector2(640, 0), "Deadland": Vector2(60, 60),
 }
 const DUSK := Color(0.5, 0.46, 0.72)
 ## Everybody who can come and sing along: the quest that makes them a friend, their picture on the map, their name

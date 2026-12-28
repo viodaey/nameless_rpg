@@ -387,6 +387,8 @@ func show_book() -> void:
 				small += "\n" + _weakness(sp.element)
 			if id in caught or player.book[id].get("hit", false):
 				small += MonsterBook.habit(sp)
+			if id in caught and Field.can(sp) != "":
+				small += "\n" + Field.can(sp)
 		var row := _row(_portrait(sp), "%s%s" % [sp._name if seen else "???", "  (%s)" % sp.element if seen and sp.element != "none" else ""], small, sp.battle_frames != null)
 		row.focus_mode = Control.FOCUS_ALL
 		row.focus_entered.connect(func(): row.modulate = Color(1.25, 1.15, 0.85))

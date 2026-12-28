@@ -1012,3 +1012,127 @@ func shoot_secrets() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		get_viewport().set_input_as_handled()
+
+func shoot_field() -> void:
+	new_game(6)
+	for s in player.scene_progression:
+		player.scene_progression[s] = 3
+	party_of(["mole", "PixieWater"], 6)
+	var map := await go(MAPS["overworld"], Vector2(290, 215))
+	map.player_body.disabled_spawn = true
+	await sec(2.6)
+	await snap("field_hill")
+	Field.work(map, inv.itemInventory.monsterlist[0], Vector2(262, 192), "el_earth")
+	await sec(0.5)
+	await snap("field_dig")
+	player.flags["tunnel_meadow"] = true
+	map = await go(MAPS["overworld"], Vector2(68, 136))
+	map.player_body.disabled_spawn = true
+	await sec(2.6)
+	await snap("field_meadow")
+	map = await go(MAPS["overworld"], Vector2(1090, 420))
+	map.player_body.disabled_spawn = true
+	await sec(2.6)
+	await snap("field_road")
+	party_of(["turtle", "salamander", "moth"], 6)
+	player.flags["bowls_gate"] = 1
+	for spot in [["shore", Vector2(190, 440)], ["Forest2", Vector2(1390, 215)], ["overworld", Vector2(790, 745)], ["river", Vector2(580, 310)], ["gate", Vector2(168, 735)]]:
+		map = await go(MAPS[spot[0]], spot[1])
+		map.player_body.disabled_spawn = true
+		await sec(2.8)
+		await snap("field_" + spot[0])
+		if spot[0] == "shore":
+			map.interactables.filter(func(i): return i["prompt"] == "Cross the water")[0]["action"].call()
+			await sec(1.2)
+			await snap("field_ride")
+			await sec(2.5)
+			await snap("field_islet")
+	for team in [["mole", "turtle"], ["salamander", "moth"]]:
+		sceneManager.start_battle({"enemies": team, "lvl": 6})
+		while not (sceneManager.current_scene is Control and sceneManager.current_scene.menu.visible):
+			await get_tree().process_frame
+		await sec(0.4)
+		await snap("field_battle_" + team[0])
+		await go(MAPS["overworld"])
+
+func shoot_candles() -> void:
+	new_game(12)
+	for s in player.scene_progression:
+		player.scene_progression[s] = 3
+	player.scene_progression["crypt"] = 1
+	for a in [["crypt_a", Vector2(188, 780), []], ["crypt_a", Vector2(188, 500), [0, 1]], ["crypt_a", Vector2(200, 230), [0, 1, 1, 2, 4]], ["crypt_b", Vector2(188, 780), []], ["crypt_b", Vector2(300, 260), [1, 4, 4, 3]]]:
+		var map = await go(MAPS[a[0]])
+		map.player_body.disabled_spawn = true
+		for i in a[2]:
+			await map._use(i)
+		map.player_body.position = a[1]
+		await sec(2.6)
+		await snap("candles_%s_%d" % [a[0], a[2].size()])
+
+func shoot_roy() -> void:
+	new_game(14)
+	party_of(["wolfearth_evo1", "moth"], 13)
+	await go(MAPS["cave_00b"])
+	sceneManager.start_battle({"enemies": ["roy_the_terrible"], "lvl": 15, "can_escape": false, "rule": RoyRule.new("Roy", {}, 1.07)})
+	await sec(3.0)
+	var b = sceneManager.current_scene
+	b.foes[0].winding = b.party[1]
+	b._refresh(b.foes[0])
+	b._refresh(b.party[1])
+	b.party[0].charge = 1.0
+	await sec(1.5)
+	await snap("roy_aims")
+
+func shoot_town() -> void:
+	new_game(12)
+	for s in player.scene_progression:
+		player.scene_progression[s] = 2
+	await go(MAPS["overworld"], Vector2(840, 700))
+	sceneManager.map().player_body.disabled_spawn = true
+	await sec(2.6)
+	await snap("town_road")
+	var many := ["wolffire_evo1", "mole", "turtle", "moth", "orc_evo1", "PixieWater", "kabout", "warbear_evo1"]
+	for n in [1, 2, 6]:
+		party_of(many, 12)
+		for who in Town.COMERS.slice(0, n):
+			player.flags["town_" + who] = true
+		player.flags["q_song"] = 99
+		await go(MAPS["town"], Vector2(640, 540))
+		var map = sceneManager.map()
+		map.camera.zoom = Vector2(1.34, 1.34)
+		await sec(2.8)
+		await snap("town_%d" % n)
+	await go(MAPS["town"], Vector2(800, 735))
+	await sec(2.8)
+	await snap("town_meadow")
+
+func shoot_sky() -> void:
+	new_game(17)
+	for s in player.scene_progression:
+		player.scene_progression[s] = 3
+	party_of(["cloudsheep", "skyray", "moth"], 17)
+	for q in ["storm", "murr", "song"]:
+		player.flags["q_" + q] = 99
+	player.flags["q_lamp"] = 1
+	await go(MAPS["shore"], Vector2(900, 180))
+	await sec(2.6)
+	await snap("sky_chain")
+	player.flags["skyway_seen"] = true
+	player.flags["q_lamp"] = 3
+	for z in [1.0, 0.42]:
+		await go(MAPS["skyway"])
+		sceneManager.map().camera.zoom *= z
+		await sec(2.6)
+		await snap("sky_way_%d" % (z * 100))
+	for done in [3, 99]:
+		player.flags["q_lamp"] = done
+		player.flags["ivo_supper"] = true
+		await go(MAPS["lastcity"], Vector2(640, 700))
+		sceneManager.map().camera.zoom *= 0.5
+		await sec(2.6)
+		await snap("sky_city_%d" % done)
+	player.flags["q_lamp"] = 3
+	await go(MAPS["lastcity"], Vector2(1000, 640))
+	sceneManager.start_battle(LastCity.fight())
+	await sec(4.0)
+	await snap("sky_fight")

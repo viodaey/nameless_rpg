@@ -105,6 +105,10 @@ func _touch(i: int) -> void:
 		await _light_bowl(i)
 	else:
 		await narrate(["The bowl is cold. There is still something in it that would burn."])
+		var who := Field.helper("burn")
+		if who:
+			Sfx.play("el_fire", -6, 1.2)
+			await narrate(["%s breathes fire on it. It flares up, and goes out again. It needs a coal from a bowl that burns." % who.shown_name()])
 
 func take_coal() -> void:
 	coal = RANGE
@@ -161,9 +165,11 @@ func _show_coal() -> void:
 	_ember.visible = coal > 0 and player_body.last_input != "up"
 	_ember.position = Vector2(-8 if player_body.last_input == "left" else 5, 3)
 	if coal <= 0:
-		_light.color = DUSK
-		_light.texture_scale = 1.6
-		_light.energy = 0.45
+		# a lantern moth shows you a bit more, but it lights no bowls
+		var moth := Field.helper("light") != null
+		_light.color = Color("d9c9a0") if moth else DUSK
+		_light.texture_scale = 2.6 if moth else 1.6
+		_light.energy = 0.6 if moth else 0.45
 		return
 	var restless := 0.22 if share < FADING or in_draft() else 0.05
 	_light.color = EMBER

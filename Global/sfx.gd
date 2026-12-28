@@ -14,11 +14,11 @@ const NAMES: Array[String] = [
 const PLACES := {
 	"overworld": ["amb_meadow", "grass"], "shore": ["amb_meadow", "grass"],
 	"Forest": ["amb_forest", "grass"], "Forest2": ["amb_forest", "grass"],
-	"cave_001": ["amb_cave", "stone"], "cave_00b": ["amb_cave", "stone"],
+	"cave_001": ["amb_cave", "stone"], "crypt_a": ["amb_cave", "stone"], "crypt_b": ["amb_cave", "stone"], "cave_00b": ["amb_cave", "stone"],
 	"river": ["amb_cave", "stone"], "den": ["amb_cave", "stone"], "below": ["amb_cave", "stone"],
 	"gate": ["amb_wind", "stone"], "muster": ["amb_cave", "stone"], "bells": ["amb_cave", "stone"],
 	"Deadland": ["amb_wind", "grass"], "saltmere": ["amb_wind", "grass"], "crater": ["amb_wind", "stone"],
-	"H1": ["amb_fire", "stone"], "skyfall": ["amb_wind", "stone"], "undertown": ["amb_fire", "stone"],
+	"skyway": ["amb_wind", "stone"], "lastcity": ["amb_wind", "stone"], "town": ["amb_meadow", "grass"], "H1": ["amb_fire", "stone"], "skyfall": ["amb_wind", "stone"], "undertown": ["amb_fire", "stone"],
 }
 ## These sound a little different every time
 const VARIED: Array[String] = ["hit_blade", "hit_claw", "step_grass", "step_stone", "ui_move", "card_wobble", "oar", "stomp"]

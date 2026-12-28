@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="Enemy" format=3]
+
+[ext_resource type="Script" path="res://enemy_resources/enemies.gd" id="1"]
+[ext_resource type="Script" path="res://Global/Abilities/abilities.gd" id="2"]
+[ext_resource type="Resource" path="res://Global/Classes/Mage.tres" id="3"]
+[ext_resource type="Texture2D" path="res://enemy_resources/enemy_texturefiles/beasts/map/cloudsheep.png" id="5"]
+[ext_resource type="Resource" path="res://Global/Abilities/spark_1.tres" id="a0"]
+[ext_resource type="Resource" path="res://Global/Abilities/lullaby_1.tres" id="a1"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/cloudsheep_battle.tres" id="bf"]
+[ext_resource type="SpriteFrames" path="res://enemy_spriteframes/cloudsheep_map.tres" id="mf"]
+
+[resource]
+script = ExtResource("1")
+_name = "Cloud Sheep"
+element = "elec"
+texture = ExtResource("5")
+animatedSprite = ExtResource("mf")
+battle_frames = ExtResource("bf")
+battle_height = 150.0
+battle_hover = 0.0
+map_frames = ExtResource("mf")
+evo_lvl = 9000
+health = 46.0
+damage = 10.0
+armor = 16
+xp = 16
+catch_rate = 0.8
+music = "battle01"
+map_scale = 1.0
+battle_scale = 1.0
+min_group_size = 1
+max_group_size = 3
+friends = Array[String]([])
+_class = ExtResource("3")
+_abilities = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1")])
+atb = 95
+instinct = "weakest"

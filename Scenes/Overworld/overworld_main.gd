@@ -12,6 +12,8 @@ const HOODED: Enemy = preload("res://enemy_resources/npcs/hooded_figure.tres")
 const GRAVE := Vector2(440, 204)
 ## In the clearing with the broken cart, next to the hooded figure
 const RESCUE_SPOT := Vector2(1042, 624)
+## Top left of the road to the town
+const ROAD := Vector2(790, 562)
 
 @onready var _camera: Camera2D = $Player/Camera2D
 @onready var _hero: AnimatedSprite2D = $Player/AnimatedSprite2D
@@ -23,6 +25,7 @@ func _setup() -> void:
 	add_exit($ForestEntrance, "res://Scenes/Forest/Forest.tscn", Vector2(34, -10))
 	add_exit($H1Entrancefront, "res://Scenes/H1/H1.tscn", Vector2(0, 22), "south", _is_home.bind(Vector2(0, 14)))
 	add_exit($H1Entranceback, "res://Scenes/H1/H1.tscn", Vector2(-24, -8), "west", _is_home.bind(Vector2(-14, 0)))
+	_road_south()
 	add_interactable($Campfire.position, "Rest", _rest, 40)
 	Sfx.put("amb_fire", $Campfire)
 	var fall := Node2D.new()
@@ -37,6 +40,17 @@ func _setup() -> void:
 	add_chest($ChestCircle, inv.item_id[1], 2)
 	add_chest($ChestLake, inv.item_id[0], 2)
 	add_chest($ChestNorth, inv.item_id[2], 2)
+	# the meadow behind the lake: you see it from the dock on your first day
+	Field.tunnel(self, "meadow", Vector2(262, 192), Vector2(68, 122))
+	chest("ChestMeadow", Vector2(98, 100), inv.item_id[5], 3)
+	Field.buried(self, "box", Vector2(50, 244), ["A tin box. There is a drawing in it, of a mole with a scarf.", "On the back it says: \"Hanne, 6 years old.\""], [],
+		func(): dialog.toast("Hanne should see this"))
+	Field.ferry(self, Vector2(230, 172), Vector2(84, 146))
+	Field.brambles(self, "valley", Vector2(815, 716), 40, func():
+		await narrate(["There is a picnic basket under the ashes. Somebody left it here in a hurry."])
+		await gift([[4, 1], [3, 1], [2, 3]]))
+	Field.buried(self, "road", Vector2(1064, 404), ["Two bottles, wrapped in an old shirt."], [[0, 2]])
+	Field.buried(self, "south", Vector2(692, 624), ["A card with a silver edge. There are tooth marks in it."], [[5, 1]])
 	if player.scene_progression["crypt"] > 0:
 		$Knight.position.x += 40
 	for w in [[$Rescue/WolfEarth, "wolfearth_evo1"], [$Rescue/WolfNature, "wolfnature_evo1"]]:
@@ -81,6 +95,31 @@ func _enter() -> void:
 	await get_tree().create_timer(0.8).timeout
 	await dialog.say("", "You wake up beside a campfire. Your boots are wet. You don't remember how you got here.")
 	await dialog.say("", "Move with WASD or the arrow keys, press E to interact and Esc for the menu. Rest at the campfire whenever you are hurt.", "blue")
+
+## The road to the burnt town, see town.gd
+func _road_south() -> void:
+	var road := Sprite2D.new()
+	road.texture = texture("road_down")
+	road.texture_filter = TEXTURE_FILTER_NEAREST
+	road.centered = false
+	road.position = ROAD
+	road.z_index = -1
+	add_child(road)
+	var area := Area2D.new()
+	area.name = "TownRoad"
+	var c := CollisionShape2D.new()
+	var r := RectangleShape2D.new()
+	r.size = Vector2(44, 8)
+	c.shape = r
+	area.add_child(c)
+	area.position = Vector2(ROAD.x + 74, bounds().end.y - 3)
+	add_child(area)
+	add_exit(area, "res://Scenes/Story/town.tscn", Vector2(0, -44), "town", func(): return player.scene_progression["overworld"] >= 2)
+	prop("home_sign", ROAD + Vector2(14, 34))
+	add_interactable(ROAD + Vector2(14, 34), "Read", func():
+		await narrate(["North: the crossroads.  South: somebody has scratched out the name." if not player.flags.has("town_name")
+				else "North: the crossroads.  South: %s." % player.flags["town_name"]]), 28)
+	mark(ROAD + Vector2(48, 60), func(): return Town.next_comer() == "tove")
 
 func _has_news() -> bool:
 	var p := player.scene_progression

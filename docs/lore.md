@@ -212,6 +212,81 @@ a boat, and takes it back at once. Nobody has explained that yet.
 - Leave a gap now and then. This page is for whoever writes quests, not for the player.
 - Puzzles are the exception: what to do has to be clear.
 
+## What monsters can do on the way
+
+Whoever travels with you can help on the map, also when it doesn't fight. The code is in `Global/field.gd`, the places
+are in the scripts of the maps. You see most of them long before you have the right monster. What you find there is
+never needed for the story, and nobody explains it.
+
+- **Dig** (Scarf Mole, earth wolves): loose earth in the valley. Only a mole fits into the molehill by the lake. It leads
+  to the meadow where Hanne buried a box when she was six.
+- **Cross water** (River Turtle, Sky Ray): the same meadow, and the island off the far shore. The three friends of the seventh
+  painting used to sit there: Roy, Wenna and Joris.
+- **Burn** (Ember Newt, and everything else that is made of fire): brambles in the valley and in the deep forest. In the
+  mountain it doesn't help: a bowl only keeps burning with a coal from another bowl.
+- **Light** (Lantern Moth): a hole under the paintings, where Joris keeps his paint, and one in the mountain, with the
+  heights of children who grew up there.
+
+## The candle rooms
+
+Between the graves and Roy there are two rooms full of dead who only sleep while a candle burns for them. There was no
+room left, so they were buried in the doorways, and there are fewer candles than graves. Without his candle somebody
+gets up: he blocks the doorway, or he stands on the stone plate beside his grave, and that opens a gate. A moth or a
+fire monster doesn't help. It has to be a candle that somebody lit for him. The code is `Scenes/Cave/crypt.gd`, the
+rooms are drawn by `tools/crypt_rooms.py`, and a test tries every order to make sure that nobody can get stuck.
+
+Then Roy. He aims at one of you, with a bow that isn't there any more. When somebody else steps in front of that one,
+he can't let go. He doesn't say why, because he doesn't know. It is what Wenna did, and you only see that later, in
+Three Versions of the Same Fight.
+
+## The town
+
+South of the valley lies a town that burned first, in the night of the hundred towns. It is Emberwick, where Wenna rang
+her bell. Nobody says so. There is a board that ends in "...WICK", and a bell with the name on it.
+
+It fills up again because the hero makes the world safer, and nobody has to be fetched. Whoever comes has a name, and
+opens something. The code is `Scenes/Story/town.gd`.
+
+| Who | Comes when | What changes |
+| --- | --- | --- |
+| Tove, whose cart lies broken on the road | the wolves are beaten | Soup: for five fights everybody starts wide awake |
+| Rafe, a carpenter, and Pim, who talks | the orcs are off the forest road | Roofs, and a meadow where all your monsters walk around |
+| Kite, a birdman who hatched on the cliff | Azuur's storm is gone | Takes you to places where you have been |
+| Obe, the digger from the crypt | nobody gets up any more, and Roy is quiet | The well: he digs out the stones, and you can fill your bottles |
+| Urga, Grakk's granddaughter | the dead lands have apples again | Practice: an old fight once more, and nobody gets hurt |
+| The bell | the song is finished | Murr brings it back and doesn't want to come in. Without him Joris brings it |
+
+An orc took Tove's flour once. She brings Urga soup anyway, and that is the whole conversation about it. Murr sits by
+the road. Tove doesn't ask who he is. Rafe built the frame for a bell long before there was one, and a house without
+saying for whom. It is for the hero, who woke up without knowing where home was.
+
+When the bell rings for the first time, the light above the clouds goes out and comes back. Then the town gets a name:
+whatever the player writes on the board.
+
+## The last city
+
+It never answered because of one man. Ivo counted people at the bridge while everybody left, and there was one too few:
+his daughter Linnet had gone down to warn the towns, after the vote. "You can't drop a house when somebody still has to
+come home." So he didn't let go of the chain, and he lit a lamp. He never called her. The Caller calls. Ivo only leaves
+the light on, and that is the whole difference.
+
+She did reach a town, and lived on the ground. She looked for the lamp every evening and never saw it, because the
+city's **weathercock** kept the clouds shut, as it was built to do in the war. Kite is her grandson. He says that she is
+sorry she's late. She is dead, and nobody says that out loud either.
+
+- **The way up** (`skyway.gd`): once the bell has been answered, an anchor chain hangs down on the far shore. Then come
+  islands, and clouds that all blow the way you turn the vane, until something stops them. Whoever ends up beside
+  nothing falls, and the clouds go back, so nobody can get stuck. A test looks for the shortest way.
+- **The city** (`lastcity.gd`): you can learn who lived there by looking at the doors. Somebody dusts all of it.
+- **The weathercock** (`cock_rule.gd`): it runs on a spring. After four turns it stands still, and every blow counts
+  double. Whoever holds the key gives the others one more turn like that.
+- **Afterwards** the clouds are open, the fountain runs, and Kite flies there from the town. You only get that quick way
+  once you have climbed up yourself. The chain on the islands works from your second visit.
+- Two monsters live there. The **Cloud Sheep** looks soft and is mostly thunder. The **Sky Ray** can carry you over
+  water, like the turtle.
+
+Azuur counted cities that night. Ivo counted people.
+
 ## The back of the book
 
 Seven riddles, one in every area that had no secret yet. Behind each one is an animal that knows a move its kind never
@@ -237,15 +312,11 @@ tells you how to whistle for the wind, after seven she gives you what she has sa
 - What comes after the Bear.
 - How the hero came to be asleep by a campfire. Joris rowed somebody across that week and put them down there. He didn't
   light the fire. The Caller says it did. It also says it is cold.
-- Who is in the last city, and why there is a lamp in the window.
+- Where Ivo's people went, apart from the flock on the cliff.
 
 ## Ideas for later
 
-**The last city.** One sky city never answered the order and is still up there. How do you get to it, and who has been
-lighting the lamp? This is where the story goes next.
-
-**A real town.** So far everybody lives alone, or lived in a place that burned. Somewhere there are people with
-neighbours.
+**From up there.** The clouds are open now, and the telescope works. There is more land than anybody has walked on yet.
 
 **The hearth.** One house in a town that was never burned still has a fire that needs no wood. The family is very happy
 with it.

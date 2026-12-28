@@ -12,6 +12,8 @@ class_name MapScene
 
 var arrive_at := Vector2.INF
 var interactables: Array[Dictionary] = []
+## Places you can get to in another way than on foot, see field.gd
+var tunnels: Array[Vector2] = []
 @onready var player_body: CharacterBody2D = $Player
 
 

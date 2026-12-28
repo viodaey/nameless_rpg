@@ -3,6 +3,8 @@ extends StoryMap
 
 const FIRST := "res://Scenes/Cave/cave_001.tscn"
 const ROY := "res://Scenes/Cave/cave_00b.tscn"
+const CANDLES_A := "res://Scenes/Cave/crypt_a.tscn"
+const CANDLES_B := "res://Scenes/Cave/crypt_b.tscn"
 
 const DIGGER := "Obe"
 ## In Order of Arrival: three graves, left to right, and what is on them
@@ -20,12 +22,12 @@ var _burning: Array[String] = []
 func _setup() -> void:
 	if has_node("CaveRoyEntrance"):
 		add_exit($CaveExit, "res://Scenes/Overworld/overworld.tscn", Vector2(0, -34))
-		add_exit($CaveRoyEntrance, ROY, Vector2(-34, 0))
+		add_exit($CaveRoyEntrance, CANDLES_A, Vector2(-34, 0))
 		_graves()
 		return
 	chest("ChestBones", Vector2(236, 92), inv.item_id[4], 2)
 	chest("ChestShelf", Vector2(780, 580), inv.item_id[3], 2)
-	add_exit($CaveExit, FIRST, Vector2(34, 0))
+	add_exit($CaveExit, CANDLES_B, Vector2(34, 0))
 	_open_arches()
 	if player.scene_progression["crypt"] >= 2:
 		_open_passage()
@@ -57,7 +59,7 @@ func _meet_roy(body: Node2D) -> void:
 			player_body.position += Vector2(0, 40)
 			player_body.grace(3.0)
 			return
-	var rule := BossRule.new("Roy", {
+	var rule := RoyRule.new("Roy", {
 		0.75: ["HOLD STILL!"],
 		0.5: ["MY ELBOW! THAT ISN'T MY ELBOW!", "ENOUGH! IT IS CALLING ME, AND YOU ARE IN THE WAY!"],
 		0.2: ["WHY DOES IT KEEP SAYING COME? I AM HERE!"]}, 1.07)
@@ -112,8 +114,10 @@ func _graves() -> void:
 	y_sort_enabled = true
 	chest("ChestNorth", Vector2(90, 90), inv.item_id[5], 1)
 	chest("ChestEast", Vector2(1100, 130), inv.item_id[0], 3)
-	actor("skellywarrior_evo1", Vector2(486, 590), true)
-	add_interactable(Vector2(486, 594), "Talk", _digger, 40)
+	# later he lives in the town
+	if not player.flags.get("town_obe", false):
+		actor("skellywarrior_evo1", Vector2(486, 590), true)
+		add_interactable(Vector2(486, 594), "Talk", _digger, 40)
 	mark(Vector2(486, 590), func(): return quests.stage("order") in [0, 2])
 	for g in GRAVES:
 		var c := prop("candle_off", g[1])
@@ -181,5 +185,9 @@ func _digger() -> void:
 			quests.finish("order")
 			await gift([[4, 2], [5, 1]])
 		_:
+			if player.scene_progression["crypt"] < 2 and not player.flags.get("crypt_b_done", false):
+				await narrate(["The ones down the stairs were buried in the doorways. There wasn't any room left.", "They only sleep when a candle burns for them, and there aren't enough candles."], DIGGER)
+				release()
+				return
 			await narrate(["Be careful further down. Someone shouts there all night." if player.scene_progression["crypt"] < 2 else "Even Roy is quiet now. Thank you."], DIGGER)
 	release()

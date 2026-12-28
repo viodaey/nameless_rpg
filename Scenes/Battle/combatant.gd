@@ -44,6 +44,8 @@ var unit: Node2D
 var guarding := false
 ## The one that gets the heavy blow it is getting ready for, or null
 var winding: Combatant
+## What the sign above it says while it gets ready
+var blow := "Heavy blow on"
 var last_hit_by: Combatant
 var turns := 0
 ## Moves that its kind doesn't know: files in Global/Abilities
