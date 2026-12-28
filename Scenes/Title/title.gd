@@ -5,12 +5,16 @@ const BACK := preload("res://bg_art/PNG/Fields_battle_test2.jpg")
 const LETTERS := preload("res://textures/fonts/Merienda-Black.ttf")
 const NIGHT := Color(0.24, 0.27, 0.46)
 const FIRE := Vector2(1170, 700)
+const HEARTH := FIRE + Vector2(0, 24)
+## Painted flames next to each other in campfire_flames.png
+const FLAMES := 7
 const LEFT := 110.0
 
 var buttons := VBoxContainer.new()
 var info := Label.new()
 var _card := PanelContainer.new()
 var _glow := Sprite2D.new()
+var _near := Sprite2D.new()
 var _time := 0.0
 
 
@@ -97,7 +101,8 @@ func _text(text: String, font_size: int, at: Vector2, color: Color) -> Label:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_glow.modulate.a = 0.75 + 0.1 * sin(_time * 7.0) + 0.06 * sin(_time * 17.0)
+	_glow.modulate.a = 0.78 + 0.035 * sin(_time * 5.3) + 0.025 * sin(_time * 13.7) + 0.015 * sin(_time * 23.0)
+	_near.modulate.a = _glow.modulate.a
 
 
 # --- the picture -------------------------------------------------------------
@@ -123,54 +128,97 @@ func _campfire() -> void:
 	# you, and whoever was with you last time
 	var last: Array = player.saves()
 	var friends: Array = last[0]["data"]["inventory"]["monsters"].slice(0, inv.PARTY_SIZE) if not last.is_empty() else []
-	var spots := [Vector2(200, 34), Vector2(330, -30), Vector2(-440, -40)]
+	var spots := [Vector2(222, 34), Vector2(346, -30), Vector2(-440, -40)]
 	# from back to front
 	for i in range(friends.size() - 1, -1, -1):
 		var sp := Enemy.by_id(friends[i]["species"])
 		if sp and sp.battle_frames:
 			_stand(sp.battle_frames, minf(sp.battle_height, 230.0), FIRE + spots[i], i == 2)
-	_stand(BattleUnit.HERO, BattleUnit.HERO_HEIGHT, Vector2(FIRE.x - 210, FIRE.y + 40), false)
-	var flames := CPUParticles2D.new()
-	flames.texture = soft
-	flames.material = add
-	flames.position = FIRE + Vector2(0, 14)
-	flames.amount = 46
-	flames.lifetime = 0.9
-	flames.preprocess = 2.0
-	flames.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	flames.emission_rect_extents = Vector2(26, 5)
-	flames.direction = Vector2.UP
-	flames.spread = 10
-	flames.gravity = Vector2(0, -90)
-	flames.initial_velocity_min = 45
-	flames.initial_velocity_max = 105
-	flames.scale_amount_min = 0.12
-	flames.scale_amount_max = 0.3
-	var thin := Curve.new()
-	thin.add_point(Vector2(0, 1))
-	thin.add_point(Vector2(1, 0.1))
-	flames.scale_amount_curve = thin
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.8, 0.4, 0.7))
-	ramp.add_point(0.45, Color(1.0, 0.42, 0.12, 0.5))
-	ramp.set_color(ramp.get_point_count() - 1, Color(0.6, 0.1, 0.05, 0.0))
-	flames.color_ramp = ramp
+	_stand(BattleUnit.HERO, BattleUnit.HERO_HEIGHT, Vector2(FIRE.x - 226, FIRE.y + 40), false)
+	# a shadow, the stones and the wood, the flames, and the front stones once more
+	var under := Sprite2D.new()
+	under.texture = soft
+	under.position = HEARTH + Vector2(0, 14)
+	under.scale = Vector2(1.05, 0.5)
+	under.modulate = Color(0.05, 0.02, 0.06, 0.7)
+	add_child(under)
+	_piece(preload("res://textures/title/campfire.png"))
+	var flames := Sprite2D.new()
+	flames.texture = preload("res://textures/title/campfire_flames.png")
+	flames.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	flames.region_enabled = true
+	flames.region_rect = Rect2(0, 0, flames.texture.get_width() / float(FLAMES), flames.texture.get_height())
+	flames.offset.y = -flames.region_rect.size.y * 0.5
+	flames.position = HEARTH + Vector2(0, 22)
+	flames.scale = Vector2(0.5, 0.46)
+	flames.material = ShaderMaterial.new()
+	flames.material.shader = _burning()
 	add_child(flames)
-	var sparks: CPUParticles2D = flames.duplicate()
-	sparks.amount = 14
-	sparks.lifetime = 3.2
-	sparks.spread = 30
-	sparks.gravity = Vector2(12, -30)
-	sparks.scale_amount_min = 0.015
-	sparks.scale_amount_max = 0.03
+	_piece(preload("res://textures/title/campfire_front.png"))
+	# the light that falls on whatever is close
+	_near.texture = soft
+	_near.material = add
+	_near.position = HEARTH + Vector2(0, -34)
+	_near.scale = Vector2(1.7, 1.5)
+	_near.self_modulate = Color(1.0, 0.46, 0.14, 0.3)
+	add_child(_near)
+	var sparks := CPUParticles2D.new()
+	sparks.texture = soft
+	sparks.material = add
+	sparks.position = HEARTH + Vector2(0, -50)
+	sparks.amount = 26
+	sparks.lifetime = 3.4
+	sparks.preprocess = 4.0
+	sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	sparks.emission_rect_extents = Vector2(34, 24)
+	sparks.direction = Vector2.UP
+	sparks.spread = 26
+	sparks.gravity = Vector2(10, -26)
+	sparks.initial_velocity_min = 30
+	sparks.initial_velocity_max = 90
+	sparks.tangential_accel_min = -24
+	sparks.tangential_accel_max = 24
+	sparks.scale_amount_min = 0.014
+	sparks.scale_amount_max = 0.034
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.86, 0.5, 1.0))
+	ramp.add_point(0.5, Color(1.0, 0.5, 0.15, 0.9))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.7, 0.12, 0.05, 0.0))
+	sparks.color_ramp = ramp
 	add_child(sparks)
-	for l in [[-24, 0.2], [22, -0.24]]:
-		var wood := Polygon2D.new()
-		wood.polygon = [Vector2(-46, -9), Vector2(46, -7), Vector2(48, 7), Vector2(-46, 9)]
-		wood.color = Color("2a1812")
-		wood.rotation = l[1]
-		wood.position = FIRE + Vector2(l[0] * 0.4, 24)
-		add_child(wood)
+
+func _piece(texture: Texture2D) -> void:
+	var s := Sprite2D.new()
+	s.texture = texture
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	s.position = HEARTH
+	# flatter than it was painted, to lie on the same ground as everybody's feet
+	s.scale = Vector2(0.43, 0.36)
+	s.modulate = Color(0.95, 0.82, 0.76)
+	add_child(s)
+
+## Goes through the painted flames, melts each into the next one, and lets the tips sway
+static func _burning() -> Shader:
+	var s := Shader.new()
+	s.code = """shader_type canvas_item;
+const float COUNT = %d.0;
+const float SPEED = 8.0;
+vec4 flame(sampler2D sheet, vec2 at, float frame) {
+	if (at.x < 0.004 || at.x > 0.996) { return vec4(0.0); }
+	vec4 c = texture(sheet, vec2((at.x + mod(frame, COUNT)) / COUNT, at.y));
+	return vec4(c.rgb * c.a, c.a);
+}
+void fragment() {
+	vec2 at = vec2(UV.x * COUNT, UV.y);
+	float up = 1.0 - at.y;
+	at.x += (sin(TIME * 3.1 + up * 5.0) * 0.035 + sin(TIME * 7.3 + up * 11.0) * 0.012) * up;
+	float t = TIME * SPEED;
+	vec4 c = mix(flame(TEXTURE, at, floor(t)), flame(TEXTURE, at, floor(t) + 1.0), smoothstep(0.6, 1.0, fract(t)));
+	// the foot glows through the wood instead of standing on it
+	c *= smoothstep(0.0, 0.2, up);
+	COLOR = vec4(c.rgb / max(c.a, 0.001), c.a);
+}""" % FLAMES
+	return s
 
 func _stand(frames: SpriteFrames, height: float, feet: Vector2, flip: bool) -> void:
 	var s := Sprite2D.new()

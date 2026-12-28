@@ -713,6 +713,9 @@ func shoot_title() -> void:
 	sceneManager.goto_scene("res://Scenes/Title/title.tscn")
 	await sec(1.5)
 	await snap("title_continue")
+	for i in 5:
+		await sec(0.17)
+		await snap("title_fire%d" % i)
 	sceneManager.current_scene.show_settings()
 	await sec(0.3)
 	await snap("title_settings")
