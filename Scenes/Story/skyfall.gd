@@ -204,6 +204,7 @@ func _pull(delta: float) -> void:
 
 func _fall() -> void:
 	_falling = true
+	player_body.carried = true
 	freeze()
 	Sfx.play("card_throw", 0, 0.6)
 	var t := create_tween().set_parallel()
@@ -226,6 +227,7 @@ func _fall() -> void:
 	await sceneManager.fade(0.0, 0.25)
 	dialog.toast("You catch a ledge and climb back up")
 	_falling = false
+	player_body.carried = false
 	release()
 
 ## A word that floats up from below
@@ -253,9 +255,11 @@ func _call_now() -> void:
 	_word("COME")
 	AudioPlayer.calling = 1.0
 	shake(3.0, 0.8)
+	player_body.carried = true
 	var t := create_tween()
 	t.tween_property(player_body, "position:y", player_body.position.y + 26, 1.0)
 	await t.finished
+	player_body.carried = false
 	create_tween().tween_property(AudioPlayer, "calling", 0.0, 0.8)
 
 

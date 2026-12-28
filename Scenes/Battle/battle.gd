@@ -6,12 +6,13 @@ const UNIT := preload("res://Scenes/Battle/battle_unit.tscn")
 const ROW := preload("res://Scenes/Battle/party_row.tscn")
 const HIT_FX: SpriteFrames = preload("res://Scenes/Battle/hit_effects.tres")
 
-const PARTY_SPOTS: Array[Vector2] = [Vector2(600, 550), Vector2(320, 470), Vector2(230, 625), Vector2(420, 655), Vector2(120, 500)]
+const PARTY_SPOTS: Array[Vector2] = [Vector2(600, 585), Vector2(330, 545), Vector2(230, 640), Vector2(430, 660), Vector2(110, 565)]
+## Low enough to stand on the floor of every background
 const FOE_SPOTS := {
-	1: [Vector2(1120, 570)],
-	2: [Vector2(1060, 500), Vector2(1280, 620)],
-	3: [Vector2(1030, 500), Vector2(1370, 510), Vector2(1190, 640)],
-	4: [Vector2(1000, 480), Vector2(1270, 470), Vector2(1110, 640), Vector2(1430, 610)],
+	1: [Vector2(1120, 610)],
+	2: [Vector2(1040, 565), Vector2(1300, 650)],
+	3: [Vector2(1010, 560), Vector2(1410, 570), Vector2(1205, 660)],
+	4: [Vector2(950, 560), Vector2(1245, 555), Vector2(1090, 662), Vector2(1430, 645)],
 }
 const FILL_TIME := 1.6
 const PACK_DAMAGE := 1.0

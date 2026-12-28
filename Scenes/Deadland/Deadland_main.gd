@@ -8,6 +8,11 @@ const LEVERS: Array[int] = [0b011, 0b110, 0b111]
 const GATES_START := 0b010
 
 const STONE := Vector2(220, 588)
+## A tree with notches in it, one for every morning
+const NOTCHES := Vector2(668, 566)
+
+## Whether the orcs know who you are. Until then their camp is empty
+var _camp_is_open := false
 
 var _gates: Array[Sprite2D] = []
 var _levers: Array[Sprite2D] = []
@@ -35,9 +40,19 @@ func _setup() -> void:
 
 func _enter() -> void:
 	_from = player_body.position
-	if pixie() and not player.flags.get("deadland_seen", false):
+	if not player.flags.get("deadland_seen", false):
 		player.flags["deadland_seen"] = true
-		await _scene(["It's so quiet here."])
+		freeze()
+		await arrived()
+		await pause(0.4)
+		await narrate(["Everything here is grey. Even the dust."])
+		if pixie():
+			await narrate(["It's so quiet."], pixie().species._name)
+		release()
+
+## The orcs have stopped fighting you
+func met() -> bool:
+	return player.flags.get("orcs_met", false) or quests.stage("orchard") > 0 or player.flags.get("crystal_truth", false)
 
 ## The pixie who travels with you, or null
 func pixie() -> monSlot:
@@ -59,54 +74,126 @@ func _shoot() -> void:
 	await dialog.say("", "A small green shoot. Someone has put a fence around it, made of clubs.")
 
 # --- What the crystal does, seen from the other side ---------------------------
-# The pixie works it out bit by bit, and only says it once she has sung here and heard the elder.
+# First there are only signs: a grey country, trees in rows, and a song that makes it worse. Then come the orcs, who
+# heard the singing. The elder tells the rest, and the pixie needs a walk before she says it.
 
-## Where the last bit was found out. She needs a walk to think about it
+## Where the last thing happened. The next one comes a little further on
 var _from := Vector2.ZERO
 
 func _physics_process(_delta: float) -> void:
-	if player_body.frozen or sceneManager.busy or dialog.is_open or player.flags.get("crystal_truth", false) or not pixie():
+	if player_body.frozen or sceneManager.busy or dialog.is_open:
 		return
 	var at := player_body.position
-	if not player.flags.get("pixie_rows", false):
-		if at.x > 640:
+	var gone := at.distance_to(_from)
+	if not met():
+		if at.x < 640:
+			return
+		if not player.flags.get("pixie_rows", false):
 			player.flags["pixie_rows"] = true
 			_from = at
 			_scene(["These trees stand in rows. Somebody planted them."])
-	elif not player.flags.get("pixie_sang", false):
-		if at.x > 640 and at.distance_to(_from) > 200:
-			_sing()
-	elif player.flags.get("pixie_heard", false) and at.distance_to(_from) > 200:
+		elif pixie() and not player.flags.get("pixie_sang", false):
+			if gone > 180:
+				_sing()
+		elif gone > 180:
+			_raid()
+	elif pixie() and player.flags.get("pixie_heard", false) and not player.flags.get("crystal_truth", false) and gone > 200:
 		_truth()
 
 func _scene(lines: Array) -> void:
 	freeze()
 	await arrived()
 	await pause(0.4)
-	await narrate(lines, pixie().species._name)
+	await narrate(lines, pixie().species._name if pixie() else "")
 	release()
 
 func _sing() -> void:
 	player.flags["pixie_sang"] = true
 	freeze()
 	var who: String = pixie().species._name
-	await narrate(["Wait. I want to try something.", "At home this always works."], who)
+	await narrate(["Wait. I want to try something.", "At home this always helps."], who)
 	await _grey()
-	await narrate(["She sings. The nearest tree turns grey, and the wind smells of fresh leaves."])
-	await narrate(["...That's not right."], who)
+	await narrate(["She sings. The nearest tree turns white, and a branch breaks off."])
+	await narrate(["...It never does that at home."], who)
 	_from = player_body.position
 	release()
 
-## The nearest dead tree loses the last of its colour
-func _grey() -> void:
-	var trees := ($Dead if $Dead.visible else $Alive).get_children()
-	if trees.is_empty():
-		return
+## The nearest dead trees lose the last of their colour
+func _grey(amount := 1) -> void:
+	var trees: Array = $Dead.get_children().filter(func(t): return not t.name in _white())
 	trees.sort_custom(func(a, b): return a.position.distance_to(player_body.position) < b.position.distance_to(player_body.position))
-	Sfx.play("call")
-	var t := create_tween()
-	t.tween_property(trees[0], "modulate", Color(1.5, 1.6, 1.75), 1.5)
+	Sfx.play("pixie_song")
+	var t := create_tween().set_parallel()
+	t.tween_interval(1.5)
+	for tree in trees.slice(0, amount):
+		player.flags["white_trees"] = _white() + [str(tree.name)]
+		t.tween_property(tree, "modulate", WHITE, 1.5)
 	await t.finished
+
+const WHITE := Color(1.5, 1.6, 1.75)
+
+func _white() -> Array:
+	return player.flags.get("white_trees", [])
+
+## The orcs of the camp have heard her sing. Without a pixie they know you from the forest
+func _raid() -> void:
+	freeze()
+	var who: String = pixie().species._name if pixie() else ""
+	if pixie():
+		await narrate(["She hums while she walks. She doesn't seem to notice it herself."])
+		await _grey(3)
+		await narrate(["YOU HEAR? PIXIE SING!"], "???", "green")
+	else:
+		await narrate(["YOU SEE? HUMAN! HUMAN FROM FOREST!"], "???", "green")
+	var side := -1.0 if player_body.position.x > 1000 else 1.0
+	var orcs: Array[AnimatedSprite2D] = []
+	for o in [["orc_evo3", 58, 0], ["orc_evo2", 80, -34], ["orc_evo2", 84, 30]]:
+		var to := player_body.position + Vector2(o[1] * side, o[2])
+		orcs.append(actor(o[0], to + Vector2(190 * side, 0), side < 0, false))
+		walk(orcs.back(), to, 130.0)
+	look("right" if side > 0 else "left")
+	await pause(1.6)
+	if pixie():
+		await narrate(["PIXIE SING, TREE DIE! PIXIES STEAL GREEN!"], "Orc", "green")
+		await narrate(["What? We don't steal anything!"], who)
+	else:
+		await narrate(["HUMAN HELP PIXIES! PIXIES STEAL GREEN!"], "Orc", "green")
+	await narrate(["NO MORE SING! SMASH!!"], "Orc", "green")
+	fight_then({"enemies": ["orc_evo3", "orc_evo2", "orc_evo2"], "lvls": Areas.STORY["raid"], "can_escape": false,
+			"rule": BossRule.new("Orc", {0.6: ["WE HAD TREES! WE HAD APPLES!"], 0.3: ["GIVE GREEN BACK!"]}, 1.05)},
+		_raid_over.bind(orcs), func():
+			for o in orcs:
+				o.queue_free()
+			_from = player_body.position
+			release())
+
+func _raid_over(orcs: Array[AnimatedSprite2D]) -> void:
+	freeze()
+	await arrived()
+	await narrate(["The biggest one drops his club and sits down in the dust."])
+	await narrate(["ORC TIRED. TREES STILL DEAD."], "Orc", "green")
+	var side := signf(orcs[0].position.x - player_body.position.x)
+	var little := actor("orc_evo1", player_body.position + Vector2(230 * side, 14), side < 0, false)
+	await walk(little, player_body.position + Vector2(36 * side, 14), 120.0)
+	await narrate(["STOP! GRAKK SAY STOP! GRAKK SAY HUMAN COME TO FIRE."], "Little orc", "green")
+	await sceneManager.fade(1.0, 0.5)
+	for o in orcs + [little]:
+		o.queue_free()
+	player.flags["orcs_met"] = true
+	_open_camp()
+	player.autosave_soon()
+	await sceneManager.fade(0.0, 0.6)
+	if pixie():
+		await narrate(["Why would they say that? We've never even been here."], pixie().species._name)
+	await narrate(["There is smoke in the southwest now, between the tents."])
+	_from = player_body.position
+	release()
+
+func _notches() -> void:
+	await narrate(["Somebody has cut notches into this tree, in neat rows of ten. There are hundreds. The last one is fresh."])
+
+func _ashes() -> void:
+	await narrate(["The fire is out, but the ashes are warm. There are five bowls, and one of them is very small."])
 
 ## The elder says when it happened
 func _mornings() -> void:
@@ -114,7 +201,7 @@ func _mornings() -> void:
 		return
 	player.flags["pixie_heard"] = true
 	if quests.stage("orchard") > 0:
-		await narrate(["It turned grey a little more every morning, you know."], ELDER)
+		await narrate(["Every morning a little more turns grey, you know. We cut a notch for each."], ELDER)
 	await narrate(["Every morning?"], pixie().species._name)
 	_from = player_body.position
 
@@ -122,7 +209,7 @@ func _truth() -> void:
 	player.flags["crystal_truth"] = true
 	freeze()
 	var who: String = pixie().species._name
-	await narrate(["Can we stop for a moment?", "When I sang, it all went away from here. I could feel where it went.", "It went home."], who)
+	await narrate(["Can we stop for a moment?", "When I sang here, something left the trees. I could feel where it went.", "It went home, to our forest."], who)
 	if await dialog.choose(who, "We sing every morning.", ["You didn't know.", "What do you want to do now?"]) == 0:
 		await narrate(["No. And nobody ever asked."], who)
 	else:
@@ -137,6 +224,30 @@ func _orchards() -> void:
 	add_chest($ChestCorner, inv.item_id[5], 3)
 	add_chest($ChestSpring, inv.item_id[4], 2)
 	add_chest($ChestRock, inv.item_id[3], 3)
+	add_interactable(NOTCHES, "Look", _notches, 30)
+	for t in $Dead.get_children():
+		if t.name in _white():
+			t.modulate = WHITE
+	$FireLight.hide()
+	if met():
+		_open_camp()
+	else:
+		add_interactable($Fire.position, "Look", _ashes, 36)
+	for i in 3:
+		_gates.append(prop("sluice_shut", get_node("Gate%d" % i).position + Vector2(0, 6)))
+		_levers.append(prop("lever_down", get_node("Lever%d" % i).position))
+		add_interactable(get_node("Lever%d" % i).position, "Pull", _pull.bind(i), 32)
+	_old_tree = actor("old_orchard", $OldTree.position)
+	add_interactable($OldTree.position + Vector2(0, 8), "Look", _tree, 46)
+	_show_water()
+	if quests.stage("orchard") >= 2:
+		_bloom()
+
+## The orcs are home: the fire burns, and you can rest there
+func _open_camp() -> void:
+	if _camp_is_open:
+		return
+	_camp_is_open = true
 	var fire := AnimatedSprite2D.new()
 	var frames := SpriteFrames.new()
 	for f in 4:
@@ -149,21 +260,17 @@ func _orchards() -> void:
 	fire.position = $Fire.position
 	add_child(fire)
 	fire.play("default", 1.4)
+	$FireLight.show()
+	_remove_interactable($Fire.position)
 	add_interactable($Fire.position, "Rest", _rest, 36)
 	actor("orc_evo3", $Elder.position)
 	if not quests.done("orchard"):
 		_little = actor("orc_evo1", $Elder.position + Vector2(-92, -8), true)
+	for o in [[Vector2(-128, 30), true, "HUMAN HIT HARD. GOOD."], [Vector2(-6, 58), false, "ORC NOT ANGRY NOW. ORC HUNGRY."]]:
+		actor("orc_evo2", $Elder.position + o[0], o[1])
+		add_interactable($Elder.position + o[0], "Talk", narrate.bind([o[2]], "Orc", "green"), 30)
 	add_interactable($Elder.position + Vector2(0, 8), "Talk", _elder, 42)
 	mark($Elder.position + Vector2(0, -8), func(): return Tonight.can_ask("grakk") or quests.stage("orchard") in [0, 2])
-	for i in 3:
-		_gates.append(prop("sluice_shut", get_node("Gate%d" % i).position + Vector2(0, 6)))
-		_levers.append(prop("lever_down", get_node("Lever%d" % i).position))
-		add_interactable(get_node("Lever%d" % i).position, "Pull", _pull.bind(i), 32)
-	_old_tree = actor("old_orchard", $OldTree.position)
-	add_interactable($OldTree.position + Vector2(0, 8), "Look", _tree, 46)
-	_show_water()
-	if quests.stage("orchard") >= 2:
-		_bloom()
 
 func gates() -> int:
 	var open := GATES_START
@@ -249,11 +356,13 @@ func _elder() -> void:
 		return
 	match quests.stage("orchard"):
 		0:
-			await narrate(["Put that sword away. You're scaring the little one.",
-				"Surprised? My grandson only knows a few words of your language. He learned them from soldiers."], ELDER)
-			await narrate(["This was our orchard. Then it turned grey, a little more every morning."], ELDER)
+			await narrate(["Sit down. They'll be fine. They have hard heads.",
+				"You're surprised that I can talk. I learned your language from a cook. They learned it from soldiers."], ELDER)
+			await narrate(["This was our orchard. My grandmother planted the first row.",
+				"One spring the leaves came out grey. Since then it takes a little more every morning. We cut a notch for each."], ELDER)
 			await _mornings()
-			await narrate(["The young ones went to get the crystal, and a human chased them away. Was that you?"], ELDER)
+			await narrate(["The young ones say the pixies have a crystal, and that they steal our green with it. I don't know. I've never met a pixie who looked like a thief." if pixie() == null else "The young ones say the pixies steal our green, with that crystal of theirs. Yours doesn't look like a thief to me."], ELDER)
+			await narrate(["They went to the forest to get it, and a human chased them away. Was that you?"], ELDER)
 			if await dialog.choose(ELDER, "Well?", ["I didn't know.", "They were waving clubs."]) == 0:
 				await narrate(["No. How could you?"], ELDER)
 			else:

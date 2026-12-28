@@ -19,7 +19,7 @@ LEVELS = dict(
     hit_blade=0, hit_claw=-1, hit_big=2, faint=-3, heal=-6, card_throw=-5, card_wobble=-4,
     card_caught=0, card_broke=-2, level_up=-3, el_fire=0, el_water=-1, el_ice=-2, el_earth=1,
     el_elec=-3, el_wind=-2, el_nature=-1, el_dark=0, step_grass=-20, step_stone=-20, chest=-4,
-    notice=-6, lever=-4, bolt=3, bell=0, call_b=1, knock=1, howl=-6, yap=-2, oar=-12, stomp=0,
+    notice=-6, crystal=-8, pixie_song=-7, lever=-4, bolt=3, bell=0, call_b=1, knock=1, howl=-6, yap=-2, oar=-12, stomp=0,
     amb_meadow=-22, amb_forest=-22, amb_cave=-24, amb_wind=-20, amb_fire=-14, amb_fall=-12)
 LONGEST = dict(ui_move=.12, ui_ok=.3, ui_back=.3, ui_page=.35, step_grass=.22, step_stone=.22, turn_ready=.6)
 SWORD = -15.0

@@ -19,7 +19,7 @@ const ROUTE := [
 	["story", "drowned"], ["do", "toll"], ["walk", "Forest2", 0, 6], ["story", "ent"], ["do", "ent"],
 	["walk", "saltmere", 0, 6], ["story", "chimney"], ["do", "saltmere"],
 	["walk", "cave_001", 0, 7], ["story", "graves"], ["do", "order"], ["story", "roy"], ["do", "roy"],
-	["story", "bones"], ["do", "bones"], ["walk", "Deadland", 0, 7], ["story", "orchard"], ["do", "orchard"], ["story", "flock"], ["story", "voices"], ["story", "caller"],
+	["story", "bones"], ["do", "bones"], ["walk", "Deadland", 0, 7], ["story", "raid"], ["do", "camp"], ["story", "orchard"], ["do", "orchard"], ["story", "flock"], ["story", "voices"], ["story", "caller"],
 ]
 
 var _potions := 0
@@ -47,6 +47,7 @@ func story(name: String) -> Dictionary:
 		"flock": return {"enemies": ["birdman_Evo2", "birdman_evo3", "birdman_Evo2"], "lvl": s["flock"]}
 		"voices": return {"enemies": ["cinderwraith", "cinderwraith", "cinderwraith"], "lvl": s["voices"]}
 		"bones": return {"enemies": ["skellywarrior_evo1", "skellywarrior_evo1"], "lvl": s["bones"]}
+		"raid": return {"enemies": ["orc_evo3", "orc_evo2", "orc_evo2"], "lvls": s["raid"], "rule": BossRule.new("Orc", {0.6: [], 0.3: []}, 1.05)}
 		"orchard": return {"enemies": ["old_orchard"], "lvl": s["orchard"], "rule": BossRule.new("", {0.7: [], 0.4: []}, 0.85, true)}
 		"caller": return _below.setup_fight()
 	return {}

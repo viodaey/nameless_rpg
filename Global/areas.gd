@@ -53,7 +53,7 @@ const LIST := {
 const STORY := {
 	"orcs": [5, 3, 3], "pixies": 3, "hanne": 4, "bear": 6,
 	"storm": [7, 8], "warden": [9, 8, 8], "murr": 9, "drowned": 11, "bones": 14,
-	"chimney": 14, "soot": 12, "ent": 12, "graves": 14, "roy": 15, "orchard": 18, "flock": 15, "voices": 15, "caller": 17,
+	"chimney": 14, "soot": 12, "ent": 12, "graves": 14, "roy": 15, "raid": [16, 15, 15], "orchard": 18, "flock": 15, "voices": 15, "caller": 17,
 }
 
 

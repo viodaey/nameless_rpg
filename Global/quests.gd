@@ -205,7 +205,7 @@ func jump(c: Dictionary) -> void:
 		player.flags.erase("q_" + id)
 	for f in ["murr_dead", "song_0", "song_1", "song_2", "relic", "chest_river", "wall_picture", "clue_bell", "clue_shoe",
 			"clue_tally", "met_murr", "murr_awake", "bowls_gate", "bowls_muster", "bowls_bells", "warden_down", "halls_open",
-			"chest_halls1", "chest_halls2", "muster.tscn/chest_halls1", "bells.tscn/chest_halls2", "bell_heard", "wim_bell", "wim_quiet", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "below_met", "sky_seen", "sky_bells", "sky_flock", "town_seen", "voices", "tonight_seen", "feast", "comes_pixie", "comes_quill", "comes_gnome", "comes_grakk", "comes_maud", "hanne_tonight", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen", "pixie_rows", "pixie_sang", "pixie_heard", "pixie_stone",
+			"chest_halls1", "chest_halls2", "muster.tscn/chest_halls1", "bells.tscn/chest_halls2", "bell_heard", "wim_bell", "wim_quiet", "storm_talk", "storm_fight", "bones_wrong", "below_seen", "below_met", "sky_seen", "sky_bells", "sky_flock", "town_seen", "voices", "tonight_seen", "feast", "comes_pixie", "comes_quill", "comes_gnome", "comes_grakk", "comes_maud", "hanne_tonight", "pup_stays", "digging", "arriving", "crystal_truth", "deadland_seen", "pixie_rows", "pixie_sang", "pixie_heard", "pixie_stone", "orcs_met", "white_trees",
 			"hearth_0", "hearth_1", "hearth_2", "hearth_lesson", "saltmere_seen", "roy_home", "murr_shoe",
 			"maud", "maud_tilly", "chimneys", "chimney_down",
 			"ring", "levers", "bear_chest", "morning_0", "morning_1", "morning_2", "shard_0", "shard_1", "shard_2", "drowned_down",
@@ -214,6 +214,12 @@ func jump(c: Dictionary) -> void:
 	player.know_all()
 	while player.lvl < c["lvl"]:
 		player.gain_xp(calc.xp_needed(player.lvl))
+	# whoever fights beside you comes along, and grows up on the way
+	for m in inv.party():
+		while m.lvl < c["lvl"]:
+			m.gain_xp(calc.xp_needed(m.lvl))
+		while m.can_evolve():
+			m.evolve()
 	player.full_heal()
 	player.scene_progression["overworld"] = 4
 	player.flags["intro"] = true

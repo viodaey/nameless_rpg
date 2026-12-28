@@ -144,11 +144,15 @@ func after_battle(result: String) -> void:
 	player_body.frozen = true
 	await get_tree().create_timer(0.8).timeout
 	await dialog.say("Water Pixie", "They're gone! You really did it!", "cyan")
+	await dialog.say("Water Pixie", "You're bleeding. Hold still.", "cyan")
+	player.full_heal()
+	Sfx.play("heal")
+	await dialog.say("", "Your wounds close. Everyone is fully healed.", "green")
 	await dialog.say("Fire Pixie", "They were after the forest crystal...", "red")
 	await dialog.backdrop(CRYSTAL)
 	await dialog.say("Fire Pixie", "The forest crystal is the heart of this forest. Without it every tree here would wither.", "red")
 	await dialog.say("Water Pixie", "We sing to it every morning. Sometimes it feels like it is listening.", "cyan")
-	Sfx.play("call")
+	Sfx.play("crystal")
 	await dialog.say("", "For a moment the light in the crystal moves. Then it is still again.")
 	await dialog.backdrop(null)
 	var pick := await dialog.choose("Fire Pixie", "Let one of us come with you. We owe you that.", ["Fire Pixie", "Water Pixie"], "red")

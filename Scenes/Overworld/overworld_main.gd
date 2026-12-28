@@ -122,7 +122,6 @@ func _call_for_help() -> void:
 	t.tween_property(_camera, "position", Vector2.ZERO, 0.6)
 	await t.finished
 	# run to them, along the path
-	_hero.play("move left")
 	for spot in [Vector2(1140, 660), RESCUE_SPOT]:
 		t = create_tween()
 		t.tween_property(player_body, "position", spot, player_body.position.distance_to(spot) / 130.0)

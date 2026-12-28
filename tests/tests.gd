@@ -661,6 +661,18 @@ func test_input() -> void:
 	await get_tree().physics_frame
 	await tap("interact")
 	check(player.health == player.max_health and dialog.is_open, "E at the campfire rests")
+	# whoever is moved by a scene walks, and doesn't float
+	var body: CharacterBody2D = map.player_body
+	body.frozen = true
+	var legs: AnimatedSprite2D = body.get_node("AnimatedSprite2D")
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_property(body, "position", body.position + Vector2(-60, 0), 0.6)
+	await get_tree().create_timer(0.3).timeout
+	check(legs.animation == "move left", "a scene that moves him makes him walk (%s)" % legs.animation)
+	await t.finished
+	for i in 4:
+		await get_tree().physics_frame
+	check(legs.animation == "idle left", "and then he stands still (%s)" % legs.animation)
 	for i in 20:
 		await tap("interact")
 		if not dialog.is_open:
@@ -883,8 +895,10 @@ func after_storm_and_murr(lvl: int) -> void:
 func test_chapters() -> void:
 	new_game(1)
 	await go(MAPS["overworld"])
+	inv.add_monster(monSlot.create(Enemy.by_id("wolffire_evo1"), 2))
 	for c in quests.CHAPTERS:
 		quests.jump(c)
+		check(inv.party().all(func(m): return m.lvl >= c["lvl"] and m.hp == m.max_hp()), "your friends grow with you")
 		var where: String = {"roy": "cave_00b", "dock": "overworld"}.get(c.get("scene", "river"), c.get("scene", "river"))
 		check(await until(on_map.bind(where)), "%s starts in %s" % [c["title"], where])
 		var map := sceneManager.map()
@@ -1031,12 +1045,21 @@ func test_crystal() -> void:
 			await until(func(): return not body.frozen)
 		var pixie_here: bool = friend.begins_with("Pixie")
 		await settle.call()
-		body.position = Vector2(700, 620)
+		player.max_health = 9999
+		player.full_heal()
+		check(map.nearest_interactable(map.get_node("Fire").position).get("prompt", "") == "Look", "the camp is empty at first")
+		body.position = Vector2(700, 646)
 		await settle.call()
-		check(player.flags.get("pixie_rows", false) == pixie_here and not player.flags.get("pixie_sang", false), "first only the rows")
-		body.position = Vector2(960, 700)
-		await settle.call()
-		check(player.flags.get("pixie_sang", false) == pixie_here and not player.flags.get("crystal_truth", false), "then she sings, and doesn't understand it")
+		check(player.flags.get("pixie_rows", false) and not player.flags.get("pixie_sang", false) and not map.met(), "first only the rows")
+		if pixie_here:
+			body.position = Vector2(960, 720)
+			await settle.call()
+			check(player.flags.get("pixie_sang", false) and map._white().size() == 1 and not map.met(), "then she sings, and doesn't understand it")
+		body.position = Vector2(740, 760) if pixie_here else Vector2(960, 720)
+		await quest_fight("the orcs who heard her")
+		await until(func(): return map.met() and not body.frozen)
+		check(map.met() and map._white().size() == (4 if pixie_here else 0), "they stop fighting, and more trees are white")
+		check(map.nearest_interactable(map.get_node("Fire").position).get("prompt", "") == "Rest", "now there is a fire to rest at")
 		body.position = Vector2(480, 860)
 		await settle.call()
 		check(not player.flags.get("crystal_truth", false), "she needs to hear the elder first")
@@ -1136,6 +1159,7 @@ func test_order() -> void:
 
 func test_orchard() -> void:
 	hero()
+	player.flags["orcs_met"] = true
 	var map := await go(MAPS["Deadland"])
 	check(await until(func(): return not map.player_body.frozen), "you can walk on")
 	await map._elder()
@@ -1563,6 +1587,7 @@ func test_lesson() -> void:
 	sceneManager.start_battle({"enemies": ["orc_evo1"], "lvl": 1, "can_escape": false})
 	await real_fight()
 	check(await until(func(): return player.scene_progression["forest"] == 3 and not map.player_body.frozen and not dialog.is_open), "the pixies are safe")
+	check(player.health == player.max_health, "and they heal you")
 	check("Fireball_1" in player.flags.get("learned", []) and inv.party().size() == 1, "one of them comes along, and you learn Fireball")
 	check(quests.main_objective().contains("old woman"), "the journal sends you to Hanne")
 	player.full_heal()

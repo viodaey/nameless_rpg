@@ -96,9 +96,17 @@ So the pixies guard it for a good reason: smashed, or in the wrong hands, it wou
 by using it, they starve a country that they have never seen. Only the oldest suspect it, and they call the crystal holy
 so that nobody asks. The orcs do know, and explain it with clubs. "You give us crystal, NOW!" is also a request.
 
-The hero was right to step in, and the orcs were right to be angry. The pixie who comes along knows nothing. In the dead
-lands she sings her morning song to a dead tree, hears from the elder that it got worse every morning, and only then,
-after a walk, says it out loud. At the end
+The hero was right to step in, and the orcs were right to be angry. The pixie who comes along knows nothing. The dead
+lands tell it in steps, and nobody explains it before the last one:
+
+1. Only signs: grey dust, trees in rows, a trunk with a notch for every day, a camp that somebody left in a hurry.
+2. The pixie sings to a dead tree, and it gets worse. She doesn't understand it.
+3. The orcs heard her. "PIXIES STEAL GREEN!" They fight, lose, and are mostly tired. Without a pixie they know the hero
+   from the forest.
+4. Their elder, Grakk, invites you to the fire. He knows when it happens, every morning, but not how.
+5. After a walk the pixie says it out loud.
+
+At the end
 the pixies sing every other day. The forest gets its first autumn, and in the dead lands there is one green shoot.
 Whether both can live is still open.
 

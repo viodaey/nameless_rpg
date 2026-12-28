@@ -5,10 +5,10 @@ extends Node
 
 const FOLDER := "res://audio/sfx/"
 const NAMES: Array[String] = [
-	"battle_start", "bell", "bolt", "call", "card_broke", "card_caught", "card_throw", "card_wobble", "chest",
+	"battle_start", "bell", "bolt", "call", "card_broke", "card_caught", "card_throw", "card_wobble", "chest", "crystal",
 	"el_dark", "el_earth", "el_elec", "el_fire", "el_ice", "el_nature", "el_water", "el_wind", "faint", "heal",
 	"hit_big", "hit_blade", "hit_claw", "howl", "jingle_done", "jingle_new", "jingle_won", "knock", "level_up", "lever",
-	"notice", "oar", "step_grass", "step_stone", "stomp", "turn_ready", "ui_back", "ui_move", "ui_ok", "ui_page", "yap",
+	"notice", "oar", "pixie_song", "step_grass", "step_stone", "stomp", "turn_ready", "ui_back", "ui_move", "ui_ok", "ui_page", "yap",
 ]
 ## map: [sound of the place, floor]
 const PLACES := {

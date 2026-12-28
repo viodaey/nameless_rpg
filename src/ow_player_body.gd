@@ -21,6 +21,10 @@ var frozen := false
 var _grace := 0.0
 var _prompt := Label.new()
 var _near := {}
+## Where he was a moment ago, to see when a scene makes him walk
+var _was := Vector2.INF
+## A scene drags him along or lets him fall: no walking then
+var carried := false
 
 
 func _ready() -> void:
@@ -67,15 +71,20 @@ func _physics_process(delta: float) -> void:
 	var pace := TEST_RUN if OS.is_debug_build() and Input.is_physical_key_pressed(KEY_SHIFT) else 1.0
 	velocity = dir * speed * pace
 	_animated_sprite.speed_scale = minf(pace, 2.0)
+	var led := position - _was
+	_was = position
+	if frozen and visible and not sceneManager.busy and led.length() > 0.2 and led.length() < 12.0 and not carried:
+		# a scene moves him: then his legs have to move as well
+		_animated_sprite.speed_scale = clampf(led.length() / delta / speed, 0.7, 2.0)
+		_face(led)
+		_animated_sprite.play("move " + last_input)
+		_footstep(delta)
+		return
 	if dir == Vector2.ZERO:
 		_animated_sprite.play("idle " + last_input)
 		return
 	# keep facing the same way while that key is still part of the movement
-	if dir.dot(facing()) < 0.5:
-		if absf(dir.x) > absf(dir.y):
-			last_input = "right" if dir.x > 0 else "left"
-		else:
-			last_input = "down" if dir.y > 0 else "up"
+	_face(dir)
 	_animated_sprite.play("move " + last_input)
 	move_and_slide()
 	for i in get_slide_collision_count():
@@ -83,16 +92,27 @@ func _physics_process(delta: float) -> void:
 		if other and other.has_method("initiate_battle"):
 			other.initiate_battle()
 			return
-	_to_step -= delta
-	if _to_step <= 0:
-		_to_step = 0.33
-		Sfx.step()
+	_footstep(delta)
 	moved += delta * 6
 	if moved > move_dice and not disabled_spawn:
 		moved = 0
 		move_dice = randf_range(25, 60)
 		for i in randi_range(1, 2):
 			_spawn_npc()
+
+func _face(dir: Vector2) -> void:
+	if dir.normalized().dot(facing()) >= 0.5:
+		return
+	if absf(dir.x) > absf(dir.y):
+		last_input = "right" if dir.x > 0 else "left"
+	else:
+		last_input = "down" if dir.y > 0 else "up"
+
+func _footstep(delta: float) -> void:
+	_to_step -= delta
+	if _to_step <= 0:
+		_to_step = 0.33
+		Sfx.step()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and not _near.is_empty() and can_move():
