@@ -200,7 +200,43 @@ girl who got out of Saltmere. Nobody in that family trusts a fire that burns wit
 unless she is looking at it. She never asks for a monster, only to hear about them.
 
 The hero wakes up beside a fire that somebody else lit, with wet boots and no river nearby. Joris knows about
-a boat, and takes it back at once. Nobody has explained that yet.
+a boat, and takes it back at once. See **The hero**.
+
+## The hero
+
+He has no name, and the game never says what it was. The player finds out most of the rest, but nobody in the game says
+it out loud. **Keep it that way.**
+
+In the endless winter the Caller called him. He went, because people were freezing, and carried its fire home to a small
+town in the hills. Then it called him on to the next town. At the end of the road he looked back, and the whole town said
+the same sentence with one voice. He never carried the fire any further, and never went back in. Later Murr burned that
+town. He knocked first, and nobody opened. Nobody got out, so nobody knows that it existed. It is the one mark on Murr's
+wall without a name, the one before Saltmere.
+
+He became a soldier, and stood guard on the mountain on the night of the song, **therefore** he doesn't get older either.
+The Caller can reach whoever it has called once. **So** he gave his name to the crystal, and everything he remembered
+went with it. Now there is nothing left to call. Joris rowed him across and was paid not to talk about it.
+
+What he left for himself warns about everything except what he did:
+
+| | What you see | What it is |
+| --- | --- | --- |
+| The blanket | Pieces from many towns. Tove knows the yellow one, Maud the blue one. Murr looks at the grey one too long | The grey one is from his own town |
+| Three knots | One comes loose with every part of the song | Three singers. The last one holds a note in his own handwriting: "If it sounds like somebody you miss, don't answer." |
+| The crystal | It hums two notes at him, after the orcs | The beginning of his name |
+| The fire poker | It fits an empty hook in the town below | It is from his own hearth. He leaves it there. It never becomes a weapon |
+
+The chimney that says nothing is in the last square of the town below. Nobody can walk past it. What you see there is
+the winter, a man with a fire, and what became of the people. Nobody says who the man is.
+
+The egg knows the beginning of the name, and offers the rest. Whoever picks it up starts walking, and Joris pulls them
+back by the name that they gave themselves. That is also the name on the door of the new house.
+
+**What he fights with.** At first a broken army banner. It breaks in the gap, when the shell closes. Murr brings a glaive
+from the hall of spears to the campfire, and the cloth goes under the blade. When Murr is dead, Joris ties the cloth to
+an oar, and the glaive is still standing in the hall. The code is `Scenes/Story/glaive.gd`.
+
+Not decided: whether Murr knows whose town it was, and whether the hero ever tells anybody.
 
 ## How people talk
 
@@ -310,8 +346,8 @@ tells you how to whistle for the wind, after seven she gives you what she has sa
 - Who "them" is, on the stone circle: "laid to rest below the mountain, and may no one wake them". The stone is older
   than the war.
 - What comes after the Bear.
-- How the hero came to be asleep by a campfire. Joris rowed somebody across that week and put them down there. He didn't
-  light the fire. The Caller says it did. It also says it is cold.
+- What the hero's name was. The crystal has it. The two notes are all that anybody hears of it.
+- Who lit the campfire. Joris didn't. The Caller says it did. It also says it is cold.
 - Where Ivo's people went, apart from the flock on the cliff.
 
 ## Ideas for later

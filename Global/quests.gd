@@ -238,6 +238,8 @@ func heard(part: int) -> bool:
 ## For testing: puts the story at the start of a chapter
 func jump(c: Dictionary) -> void:
 	player.keep_autosave = true
+	if player.flags.get("glaive", false):
+		player.damage -= Glaive.DAMAGE
 	for id in LIST:
 		player.flags.erase("q_" + id)
 	for f in ["murr_dead", "song_0", "song_1", "song_2", "relic", "chest_river", "wall_picture", "clue_bell", "clue_shoe",
@@ -247,7 +249,8 @@ func jump(c: Dictionary) -> void:
 			"maud", "maud_tilly", "chimneys", "chimney_down",
 			"town_tove", "town_rafe", "town_kite", "town_obe", "town_urga", "town_bell", "town_name", "town_grew", "soup", "urga_met", "own_door", "bell_new", "lamp_answers", "skyway_seen", "cock_down", "ivo_supper", "azuur_chain", "azuur_lamp",
 			"ring", "levers", "bear_chest", "morning_0", "morning_1", "morning_2", "shard_0", "shard_1", "shard_2", "drowned_down",
-			"page_0", "page_1", "page_2", "minutes_read", "forest_told"]:
+			"page_0", "page_1", "page_2", "minutes_read", "forest_told",
+			"joris_paid", "murr_patch", "murr_door", "tove_patch", "maud_patch", "chimney_seen", "banner_broken", "glaive"]:
 		player.flags.erase(f)
 	player.know_all()
 	while player.lvl < c["lvl"]:

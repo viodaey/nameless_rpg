@@ -361,6 +361,7 @@ func _roys_song() -> void:
 	await narrate(["My part. Four notes. I practised them for a month, and then I didn't sing them.", "Wenna sang them for me. Listen."], SKULL)
 	if await Lute.learn("The end of the song, the part of the towns", quests.SONG.slice(8, 12)):
 		player.flags["song_2"] = true
+		await loosen_knot()
 		await narrate(["...That's the first time I've ever sung it."], SKULL)
 		_check_song()
 

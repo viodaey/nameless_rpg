@@ -320,6 +320,7 @@ func _shoe() -> void:
 
 func _tally() -> void:
 	await narrate(["Marks on the wall, fifty-seven of them. There is a name next to each one: Oldford. Three Chimneys. Saltmere. They are towns.",
+		"Only the one before Saltmere has no name.",
 		"After the last mark there is one empty spot."])
 	_clue("tally")
 
@@ -459,11 +460,26 @@ func _peace() -> void:
 	await dialog.say("", "You learned Keep Warm! It heals everyone on your side.", "green")
 
 func _after() -> void:
-	if quests.stage("hearths") == 2:
+	if player.flags.get("banner_broken", false) and not player.flags.get("glaive", false) and int(player.flags.get("feast", 0)) != 1:
+		await Glaive.from_murr()
+	elif quests.stage("hearths") == 2:
 		await narrate(["It's quieter. You put them out, didn't you?", "The shoe is over there. You know whose it is now."], NAME)
 	elif quests.done("hearths") and not player.flags.get("murr_shoe", false):
 		player.flags["murr_shoe"] = true
 		await narrate(["Is it by the door? ...Good.", "Fifty-seven towns, and I've brought back one shoe."], NAME)
+	elif not player.flags.get("murr_patch", false):
+		player.flags["murr_patch"] = true
+		await narrate(["He looks at your blanket. At one piece of it, a grey one, for too long."])
+		await dialog.choose(NAME, "...", ["What is it?"])
+		await narrate(["Nothing. It's a good blanket."], NAME)
+	elif quests.done("hearths") and player.flags.get("murr_shoe", false) and not player.flags.get("murr_door", false):
+		player.flags["murr_door"] = true
+		if await dialog.choose("", "One of the marks on his wall has no name.", ["Ask about it", "Leave it"]) == 0:
+			await narrate(["That one was up in the hills. I knocked there, too. It was the first time I tried.",
+				"Nobody opened. They were all at home."], NAME)
+			await narrate(["I never found out what it was called. There was nobody left to ask."], NAME)
+		else:
+			player.flags.erase("murr_door")
 	elif quests.done("song"):
 		await narrate(["I went to Saltmere. I'm building a wall there. Somebody left me a bucket of water. She didn't say anything."], NAME)
 	elif quests.stage("song") == 1 and not quests.heard(1):
@@ -478,6 +494,7 @@ func _bell_song() -> void:
 	await narrate(["You knock on the bell. It plays a tune, all by itself."])
 	if await Lute.learn("The middle of the song, the part of the mountain", quests.SONG.slice(4, 8)):
 		player.flags["song_1"] = true
+		await loosen_knot()
 		if quests.heard(0) and quests.heard(2):
 			quests.advance("song", 2)
 		if murr:

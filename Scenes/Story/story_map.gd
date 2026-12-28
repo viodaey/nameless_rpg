@@ -17,6 +17,8 @@ const BELLS := "res://Scenes/Story/bells.tscn"
 const OVERWORLD := "res://Scenes/Overworld/overworld.tscn"
 const FIGURE := "res://enemy_spriteframes/hooded_figure_map.tres"
 
+const NOTE := "\"If it sounds like somebody you miss, don't answer.\""
+
 ## What happens after the fight that was started with fight_then
 var _if_won := Callable()
 var _if_not := Callable()
@@ -184,6 +186,16 @@ func arrived() -> void:
 func narrate(lines: Array, who := "", color := "black") -> void:
 	for l in lines:
 		await dialog.say(who, l, color)
+
+## Three knots, three parts of the song. Call it after every part. What was in the last one is for the last evening
+func loosen_knot() -> void:
+	match range(3).filter(quests.heard).size():
+		1: await narrate(["One of the three knots in your blanket has come loose."])
+		2: await narrate(["Another knot in your blanket has come loose. There is one left."])
+		3:
+			await narrate(["You undo the last knot yourself. There is a piece of paper in it."])
+			await narrate([NOTE])
+			await narrate(["It is your own handwriting."])
 
 ## The map as it is now, from the start. Used after something big has changed
 func reload_here() -> void:

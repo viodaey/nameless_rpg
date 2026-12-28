@@ -94,6 +94,7 @@ func _enter() -> void:
 	player.flags["intro"] = true
 	await get_tree().create_timer(0.8).timeout
 	await dialog.say("", "You wake up beside a campfire. Your boots are wet. You don't remember how you got here.")
+	await dialog.say("", "There is a blanket around your shoulders, made of a lot of small pieces. Somebody has tied three knots in it. A fire poker hangs from your belt.")
 	await dialog.say("", "Move with WASD or the arrow keys, press E to interact and Esc for the menu. Rest at the campfire whenever you are hurt.", "blue")
 
 ## The road to the burnt town, see town.gd
@@ -300,6 +301,7 @@ func _hooded_figure() -> void:
 	else:
 		for l in _what_now():
 			await dialog.say(WHO, l)
+		await _ask_about_the_boat()
 		await _offer_healing()
 	await _offer_ride()
 
@@ -322,6 +324,16 @@ func _what_now() -> Array:
 	if quests.done("bones"):
 		return ["You dug them up? Roy and the girl? ...Good. They deserved better than that grave."]
 	return ["Roy is at rest, and still the wolves howl. So it wasn't him."]
+
+## Once, when you know what he did, and before the last evening
+func _ask_about_the_boat() -> void:
+	if not quests.done("versions") or quests.done("song") or player.flags.get("joris_paid", false):
+		return
+	if await dialog.choose("", "He is looking at your boots.", ["You brought me here too, didn't you?", "Say nothing"]) == 1:
+		return
+	player.flags["joris_paid"] = true
+	await dialog.say(WHO, "You paid me not to answer that.")
+	await dialog.say(WHO, "You said you would ask. You said it twice.")
 
 ## Returns true if you get in
 func _offer_ride() -> bool:
@@ -408,10 +420,16 @@ func _confession() -> void:
 func _introduce() -> void:
 	await dialog.say(WHO, "You came. Good.")
 	await dialog.say(WHO, "I owe you my life.")
-	player._name = await dialog.ask(WHO, "What is your name?", player._name)
-	await dialog.say(WHO, "%s. You didn't say, in the boat." % player._name)
+	var said: String = await dialog.ask(WHO, "What is your name?", "")
+	if said == "":
+		await dialog.say("", "You open your mouth, and nothing comes.")
+		await dialog.say(WHO, "No? You didn't say in the boat, either.")
+	else:
+		player._name = said
+		await dialog.say("", "It is the first name that comes to mind.")
+		await dialog.say(WHO, "%s. You didn't say, in the boat." % player._name)
 	await dialog.choose(WHO, "...", ["What boat?"])
-	await dialog.say(WHO, "Hm? Nothing. Nice to meet you, %s." % player._name)
+	await dialog.say(WHO, "Hm? Nothing. Nice to meet you%s." % ("" if said == "" else ", " + said))
 	player.scene_progression["overworld"] = 3
 
 func _ask_for_help() -> void:
@@ -486,6 +504,17 @@ func _feast() -> void:
 	mark(at + Vector2(0, -10), func(): return int(player.flags.get("feast", 0)) == 1)
 	player_body.disabled_spawn = true
 
+## The banner broke in the gap
+func _new_pole() -> void:
+	if player.flags.get("glaive", false):
+		return
+	if not player.flags.get("murr_dead", false):
+		await Glaive.from_murr()
+		return
+	await narrate(["You've still got the cloth. Give it here."], "Joris")
+	await narrate(["He ties it to an oar. It looks almost the same."])
+	await narrate(["There used to be a whole hall full of spears up there. This is an oar. Be nice to it."], "Joris")
+
 func _sit_down() -> void:
 	freeze()
 	player.full_heal()
@@ -493,6 +522,7 @@ func _sit_down() -> void:
 	await narrate(["This is where I'd put the last painting, if there was a wall here."], "Joris")
 	await narrate(["I brought you across that week. I put you down here, in the grass. But I didn't light the fire. I thought you did."], "Joris")
 	await narrate(["Nobody says anything for a while. The fire is just a fire."])
+	await _new_pole()
 	await narrate(["What's that?"], "Hanne")
 	await pan(player_body.position + Vector2(0, -120), 1.6)
 	await narrate(["High above the clouds, where the star came to rest, there is a second light. It goes off, and on again. Off, and on."])

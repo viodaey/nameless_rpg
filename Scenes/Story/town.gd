@@ -338,6 +338,10 @@ func _tove() -> void:
 		await narrate(["Every fire around here lit itself, did you see that? I poured the soup over ours.", "I made new soup. On wood."], TOVE)
 	elif next_comer() != "":
 		await narrate(["Somebody was asking for you. Sit down first."], TOVE)
+	elif not player.flags.get("tove_patch", false):
+		player.flags["tove_patch"] = true
+		await narrate(["That yellow piece in your blanket is from Oldford. My grandmother had curtains like that.",
+			"And I don't know the grey one."], TOVE)
 	var i := await dialog.choose(TOVE, "Soup?", ["A bowl of soup", "Sleep by the fire", "Not now"])
 	if i == 0:
 		if int(player.flags.get("soup", 0)) >= SOUP:
@@ -589,7 +593,11 @@ func _home() -> void:
 		return
 	if not player.flags.get("own_door", false):
 		player.flags["own_door"] = true
-		await narrate(["Your name is on the door. Inside are a bed, a table, and a pair of dry boots.", "You still don't remember where you came from. But you know where you live."])
+		if player.flags.get("chimney_seen", false):
+			await narrate(["It says \"%s\" on the door. That is the name you gave yourself." % player._name,
+				"Inside are a bed, a table, and a pair of dry boots. Beside the hearth there is an empty hook."])
+		else:
+			await narrate(["Your name is on the door. Inside are a bed, a table, and a pair of dry boots.", "You still don't remember where you came from. But you know where you live."])
 	freeze()
 	await sceneManager.fade(1.0, 0.6)
 	player.rest()
@@ -599,4 +607,7 @@ func _home() -> void:
 	release()
 
 func _murr() -> void:
+	if player.flags.get("banner_broken", false) and not player.flags.get("glaive", false):
+		await Glaive.from_murr()
+		return
 	await narrate(["I'm not staying. I'm only sitting here.", "She brings me soup. She doesn't ask who I am. I think she knows."], quests.demon())

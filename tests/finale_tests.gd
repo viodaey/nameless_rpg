@@ -1,6 +1,6 @@
 extends "res://tests/halls_tests.gd"
 ## The finale: the last evening, the way down, the last stand and the morning after. Run with:
-##   godot --headless --path . res://tests/finale_tests.tscn -- world skyfall undertown laststand after
+##   godot --headless --path . res://tests/finale_tests.tscn -- world skyfall undertown laststand after sleeper
 
 
 func begin_finale(lvl := 18, friends := ["morning", "minutes"]) -> void:
@@ -92,8 +92,57 @@ func test_undertown() -> void:
 		await map._go(map.rounds()[i]["right"])
 		check(map.round_now() == before + 1, "round %d" % i)
 	await until(func(): return map.player_body.can_move())
+	var hidden := map.find_children("*", "Sprite2D", false, false).filter(func(n): return not n.visible).size()
+	map._go("Up")
+	check(await until(func(): return player.flags.get("chimney_seen", false) and map.player_body.can_move() and not map._moving), "he turns back, to the chimney that says nothing")
+	check(map.player_body.visible and map.find_children("*", "Sprite2D", false, false).filter(func(n): return not n.visible).size() == hidden, "and the square looks the same again")
 	map._go("Up")
 	check(await until(on_map.bind("below")), "then the way is free")
+
+## The clues, the banner and the glaive
+func test_sleeper() -> void:
+	new_game()
+	check(player._name == "Nameless", "nobody has a name at first")
+	for who in ["murr", "nobody"]:
+		begin_finale()
+		player.flags["murr_dead"] = who == "nobody"
+		player.flags["below_seen"] = true
+		player.flags["below_met"] = true
+		var map := await go(MAPS["below"], Vector2(480, 440))
+		var damage := player.damage
+		map.after_battle("won")
+		check(await until(func(): return quests.stage("song") == 4 and map.player_body.can_move()), "the shell closes")
+		check(player.flags.get("banner_broken", false), "the banner breaks")
+		check(BattleUnit.hero_frames() == BattleUnit.HERO, "the old picture until then")
+		player.flags["feast"] = 1
+		map = await go(MAPS["overworld"])
+		await until(func(): return map.player_body.can_move())
+		map._sit_down()
+		check(await until(func(): return player.flags["feast"] == 2 and sceneManager.map() != map and sceneManager.map() != null and not sceneManager.busy), "the night ends")
+		check(player.flags.get("glaive", false) == (who == "murr"), "Murr has brought something")
+		if who == "nobody":
+			map = await go(MAPS["muster"])
+			for i in map.interactables.filter(func(x): return x["pos"] == map.get_node("Racks").position):
+				await i["action"].call()
+		check(player.flags.get("glaive", false) and player.damage == damage + Glaive.DAMAGE, "you have the glaive")
+		check(BattleUnit.hero_frames() == Glaive.FRAMES, "and it can be seen")
+		player.flags["feast"] = 2
+	# what is in the last knot
+	begin_finale()
+	for i in 3:
+		player.flags.erase("song_%d" % i)
+	var here := await go(MAPS["shore"])
+	for i in 3:
+		player.flags["song_%d" % i] = true
+		await here.loosen_knot()
+	# what he says about your blanket, and about the door
+	player.flags.erase("murr_dead")
+	player.flags["q_song"] = 1
+	player.flags["q_hearths"] = quests.DONE
+	here = await go(MAPS["den"])
+	for i in 3:
+		await here._after()
+	check(player.flags.get("murr_patch", false) and player.flags.get("murr_shoe", false) and player.flags.get("murr_door", false), "one thing at a time")
 
 func test_after() -> void:
 	begin_finale()

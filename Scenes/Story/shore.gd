@@ -346,6 +346,7 @@ func _after() -> void:
 		await narrate(["The song? Every people had one part, and nobody was told the others. Ours is the beginning.", "Listen."], WHO)
 		if await Lute.learn("The start of the song, the part of the sky", quests.SONG.slice(0, 4)):
 			player.flags["song_0"] = true
+			await loosen_knot()
 			await narrate(["That's it. The mountain has the middle, and the towns the end. I never heard theirs."], WHO)
 			if quests.heard(1) and quests.heard(2):
 				quests.advance("song", 2)

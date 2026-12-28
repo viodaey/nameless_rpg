@@ -134,7 +134,7 @@ func _campfire() -> void:
 		var sp := Enemy.by_id(friends[i]["species"])
 		if sp and sp.battle_frames:
 			_stand(sp.battle_frames, minf(sp.battle_height, 230.0), FIRE + spots[i], i == 2)
-	_stand(BattleUnit.HERO, BattleUnit.HERO_HEIGHT, Vector2(FIRE.x - 226, FIRE.y + 40), false)
+	_stand(BattleUnit.hero_frames(last[0]["data"].get("flags", {}) if not last.is_empty() else {}), BattleUnit.HERO_HEIGHT, Vector2(FIRE.x - 226, FIRE.y + 40), false)
 	# a shadow, the stones and the wood, the flames, and the front stones once more
 	var under := Sprite2D.new()
 	under.texture = soft

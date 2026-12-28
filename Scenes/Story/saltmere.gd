@@ -248,6 +248,10 @@ func _maud() -> void:
 		inv.add_item(inv.item_id[4], 2)
 		inv.add_item(inv.item_id[2], 5)
 		await dialog.say("", "Got %s x2 and %s x5!" % [inv.item_id[4]._name, inv.item_id[2]._name], "green")
+	elif player.flags.get("maud", false) and not player.flags.get("maud_patch", false):
+		player.flags["maud_patch"] = true
+		await narrate(["Is that sailcloth, that blue piece? That's from here! We still sew it like that.",
+			"The rest I don't know. You must have been everywhere."], "Maud")
 	elif quests.done("song") and not player.flags.get("murr_dead", false):
 		await narrate(["Somebody is building over there. A big fellow, with horns. I left him a bucket."], "Maud")
 	elif not player.flags.get("maud", false):

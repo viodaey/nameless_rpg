@@ -113,11 +113,15 @@ func _meet() -> void:
 	await narrate(["You came! Nobody ever comes.", "It's so dark here. And they are all so angry with me. Why are they angry?"], SWEET)
 	await narrate(["You were cold, remember? You were lying by the river, all alone, with wet boots. I made a fire for you."], SWEET)
 	await narrate(["You never told anybody about the boots."])
-	await narrate(["I only want everybody to be together. Pick me up. Please?"], SWEET)
-	if await dialog.choose("", "It holds up its paws.", ["Pick it up", "No."]) == 0:
+	await narrate(["You've lost your name, too. That's so sad. I know where it is."], SWEET)
+	Sfx.play("crystal")
+	await narrate(["It hums two notes. You have heard them before, in the forest."])
+	await narrate(["That's how it starts. Pick me up, and I'll tell you the rest. Please?"], SWEET)
+	if await dialog.choose("", "It holds up its paws.", ["Pick it up", "Don't answer"]) == 0:
 		dialog.picture(null)
-		await narrate(["You are already bending down. Then somebody grabs you by the collar."])
-		await narrate(["No. No, no. I've seen that look before."], "Joris")
+		await narrate(["You are already bending down. It says the beginning of a name, and your legs start to walk by themselves."])
+		await narrate(["Then somebody grabs you by the collar."])
+		await narrate(["No. No, no. I've seen that look before.", "%s. You told me yourself. Say it." % player._name], "Joris")
 	else:
 		dialog.picture(null)
 	AudioPlayer.play_music_level("")
@@ -128,7 +132,8 @@ func _meet() -> void:
 	if _people.has("murr"):
 		await narrate(["It gets bigger if you hit it. So don't. I'll hold the crack. SING!"], "Murr")
 	else:
-		await narrate(["Somebody strong should hold that crack. But who?", "Nobody answers."], "Joris")
+		await narrate(["Somebody strong should hold that crack. But who?"], "Joris")
+		await narrate(["Nobody answers. You push the pole of your banner into the crack. It bends."])
 	await narrate(["Stay together. If one of us stops, help them. That's all it is."], "Azuur")
 	await pan(Vector2.INF, 0.6)
 	zoom(1.0, 0.4)
@@ -174,6 +179,19 @@ func _sing() -> void:
 func _fight() -> void:
 	sceneManager.start_battle(setup_fight())
 
+## The gap has to stay open until everybody is out of it, and then it has to close
+func _banner_breaks() -> void:
+	if player.flags.get("banner_broken", false):
+		return
+	player.flags["banner_broken"] = true
+	if _people.has("murr"):
+		shake(3.0, 0.6)
+		await narrate(["The crack closes, with an enormous arm still in it. You jam your banner in between."])
+	Sfx.play("hit_big", -2, 0.7)
+	shake(5.0, 0.5)
+	await narrate(["The pole breaks. You still have the cloth in your hand."] if not _people.has("murr")
+			else ["The pole breaks. He has his arm back, and you have the cloth."])
+
 func after_battle(result: String) -> void:
 	super(result)
 	if result != "won":
@@ -194,6 +212,7 @@ func after_battle(result: String) -> void:
 	await t.finished
 	_huge.queue_free()
 	_huge = null
+	await _banner_breaks()
 	$Egg.texture = texture("egg")
 	$Egg.show()
 	Sfx.play("stomp", -6, 0.6)

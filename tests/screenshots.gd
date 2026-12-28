@@ -1,7 +1,7 @@
 extends "res://tests/tests.gd"
 ## Saves pictures of the maps, menus and battles, to look at after a change.
 ## godot --path . res://tests/screenshots.tscn -- <folder> <parts>
-## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above areas title blows depth lesson notes halls secrets)
+## (parts: maps menus battles species forest overworld rescue walkable ride shore quests dead text saltmere above areas title blows depth lesson notes halls secrets hero winter words)
 
 var dir := ""
 
@@ -170,7 +170,7 @@ func shoot_battles() -> void:
 		await sec(0.45)
 		await snap("battle_6rip")
 		await sec(1.0)
-		b._show_result(["Everyone gains [color=#ffd76b]120 xp[/color].", "[color=#8cf07a]Skullhead reached level 6![/color]  +12 HP  +2 damage", "Found Potion x1."] as Array[String])
+		b._show_result(["Everyone gains [color=#ffd76b]120 xp[/color].", "[color=#8cf07a]Nameless reached level 6![/color]  +12 HP  +2 damage", "Found Potion x1."] as Array[String])
 		await sec(1.2)
 		await snap("battle_7result")
 
@@ -1139,3 +1139,102 @@ func shoot_sky() -> void:
 	sceneManager.start_battle(LastCity.fight())
 	await sec(4.0)
 	await snap("sky_fight")
+
+## The hero with his banner, and later with the glaive
+func shoot_hero() -> void:
+	new_game(10)
+	player.flags["intro"] = true
+	player.scene_progression["overworld"] = 4
+	await go(MAPS["overworld"], Vector2(1396, 742))
+	await sec(0.8)
+	await snap("hero_map")
+	for glaive in [false, true]:
+		player.flags["glaive"] = glaive
+		await go(MAPS["Forest"])
+		sceneManager.start_battle({"enemies": ["warbear_evo1"], "lvl": 8})
+		var n := "hero_glaive" if glaive else "hero_banner"
+		var b = await battle_shot(n)
+		b.menu.hide()
+		b.party[0].unit.selected = false
+		b._use_ability(b.party[0], player._abilities[0], [b.foes[0]])
+		for i in 5:
+			await sec(0.14)
+			await snap("%s_blow%d" % [n, i])
+		await sec(1.0)
+		leave()
+	await go(MAPS["overworld"], Vector2(1396, 742))
+	await press("ui_cancel")
+	await sec(0.3)
+	await snap("hero_menu")
+
+## The chimney that says nothing: a picture of everything that is said
+func shoot_winter() -> void:
+	new_game(17)
+	for q in ["storm", "murr", "bones", "versions", "hanne"]:
+		player.flags["q_" + q] = quests.DONE
+	player.flags.merge({"q_song": 3, "ride": true, "intro": true, "tonight_seen": true, "sky_seen": true, "town_seen": true, "voices": 4}, true)
+	var map := await go(MAPS["undertown"], Vector2(560, 540))
+	await sec(1.0)
+	await snap("winter_00")
+	map._silent()
+	for i in range(1, 40):
+		await until(func(): return dialog.is_open or player.flags.get("chimney_seen", false))
+		if not dialog.is_open:
+			await sec(1.6)
+			if not dialog.is_open:
+				break
+		await sec(0.8)
+		await snap("winter_%02d" % i)
+		var before: String = dialog.get_node("%Text").text if dialog.has_node("%Text") else ""
+		await press("interact")
+		await press("interact")
+		await sec(0.4)
+	await snap("winter_end")
+
+## The first words, the egg's offer, the end of the banner, the campfire and the door
+func shoot_words() -> void:
+	new_game(17)
+	player._name = "Nameless"
+	await go(MAPS["overworld"])
+	await _tell("words_1wake", 2)
+	for q in ["storm", "murr", "bones", "versions", "hanne", "hearths"]:
+		player.flags["q_" + q] = quests.DONE
+	player.flags.merge({"q_song": 3, "ride": true, "tonight_seen": true, "below_met": true, "chimney_seen": true, "song_0": true, "song_1": true, "song_2": true}, true)
+	for s in ["overworld", "forest", "crypt"]:
+		player.scene_progression[s] = 4
+	var map := await go(MAPS["below"], Vector2(480, 700))
+	map._meet()
+	await _tell("words_2egg", 9)
+	dialog.auto = true
+	await press("interact")
+	await until(sceneManager.in_battle)
+	await battle_shot("words_3fight")
+	leave()
+	sceneManager.battle_setup = {}
+	dialog.auto = false
+	map = await go(MAPS["below"], Vector2(480, 440))
+	map.after_battle("won")
+	await _tell("words_4banner", 5)
+	player.flags["banner_broken"] = true
+	player.flags["q_song"] = quests.DONE
+	player.flags["feast"] = 1
+	map = await go(MAPS["overworld"], Vector2(1372, 738))
+	map._new_pole()
+	await _tell("words_5glaive", 6)
+	player.flags["feast"] = 2
+	for w in Town.COMERS:
+		player.flags["town_" + w] = true
+	map = await go(MAPS["town"], Vector2(500, 240))
+	map._home()
+	await _tell("words_6home", 2)
+
+## Takes a picture of every line
+func _tell(name: String, lines: int) -> void:
+	for i in lines:
+		if not await until(func(): return dialog.is_open):
+			return
+		await sec(1.6)
+		await snap("%s_%d" % [name, i])
+		await press("interact")
+		await press("interact")
+		await sec(0.3)

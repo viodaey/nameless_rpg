@@ -5,7 +5,7 @@ extends Node
 var save_path := "user://savegame.json"
 const START_SCENE := "res://Scenes/Overworld/overworld.tscn"
 
-var _name: String = "Skullhead"
+var _name: String = "Nameless"
 var element := "none"
 var max_health: int = 80
 var health: int = 80
@@ -260,6 +260,9 @@ func load_game(path := save_path) -> bool:
 	if int(d.get("version", 1)) < 5:
 		# whoever already had these keeps them
 		know_all()
+	if int(flags.get("q_song", 0)) >= 4:
+		# finished before there was a banner to break
+		flags["banner_broken"] = true
 	inv.from_dict(d["inventory"])
 	for m in inv.itemInventory.monsterlist:
 		meet(m.species.id())["caught"] = true

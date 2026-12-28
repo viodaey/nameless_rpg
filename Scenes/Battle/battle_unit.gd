@@ -32,6 +32,10 @@ var _breath: Tween
 @onready var hint: Label = $Marker/Hint
 
 
+## What he looks like depends on what he fights with
+static func hero_frames(flags: Dictionary = player.flags) -> SpriteFrames:
+	return Glaive.FRAMES if flags.get("glaive", false) else HERO
+
 func setup(c: Combatant, pos: Vector2) -> void:
 	who = c
 	c.unit = self
@@ -39,7 +43,7 @@ func setup(c: Combatant, pos: Vector2) -> void:
 	position = pos
 	painted = c.is_hero or c.species.battle_frames != null
 	if painted:
-		body.sprite_frames = HERO if c.is_hero else c.species.battle_frames
+		body.sprite_frames = hero_frames() if c.is_hero else c.species.battle_frames
 		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	else:
 		body.sprite_frames = c.species.animatedSprite

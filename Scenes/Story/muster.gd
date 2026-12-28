@@ -8,6 +8,8 @@ func _halls() -> void:
 			"Shut. Two bowls are carved into it: one far to the left, and one far to the right.")
 	add_interactable($Racks.position, "Look", func():
 		await narrate(["Racks for spears, row after row. Most of them are empty."])
+		if player.flags.get("murr_dead", false) and player.flags.get("banner_broken", false) and not player.flags.get("glaive", false):
+			await Glaive.from_the_rack()
 		if not Secrets.found("seat"):
 			await narrate(["Somebody has scratched words into the last one."])
 			await Secrets.read("seat"), 44.0)

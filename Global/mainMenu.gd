@@ -175,7 +175,7 @@ func _row(texture: Texture2D, text: String, small: String, painted := false) -> 
 func show_party() -> void:
 	var alone := inv.party().is_empty()
 	_clear("Your party", "You are on your own for now." if alone else "The ones who fight, and how they are doing.")
-	page.add_child(_member(_drawn_part(BattleUnit.HERO), true, player._name, player.lvl, "Damage %d   Armor %d   Critical %d%%" % [player.damage, player.armor, player.critc],
+	page.add_child(_member(_drawn_part(BattleUnit.hero_frames()), true, player._name, player.lvl, "Damage %d   Armor %d   Critical %d%%" % [player.damage, player.armor, player.critc],
 			player.health, player.max_health, player.mp, player.max_mp, player.xp))
 	for m in inv.party():
 		var kind := m.species.element.capitalize() if m.species.element != "none" else "No element"
@@ -407,6 +407,8 @@ func show_journal() -> void:
 		_entry(quests.LIST[id]["title"], quests.objective(id), Color("ffd76b"))
 	for id in Secrets.LIST.keys().filter(func(i): return Secrets.known(i) and not Secrets.found(i)):
 		_entry("A riddle: " + Secrets.LIST[id]["name"].to_lower(), Secrets.LIST[id]["riddle"], Color("a9ecff"))
+	if range(3).all(quests.heard):
+		_entry("A note from the last knot", StoryMap.NOTE, Color("a9ecff"))
 	for id in quests.LIST.keys().filter(quests.done):
 		_entry(quests.LIST[id]["title"] + "  (done)", quests.objective(id), Color("8cf07a"), true)
 	if OS.is_debug_build():
